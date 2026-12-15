@@ -157,7 +157,10 @@ export function alertsPanel(ctx: PanelCtx): Panel {
     const list = ctx.alerts().slice().sort((a, b) => Number(b.active) - Number(a.active) || b.created - a.created).map(a => {
       const s = syms.find(x => x.key === a.s);
       return el('div', { class: 'al-row' },
-        el('div', {}, el('div', {}, el('b', {}, s?.name || a.s), ' ', el('span', { class: 'muted' }, s?.venue || ''), ' ', a.cond === 'above' ? '≥' : a.cond === 'below' ? '≤' : '⇄', ' ', el('span', { class: 'num' }, fmtPrice(a.price, s?.digits ?? 2))),
+        el('div', {}, el('div', {}, el('b', {}, s?.name || a.s), ' ', el('span', { class: 'muted' }, s?.venue || ''), ' ', a.cond === 'above' ? '≥' : a.cond === 'below' ? '≤' : '⇄', ' ',
+          a.type === 'ind' ? el('span', {}, `${a.label || a.ind?.id || 'indicatore'}${a.target === 'value' ? ' vs ' + a.value : ''} · ${a.tf ? (a.tf >= 3600 ? a.tf / 3600 + 'h' : a.tf / 60 + 'm') : ''}`)
+            : a.type === 'line' ? el('span', {}, 'trendline ', el('span', { class: 'num' }, fmtPrice(a.price, s?.digits ?? 2)))
+            : el('span', { class: 'num' }, fmtPrice(a.price, s?.digits ?? 2))),
           el('div', { class: 'meta' }, a.active ? 'attivo' : a.fired ? `scattato ${new Date(a.fired).toLocaleString('it-IT')}` : 'disattivato', a.msg ? ' · ' + a.msg : '')),
         el('div', { style: 'display:flex;gap:4px;align-items:center' },
           el('button', { class: 'btn sm', onclick: async () => { await api.updAlert(a.id, { active: !a.active }); await ctx.reloadAlerts(); draw(); } }, a.active ? 'Pausa' : 'Riattiva'),

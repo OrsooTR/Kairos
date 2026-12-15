@@ -11,7 +11,7 @@ Tutto passa da **Kairos Launcher** (`launcher/KairosLauncher.exe`, da mettere su
 - Se cambia anche il launcher, si sostituisce da solo e si riapre.
 - Il menu `•••` offre: controlla aggiornamenti, reinstalla i file, spegni Kairos, apri la cartella, apri il log, apri il repo.
 
-Chiudere la finestra chiude Kairos: alert e registrazione dei tick funzionano mentre Kairos è aperto. Puoi spegnerlo anche dal pulsante di accensione in alto a destra o con Ctrl+K → *Spegni Kairos*. Gli screenshot si salvano in `Immagini\Kairos`.
+Chiudendo la finestra Kairos resta nell'area di notifica, vicino all'orologio: alert e registrazione dei tick continuano. Dal menu di quell'icona si riapre o si spegne. Puoi spegnerlo anche dal pulsante di accensione in alto a destra o con Ctrl+K → *Spegni Kairos*. Gli screenshot si salvano in `Immagini\Kairos`.
 
 La finestra usa WebView2, il motore di pagine integrato in Windows 10 e 11, attraverso `pywebview`. Se su un PC manca, Kairos ripiega sulla finestra app di Edge.
 
@@ -73,7 +73,40 @@ Limiti da sapere:
 
 **Pannelli:** watchlist, DOM a 5 colonne con cumulato e squilibrio del book (sul grafico spot usa il book del perpetual spostato della basis), time & sales con lato e trade grandi evidenziati, alert, stato dei feed con ritardo in ms, download dello storico Dukascopy.
 
-**Alert:** illimitati, calcolati dal server sui tick (scattano anche a finestra chiusa), notifica di Windows, suono, Telegram opzionale. Alt + clic sul grafico ne crea uno.
+**Alert:** illimitati. Quelli di prezzo e sulle trendline li calcola il server sui tick; quelli sugli indicatori (incroci col prezzo o con un valore, segnali ABS) vengono controllati a barra chiusa ogni 15 secondi. Arrivano come notifica di Windows (anche con Kairos ridotto nell'area di notifica), suono e Telegram opzionale. Alt + clic sul grafico crea un alert di prezzo; col tasto destro su una trendline selezionata, uno sulla linea.
+
+### Novità della 0.5
+
+**Contesto dell'oro**
+- Calendario economico (feed gratuito di ForexFactory): pannello con filtri, linee verticali sul grafico e conto alla rovescia al prossimo evento USD nella striscia quotazioni.
+- Mercati di contesto apribili come grafici: argento, sei cambi, DXY ricostruito con la formula ICE, S&P 500 (con OANDA), rendimento del Treasury a 10 anni nominale e reale (FRED).
+- Pannello Correlazioni con l'oro e indicatori "Correlazione mobile" e "Mercato di contesto" sotto il grafico.
+- Derivati dei perpetual XAUUSDT: open interest, funding, rapporto long/short, acquisti/vendite dei taker.
+- COT della CFTC sull'oro COMEX: posizione netta dei managed money e dei produttori.
+- Liquidazioni reali dei perpetual sul grafico, con profilo per prezzo, e mappa stimata dei livelli di liquidazione (dall'open interest, leve 10×–100×).
+
+**Order flow**
+- Market profile TPO per sessione (Asia, Londra, New York o giornaliero) con POC, value area, initial balance e single print.
+- Volume profile composito multi-giorno con nodi HVN e LVN.
+- ABS Zones: assorbimento calcolato sempre sul minuto e mostrato su ogni timeframe, con tre metodi (divergenze prezzo/CVD, volume assorbito, esaurimento del delta), punteggio, test e segnali di rifiuto. Le zone passate restano visibili.
+- Imbalance impilate dal footprint, muri di liquidità del book, heatmap del book in scala logaritmica.
+
+**Analisi**
+- Editor di script (icona `</>`): indicatori tuoi in JavaScript, salvati e disponibili come gli altri, e strategie con backtest rapido (spread e commissioni, operazioni disegnate sul grafico, curva dell'equity).
+- Replay di mercato: si sceglie un punto, poi si riproduce barra per barra (la barra corrente cresce minuto per minuto) a velocità da 1× a 60×.
+- Statistiche di sessione: range medio di Asia, Londra e New York, per ora e per giorno della settimana.
+- Crosshair sincronizzato tra i grafici, opzione "stesso simbolo su tutti", disegni condivisi tra grafici dello stesso simbolo.
+- Template di layout e di indicatori.
+
+**Trading e journal**
+- Pannello Trading OANDA: ticket a mercato, limit e stop con stop loss e take profit; posizioni e ordini anche sul grafico, con linee trascinabili per spostare stop, target e ordini. Tasto destro sul grafico per ordini al prezzo cliccato. Solo conto demo, salvo attivazione esplicita del reale.
+- Journal: ogni trade OANDA chiuso entra da solo con screenshot del grafico; note, tag, setup, voto; statistiche per sessione e giorno, curva dell'equity, export CSV. Si possono aggiungere trade manuali.
+
+**App**
+- Icona nell'area di notifica: chiudendo la finestra Kairos resta attivo; dal menu dell'icona si riapre o si spegne.
+- Grafici staccati in finestre separate da spostare su un altro monitor.
+- Export in CSV delle barre del grafico e dei tick (fino a 7 giorni).
+- Il launcher mostra le novità di ogni versione.
 
 ## Scorciatoie
 
@@ -98,24 +131,25 @@ Al primo avvio si crea `config.json`. Le voci utili:
 - `sources.spot.dukascopy_days`: quanti giorni di storico Dukascopy scaricare in automatico (default 10).
 - `flow_mapping`: quali perpetual proiettare su quale grafico spot.
 - `telegram.bot_token` e `telegram.chat_id`: per ricevere gli alert sul telefono.
+- `trading.allow_live`: lascialo `false` per operare solo sul conto demo OANDA. Con `true` Kairos accetta ordini anche sul conto reale.
+- `app.close_to_tray`: con `true` (predefinito) chiudere la finestra lascia Kairos nell'area di notifica; con `false` la chiusura lo spegne.
+- `sources.ctx`: mercati di contesto. `history_days` indica quanti giorni di storico a 1 minuto scaricare da Dukascopy, `poll_s` ogni quanti secondi aggiornare senza OANDA.
 
 I tick ricevuti vengono salvati in `data/ticks` (pochi MB al giorno). Layout, disegni e alert stanno in `data/state.json` e `data/alerts.json`.
 
 ## Prossimi passi della roadmap
 
-Questa versione copre il motore grafico, i dati gratuiti, gli indicatori e l'order flow di base. Nelle prossime versioni arrivano:
-- Kairos Script con editor, debugger e convertitore Pine per portare i tuoi indicatori TradingView.
-- Backtest su tick, walk-forward e Monte Carlo.
-- Journal dei trade.
-- Trading dal grafico tramite il conto OANDA.
-- Replay.
+- Convertitore da Pine Script per portare in Kairos gli indicatori di TradingView.
+- Backtest tick per tick con walk-forward e Monte Carlo.
 - Renko, range bar e grafici a tick.
-- Pacchetto installabile nativo (Tauri) con rendering su GPU.
+- Rendering su GPU per gli storici molto lunghi.
 
 ## Sviluppo
 
 - `launcher/`: sorgente C del launcher, icona ed eseguibile già compilato. Per ricompilarlo: `python -m ziglang build-exe kairos_launcher.c launcher.rc -lc -lws2_32 -lshell32 -luser32 -lgdi32 -lurlmon -lwininet -lole32 -luuid -ldwmapi -target x86_64-windows-gnu -O ReleaseSmall --subsystem windows -femit-bin=KairosLauncher.exe`.
-- `server/app.py`: l'app desktop (server e finestra nativa nello stesso processo).
+- `server/app.py`: l'app desktop (server e finestra nativa nello stesso processo); `server/tray.py` l'icona nell'area di notifica.
+- `server/insights.py`, `server/trading.py`, `server/journal.py`, `server/feeds/context.py`: calendario, COT, derivati e liquidazioni; trading OANDA; journal; mercati di contesto.
+- `CHANGELOG.md`: le novità che il launcher mostra a ogni aggiornamento.
 - `server/`: backend Python (FastAPI). Ci sono i feed (spot OANDA/Swissquote/Dukascopy e perpetual), l'archivio tick, la mappatura della basis e gli alert.
 - `web/`: interfaccia TypeScript con il motore grafico su canvas.
   - Per svilupparla: `cd web`, poi `npm install` e `npm run dev`, con il server avviato.

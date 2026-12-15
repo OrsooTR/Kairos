@@ -2,6 +2,7 @@
 import type { Bar } from '../types';
 import { fmtVol, hexA } from '../util';
 import type { DrawCtx, IndDef, Input, Out } from './plugin';
+import { EXTRA_INDICATORS } from './indicators2';
 import * as T from './ta';
 
 const color = (def: string, label = 'Colore'): Input => ({ key: 'color', label, type: 'color', def });
@@ -448,7 +449,7 @@ export const INDICATORS: IndDef[] = [
   {
     id: 'heatmap', name: 'Heatmap della liquidità del book', short: 'Heatmap', cat: 'Volume e order flow', pane: 'main', needsBook: true, drawBehind: true,
     desc: 'Registra il book dal momento in cui la attivi. Sul grafico XAUUSD spot usa il book del perpetual spostato della basis.',
-    inputs: [{ key: 'clip', label: 'Saturazione (percentile)', type: 'int', def: 97, min: 50, max: 100 }],
+    inputs: [{ key: 'clip', label: 'Saturazione (percentile)', type: 'int', def: 97, min: 50, max: 100 }, { key: 'log', label: 'Scala logaritmica (più leggibile)', type: 'bool', def: true }, { key: 'floor', label: 'Nascondi sotto % del massimo', type: 'int', def: 4, min: 0, max: 50 }],
     compute: () => ({ s: {}, plots: [] }),
     draw: (d: DrawCtx, _o, inp) => {
       const c = d.chart, snaps = c.bookSnaps as { t: number; bids: [number, number][]; asks: [number, number][] }[];
@@ -464,7 +465,10 @@ export const INDICATORS: IndDef[] = [
         const w = Math.max(1, Math.min(nx, d.plotW) - x); lastX = x;
         const agg = new Map<number, number>();
         for (const [p, q] of s.bids.concat(s.asks)) { const r = Math.floor((p + shift) / row + 1e-7); agg.set(r, (agg.get(r) || 0) + q); }
-        agg.forEach((q, r) => { const yT = d.y((r + 1) * row), yB = d.y(r * row); g.fillStyle = heat(q / cap); g.fillRect(x, yT, w, Math.max(1, yB - yT)); });
+        agg.forEach((q, r) => {
+          const k = inp.log ? Math.log1p(q) / Math.log1p(cap) : q / cap; if (k * 100 < inp.floor) return;
+          const yT = d.y((r + 1) * row), yB = d.y(r * row); g.fillStyle = heat(k); g.fillRect(x, yT, w, Math.max(1, yB - yT));
+        });
       }
     },
   },
@@ -614,4 +618,8 @@ export const INDICATORS: IndDef[] = [
   },
 ];
 
-export const CATEGORIES = [...new Set(INDICATORS.map(i => i.cat))];
+INDICATORS.push(...EXTRA_INDICATORS);
+
+/** Categorie in ordine di apparizione (dinamiche: gli indicatori scritti dall'utente si aggiungono a runtime). */
+export const categories = () => [...new Set(INDICATORS.map(i => i.cat))];
+export const CATEGORIES = categories();

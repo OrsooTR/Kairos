@@ -2,7 +2,8 @@
 
 Server e finestra nativa vivono nello stesso processo: la finestra e' una WebView2
 (il motore di rendering di Windows) dentro una finestra di Kairos, con icona e voce
-propria nella barra delle applicazioni. Chiudere la finestra chiude Kairos.
+propria nella barra delle applicazioni. Chiudendo la finestra Kairos resta nell'area
+di notifica (alert e registrazione dei tick continuano); "Spegni Kairos" lo chiude davvero.
 
 Avvio:  pythonw -m server.app [--demo] [--port N] [--debug]
 Se la finestra nativa non si puo' creare (runtime WebView2 o pythonnet mancanti),
@@ -67,6 +68,33 @@ def _save_window_state(st: dict) -> None:
 
 class Api:
     """Funzioni native richiamabili dalla pagina con window.pywebview.api.*"""
+
+    def __init__(self, url: str = ""):
+        self.url = url
+
+    def open_window(self, query: str, title: str = "Kairos") -> bool:
+        """Finestra aggiuntiva (es. un grafico staccato da spostare su un altro monitor)."""
+        import webview
+
+        q = re.sub(r"[^\w=&:.%\-]", "", query or "")
+        webview.create_window(title[:80] or "Kairos", f"{self.url}/?{q}", js_api=self, width=1100, height=720,
+                              min_size=(640, 420), background_color="#000000")
+        return True
+
+    def save_text(self, name: str, content: str) -> str | None:
+        """Salva un file di testo (CSV) chiedendo dove, con la finestra di salvataggio di Windows."""
+        import webview
+
+        safe = re.sub(r"[^\w.\- ]+", "_", name or "kairos.csv")[:120]
+        win = webview.windows[0] if webview.windows else None
+        path = None
+        if win is not None:
+            res = win.create_file_dialog(webview.FileDialog.SAVE, directory=str(Path.home() / "Documents"), save_filename=safe)
+            path = res[0] if isinstance(res, (list, tuple)) and res else res
+        if not path:
+            return None
+        Path(path).write_text(content, encoding="utf-8")
+        return str(path)
 
     def open_external(self, url: str) -> bool:
         if isinstance(url, str) and re.match(r"^https?://", url):
@@ -134,7 +162,7 @@ def _start_server(cfg: dict, port: int, demo: bool):
     server = uvicorn.Server(config)
     thread = threading.Thread(target=server.run, name="kairos-server", daemon=True)
     thread.start()
-    return server, thread
+    return server, thread, app.state.core
 
 
 def main() -> None:
@@ -150,9 +178,9 @@ def main() -> None:
     url = f"http://127.0.0.1:{port}"
     _windows_identity()
 
-    server = thread = None
+    server = thread = core = None
     if not _port_open(port):
-        server, thread = _start_server(cfg, port, args.demo or os.environ.get("KAIROS_DEMO") == "1")
+        server, thread, core = _start_server(cfg, port, args.demo or os.environ.get("KAIROS_DEMO") == "1")
         t0 = time.time()
         while not _port_open(port):
             if not thread.is_alive() or time.time() - t0 > 40:
@@ -178,7 +206,7 @@ def main() -> None:
     window = webview.create_window(
         "Kairos",
         url,
-        js_api=Api(),
+        js_api=Api(url),
         width=st["width"],
         height=st["height"],
         x=st["x"],
@@ -205,8 +233,62 @@ def main() -> None:
         if not st["maximized"] and x > -10000 and y > -10000:
             st["x"], st["y"] = x, y
 
+    state = {"quitting": False, "hinted": False}
+    tray = None
+
+    def quit_app():
+        state["quitting"] = True
+        _save_window_state(st)
+        if tray:
+            tray.close()
+        for w in list(webview.windows):
+            try:
+                w.destroy()
+            except Exception:
+                pass
+
+    def show_app():
+        try:
+            window.show()
+            window.restore()
+        except Exception:
+            pass
+
+    if core is not None and sys.platform == "win32" and cfg.get("app", {}).get("close_to_tray", True):
+        try:
+            from .tray import Tray
+
+            tray = Tray(str(ICON), "Kairos", on_open=show_app, on_quit=quit_app)
+            if tray.ok:
+                def desktop_notify(title, body):
+                    # notifica di sistema solo se Kairos non e' gia' in primo piano
+                    try:
+                        import ctypes
+
+                        fg = ctypes.windll.user32.GetForegroundWindow()
+                        if fg and int(window.native.Handle.ToInt64()) == fg:
+                            return
+                    except Exception:
+                        pass
+                    tray.notify(title, body)
+
+                core.alerts.notifiers.append(desktop_notify)
+                core.shutdown_hooks.append(tray.close)
+            else:
+                tray = None
+        except Exception:
+            traceback.print_exc()
+            tray = None
+
     def on_closing():
         _save_window_state(st)
+        if tray and not state["quitting"]:
+            window.hide()
+            if not state["hinted"]:
+                state["hinted"] = True
+                tray.notify("Kairos è ancora attivo", "Alert e registrazione continuano. Riaprilo dall'icona vicino all'orologio, oppure spegnilo dal suo menu.")
+            return False
+        return True
 
     window.events.shown += on_shown
     window.events.maximized += on_maximized
@@ -232,6 +314,8 @@ def main() -> None:
         return
 
     # finestra chiusa: chiudo il server in modo pulito (salva i tick) e poi esco
+    if tray:
+        tray.close()
     if server is not None:
         server.should_exit = True
         thread.join(timeout=6)

@@ -38,6 +38,8 @@ DEFAULTS: dict = {
             "rest": "https://api.bybit.com",
             "ws": "wss://stream.bybit.com/v5/public/linear",
         },
+        # Mercati di contesto: cambi, argento, DXY sintetico, S&P 500 (con OANDA), rendimenti USA (FRED).
+        "ctx": {"enabled": True, "history_days": 4, "poll_s": 4},
         # Feed simulato per provare l'app a mercati chiusi o senza connessione.
         "demo": {"enabled": False},
     },
@@ -45,6 +47,10 @@ DEFAULTS: dict = {
     "flow_mapping": {"spot:XAUUSD": ["binance:XAUUSDT", "bybit:XAUUSDT"]},
     "record_ticks": True,
     "telegram": {"bot_token": "", "chat_id": ""},
+    # Trading dal grafico: solo conto demo OANDA, a meno di attivare esplicitamente il conto reale.
+    "trading": {"allow_live": False},
+    # Chiudendo la finestra Kairos resta nell'area di notifica (alert e registrazione continuano).
+    "app": {"close_to_tray": True},
 }
 
 

@@ -2,10 +2,15 @@ import './styles.css';
 import { api, stream } from './api';
 import { Chart } from './chart/Chart';
 import { TOOLS } from './chart/drawings';
-import { CATEGORIES, INDICATORS } from './chart/indicators';
-import type { Alert, AppState, ChartState, ChartType, SymbolInfo } from './types';
+import { categories, INDICATORS } from './chart/indicators';
+import { onData } from './data';
+import type { Alert, AppState, Bar, ChartState, ChartType, SymbolInfo } from './types';
+import { calendarPanel, correlPanel, countdown, nextEvent, statsModal } from './ui/insights';
+import { journalModal } from './ui/journal';
 import { alertsPanel, dataPanel, domPanel, tapePanel, watchlist, type Panel, type PanelCtx } from './ui/panels';
 import { closeModals, menu, modal, picker, toast } from './ui/overlays';
+import { registerScripts, scriptEditor, type Script } from './ui/scripts';
+import { tradeLines, tradeMenu, tradingPanel, type TradeSnap } from './ui/trading';
 import { beep, debounce, el, fmtNum, fmtPrice, fmtVol, icon, parseTf, QUICK_TFS, setTz, tfLabel, TFS, uid } from './util';
 
 const TYPES: { id: ChartType; name: string }[] = [
@@ -33,14 +38,26 @@ class App {
   ws!: HTMLElement; side!: HTMLElement; sideTabs!: HTMLElement; quoteEl!: HTMLElement; qPrev = NaN;
   topSym!: HTMLElement; tfGroup!: HTMLElement; typeBtn!: HTMLElement; toolBtns = new Map<string, HTMLElement>();
   statusEl!: HTMLElement; magnetBtn!: HTMLElement;
-  save = debounce(() => { this.collect(); api.saveState(this.state).catch(() => {}); }, 700);
+  tsnap: TradeSnap = { connected: false };
+  detached = new URLSearchParams(location.search).get('detached');
+  save = debounce(() => { if (this.detached) return; this.collect(); api.saveState(this.state).catch(() => {}); }, 700);
 
   async init() {
     const root = document.getElementById('app')!;
     try { this.symbols = await api.symbols(); } catch { root.innerHTML = '<div style="padding:40px">Server Kairos non raggiungibile. Avvialo con Kairos.bat.</div>'; return; }
     const saved = await api.state().catch(() => ({}));
     this.alerts = await api.alerts().catch(() => []);
+    // indicatori scritti dall'utente: vanno registrati prima di ripristinare i grafici
+    registerScripts(await api.scripts().catch(() => []) as Script[], THEMES_PALETTE);
     this.state = this.defaults(saved);
+    if (this.detached) {
+      // finestra staccata: un solo grafico, niente pannelli, stato non salvato
+      let st: ChartState | null = null;
+      try { st = JSON.parse(localStorage.getItem('kairos.detach.' + this.detached) || 'null'); } catch { st = null; }
+      this.state.grid = 1; this.state.active = 0; this.state.side = { top: null, bottom: null };
+      if (st) this.state.charts = [st];
+      document.title = 'Kairos · ' + (this.sym(this.state.charts[0].sym)?.name || '') + ' ' + tfLabel(this.state.charts[0].tf);
+    }
     document.documentElement.dataset.theme = this.state.theme;
     setTz(this.state.tz);
     this.build(root);
@@ -51,6 +68,11 @@ class App {
     this.syncSide();
     setInterval(() => this.renderQuote(), 250);
     setInterval(() => this.renderStatus(), 1000);
+    onData(() => this.charts.forEach(c => c.invalidate(true)));
+    stream.tradingL.add(x => { this.tsnap = x; this.pushTradeLines(); this.openPanels.find(p => p.id === 'trade')?.refresh?.(); });
+    stream.journalL.add(e => this.journalShot(e));
+    if (!this.detached) setInterval(() => this.checkIndAlerts(), 15_000);
+    (window as any).pywebview === undefined && addEventListener('pywebviewready', () => this.renderStatus());
   }
 
   defaults(saved: any): AppState {
@@ -68,6 +90,11 @@ class App {
     if (st.theme !== 'terminal' && st.theme !== 'graphite') st.theme = 'terminal';
     for (const s of this.symbols) if (!st.watch.includes(s.key) && !saved?.watch) st.watch.push(s.key);
     if (!st.charts?.length) st.charts = [{ sym: first?.key || '', tf: 300, type: 'candles', inds: DEFAULT_INDS(first) }];
+    // 0.5: mercati di contesto in watchlist, sincronizzazione e template
+    if ((st.v || 0) < 3) { for (const k of ['ctx:DXY', 'ctx:XAGUSD', 'ctx:US10Y_REAL']) if (this.sym(k) && !st.watch.includes(k)) st.watch.push(k); st.v = 3; }
+    st.sync ??= { cross: true, symbol: false, tf: false };
+    st.templates ??= { layouts: [], inds: [] };
+    st.ticket ??= { units: 1, type: 'market' };
     return st;
   }
 
@@ -88,6 +115,12 @@ class App {
       el('div', { class: 'tb-sep' }),
       ...([1, 2, 4] as const).map(n => el('button', { class: 'tb-btn grid-btn', 'data-n': n, title: `Griglia ${n} grafic${n === 1 ? 'o' : 'i'}`, html: icon('grid' + n), onclick: () => { this.state.grid = n; this.layoutCharts(); this.save(); } })),
       el('button', { class: 'tb-btn', title: 'Screenshot (Ctrl+Shift+S)', html: icon('camera'), onclick: () => this.screenshot() }),
+      el('button', { class: 'tb-btn', title: 'Layout e template', html: icon('layout'), onclick: (e: MouseEvent) => this.templateMenu(e) }),
+      el('div', { class: 'tb-sep' }),
+      el('button', { class: 'tb-btn', title: 'Replay di mercato', html: icon('replay'), onclick: () => this.active.pickReplay() }),
+      el('button', { class: 'tb-btn', title: 'Editor di script e backtest', html: icon('code'), onclick: () => this.openEditor() }),
+      el('button', { class: 'tb-btn', title: 'Journal dei trade', html: icon('journal'), onclick: () => journalModal() }),
+      el('button', { class: 'tb-btn', title: 'Statistiche di sessione', html: icon('stats'), onclick: () => statsModal(this.active.sym) }),
       el('div', { class: 'flex1' }),
       el('button', { class: 'tb-btn cmd-btn', title: 'Comandi (Ctrl+K)', html: `${icon('search')}<span>Comando, simbolo, indicatore…</span><kbd>CTRL K</kbd>`, onclick: () => this.palette() }),
       el('div', { class: 'tb-sep' }),
@@ -122,15 +155,20 @@ class App {
       basis: s => (s.book_from ? this.status.basis?.[`${s.key}|${s.book_from}`] || 0 : 0), bigMin: () => this.state.bigTradeMin,
       reloadSpot: async () => { this.symbols = await api.symbols(); this.charts.forEach(c => { if (c.sym?.key.startsWith('spot:')) { const ns = this.sym(c.sym.key); if (ns) c.setSymbol(ns); } }); },
     };
-    this.panels = [watchlist(ctx), domPanel(ctx), tapePanel(ctx), alertsPanel(ctx), dataPanel(ctx)];
+    const tctx = {
+      snap: () => this.tsnap, sym: () => this.active?.sym || null, quote: () => ({ bid: this.active?.bid ?? NaN, ask: this.active?.ask ?? NaN }),
+      ticket: () => this.state.ticket!, setTicket: (t: any) => { this.state.ticket = t; this.save(); }, openData: () => this.openPanel('data', true),
+    };
+    this.panels = [watchlist(ctx), domPanel(ctx), tapePanel(ctx), alertsPanel(ctx), tradingPanel(tctx), calendarPanel(ctx), correlPanel(ctx), dataPanel(ctx)];
     for (const p of this.panels) this.sideTabs.append(el('button', { class: 'tool', 'data-id': p.id, title: p.title, html: icon(p.icon), onclick: () => this.openPanel(p.id) }));
     // barra di stato
     this.statusEl = el('div', { class: 'statusbar' });
     root.append(top, this.quoteEl, tb, this.ws, this.side, this.statusEl);
+    if (this.detached) root.classList.add('detached');
     this.renderStatus();
   }
 
-  slotOf(id: string): 'top' | 'bottom' { return id === 'dom' || id === 'tape' ? 'bottom' : 'top'; }
+  slotOf(id: string): 'top' | 'bottom' { return id === 'dom' || id === 'tape' || id === 'trade' ? 'bottom' : 'top'; }
   get openPanels(): Panel[] { return (['top', 'bottom'] as const).map(k => this.slots[k].panel).filter(Boolean) as Panel[]; }
 
   /** Apre il pannello nel suo slot; se è già aperto lo chiude. */
@@ -181,6 +219,11 @@ class App {
         onToolDone: () => this.markTool(null),
         drawingsFor: key => (this.state.drawings[key] ??= []),
         getMagnet: () => this.state.magnet,
+        onCross: (src, t, price) => {
+          if (!this.state.sync?.cross) return;
+          for (const o of this.charts) if (o !== src) { o.ghost = t === null ? null : { t, p: o.sym?.key === src.sym?.key ? price : null }; o.renderOverlay(); }
+        },
+        onDrawingsChange: src => { for (const o of this.charts) if (o !== src && o.sym?.key === src.sym?.key) o.invalidate(); },
       });
       c.setTheme(this.state.theme);
       // simboli non piu' disponibili (es. MT5 delle versioni precedenti) -> oro spot
@@ -189,6 +232,7 @@ class App {
       c.restore(st, symInfo);
       this.charts.push(c);
     }
+    this.pushTradeLines();
     this.setActive(this.charts[Math.min(this.state.active, n - 1)] || this.charts[0]);
     this.pushAlerts();
     this.save();
@@ -216,7 +260,168 @@ class App {
 
   openSymbol(key: string, c = this.active) {
     const s = this.sym(key); if (!s || !c) return;
-    c.setSymbol(s); this.syncTop(); this.openPanels.forEach(p => p.refresh?.()); this.pushAlerts(); this.save();
+    const targets = this.state.sync?.symbol ? this.charts : [c];
+    for (const x of targets) x.setSymbol(s);
+    this.syncTop(); this.openPanels.forEach(p => p.refresh?.()); this.pushAlerts(); this.pushTradeLines(); this.save();
+  }
+
+  // --------------------------------------------------------- trading, journal
+  pushTradeLines() {
+    for (const c of this.charts) { c.ext = tradeLines(this.tsnap, c.sym, c.theme); c.invalidate(); }
+  }
+  /** Alla chiusura di un trade OANDA: screenshot del grafico del simbolo nel journal. */
+  journalShot(e: any) {
+    const c = this.charts.find(x => x.sym?.name === e.sym && x.sym?.key.startsWith('spot:')) || this.charts.find(x => x.sym?.name.startsWith(String(e.sym).slice(0, 3)));
+    toast('Trade chiuso', `${e.side === 'long' ? 'Long' : 'Short'} ${e.units} ${e.sym}: ${e.pl >= 0 ? '+' : ''}${fmtNum(e.pl, 2)} · salvato nel journal`, e.pl >= 0 ? 'ok' : 'warn', 6000);
+    if (c && !this.detached) setTimeout(() => api.journalShot(e.id, c.screenshot()).catch(() => {}), 800);
+  }
+
+  // --------------------------------------------------------- script, export, finestre
+  openEditor(id?: string) {
+    scriptEditor({
+      chart: () => this.active, palette: () => this.active.theme.palette,
+      addIndicator: iid => { this.active.addIndicator(iid); },
+      loadBars: async n => { const c = this.active; return api.bars(c.sym!.key, c.tf, n); },
+    }, id);
+  }
+  async saveText(name: string, content: string) {
+    const native = (window as any).pywebview?.api;
+    if (native?.save_text) {
+      try { const p = await native.save_text(name, content); if (p) toast('File salvato', p, 'ok', 4000); return; } catch { /* download */ }
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([content], { type: 'text/csv' })); a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    toast('File salvato', 'Nella cartella Download.', 'ok', 2500);
+  }
+  exportBars(c = this.active) {
+    if (!c.sym || !c.bars.length) return;
+    this.saveText(`kairos-${c.sym.name}-${tfLabel(c.tf)}-${new Date().toISOString().slice(0, 10)}.csv`, c.barsCsv());
+  }
+  async exportTicks(c = this.active) {
+    if (!c.sym) return;
+    const v = prompt('Giorni di tick da esportare (massimo 7):', '1'); if (!v) return;
+    const days = Math.max(1, Math.min(7, Number(v) || 1)), end = Date.now();
+    toast('Esporto i tick…', 'Può volerci qualche secondo.', '', 2000);
+    try { const csv = await api.exportTicks(c.sym.key, end - days * 86400_000, end); this.saveText(`kairos-${c.sym.name}-tick-${days}g.csv`, csv); }
+    catch (e: any) { toast('Esportazione non riuscita', String(e.message || e), 'err'); }
+  }
+  detach(c = this.active) {
+    const id = uid(), st = c.getState();
+    localStorage.setItem('kairos.detach.' + id, JSON.stringify(st));
+    const title = `Kairos · ${c.sym?.name || ''} ${tfLabel(c.tf)}`;
+    const native = (window as any).pywebview?.api;
+    if (native?.open_window) native.open_window(`detached=${id}`, title);
+    else window.open(`/?detached=${id}`, '_blank', 'width=1100,height=720');
+  }
+
+  // --------------------------------------------------------- template
+  templateMenu(e: MouseEvent) {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect(), T = this.state.templates!;
+    menu(r.left, r.bottom + 4, [
+      { label: 'Salva il layout come template…', run: () => this.saveLayoutTemplate() },
+      ...T.layouts.map(t => ({ label: `Layout: ${t.name}`, hint: `${t.grid} graf.`, run: () => this.applyLayout(t) })),
+      '-',
+      { label: 'Salva gli indicatori del grafico come template…', run: () => this.saveIndTemplate() },
+      ...T.inds.map(t => ({ label: `Indicatori: ${t.name}`, hint: `${t.inds.length}`, run: () => this.applyInds(t) })),
+      '-',
+      { label: 'Stacca il grafico in una finestra', run: () => this.detach() },
+      { label: `${this.state.sync!.cross ? '✓ ' : ''}Sincronizza crosshair tra i grafici`, run: () => { this.state.sync!.cross = !this.state.sync!.cross; this.save(); } },
+      { label: `${this.state.sync!.symbol ? '✓ ' : ''}Stesso simbolo su tutti i grafici`, run: () => { this.state.sync!.symbol = !this.state.sync!.symbol; if (this.state.sync!.symbol && this.active.sym) this.openSymbol(this.active.sym.key); this.save(); } },
+      ...(T.layouts.length || T.inds.length ? ['-' as const, { label: 'Elimina un template…', run: () => this.deleteTemplate() }] : []),
+    ]);
+  }
+  saveLayoutTemplate() {
+    const name = prompt('Nome del template di layout:', `Layout ${this.state.templates!.layouts.length + 1}`); if (!name) return;
+    this.collect();
+    const T = this.state.templates!;
+    T.layouts = T.layouts.filter(t => t.name !== name).concat({ name, grid: this.state.grid, charts: JSON.parse(JSON.stringify(this.state.charts.slice(0, this.state.grid))) });
+    this.save(); toast('Template salvato', name, 'ok', 2000);
+  }
+  applyLayout(t: { grid: 1 | 2 | 4; charts: ChartState[] }) {
+    while (this.charts.length) this.charts.pop()!.destroy();
+    this.ws.replaceChildren();
+    this.state.charts = JSON.parse(JSON.stringify(t.charts)).map((c: ChartState) => ({ ...c, inds: c.inds.map(i => ({ ...i, uid: uid() })) }));
+    this.state.grid = t.grid; this.state.active = 0;
+    this.layoutCharts(); this.save();
+  }
+  saveIndTemplate() {
+    const name = prompt('Nome del template di indicatori:', `Indicatori ${this.state.templates!.inds.length + 1}`); if (!name) return;
+    const T = this.state.templates!;
+    T.inds = T.inds.filter(t => t.name !== name).concat({ name, inds: this.active.getState().inds });
+    this.save(); toast('Template salvato', name, 'ok', 2000);
+  }
+  applyInds(t: { inds: any[] }) {
+    const c = this.active;
+    for (const i of [...c.inds]) c.removeIndicator(i.uid);
+    for (const i of t.inds) c.addIndicator(i.id, i.inputs, { pane: i.pane === 'main' ? 'main' : undefined, hidden: i.hidden });
+    this.save();
+  }
+  deleteTemplate() {
+    const T = this.state.templates!;
+    picker('Elimina template…', [
+      ...T.layouts.map(t => ({ label: t.name, hint: 'layout', run: () => { T.layouts = T.layouts.filter(x => x !== t); this.save(); } })),
+      ...T.inds.map(t => ({ label: t.name, hint: 'indicatori', run: () => { T.inds = T.inds.filter(x => x !== t); this.save(); } })),
+    ]);
+  }
+
+  // --------------------------------------------------------- alert su indicatori
+  indAlertLast = new Map<string, number>();
+  async checkIndAlerts() {
+    const list = this.alerts.filter(a => a.type === 'ind' && a.active);
+    const groups = new Map<string, Alert[]>();
+    for (const a of list) { const k = `${a.s}|${a.tf}`; (groups.get(k) || groups.set(k, []).get(k)!).push(a); }
+    for (const [k, als] of groups) {
+      const [key, tfs] = k.split('|'), tf = Number(tfs), sym = this.sym(key); if (!sym) continue;
+      const live = this.charts.find(c => c.sym?.key === key && c.tf === tf && !c.replay);
+      let bars: Bar[];
+      try { bars = live ? live.bars : await api.bars(key, tf, 800); } catch { continue; }
+      if (bars.length < 5) continue;
+      for (const a of als) {
+        const def = INDICATORS.find(d => d.id === a.ind?.id); if (!def) continue;
+        const inp: Record<string, any> = {}; def.inputs.forEach(i => { inp[i.key] = a.ind?.inputs?.[i.key] ?? i.def; });
+        const proxy = live || { sym, bars, trades: [], tradesFrom: null, bookSnaps: [], liqs: [], basis: 0, tfMs: tf * 1000, autoRow: () => (sym.tick || 0.01) * 10, profile: () => null, footprint: () => null, lbTrade: () => 0, tIdx: () => 0, xt: () => 0 };
+        let out;
+        try { out = def.compute({ bars, inp, tfMs: tf * 1000, theme: this.active.theme, chart: proxy }); } catch { continue; }
+        const ser = out.s[a.plot || ''] || out.s[out.plots[0]?.key || '']; if (!ser) continue;
+        const n = bars.length, i1 = n - 2, i0 = n - 3; // barre chiuse
+        const x = (i: number) => (a.target === 'value' ? ser[i] : bars[i].c), y = (i: number) => (a.target === 'value' ? a.value! : ser[i]);
+        const d0 = x(i0) - y(i0), d1 = x(i1) - y(i1); if (!isFinite(d0) || !isFinite(d1)) continue;
+        const hit = (a.cond !== 'below' && d0 <= 0 && d1 > 0) || (a.cond !== 'above' && d0 >= 0 && d1 < 0);
+        if (!hit || this.indAlertLast.get(a.id) === bars[i1].t) continue;
+        this.indAlertLast.set(a.id, bars[i1].t);
+        const what = a.target === 'value' ? `${a.label || def.short} ${d1 > 0 ? 'sopra' : 'sotto'} ${a.value}` : `prezzo ${d1 > 0 ? 'sopra' : 'sotto'} ${a.label || def.short}`;
+        api.fireAlert(a.id, bars[i1].c, `${sym.name} ${tfLabel(tf)}: ${what}`).then(() => this.reloadAlerts()).catch(() => {});
+      }
+    }
+  }
+  indAlertForm(c: Chart, u: string) {
+    const ind = c.inds.find(i => i.uid === u); if (!ind || !c.sym) return;
+    if (!ind.out) { try { ind.out = ind.def.compute({ bars: c.bars, inp: ind.inputs, tfMs: c.tfMs, theme: c.theme, chart: c }); } catch { return; } }
+    const plots = ind.out.plots.length ? ind.out.plots : [{ key: '', label: ind.def.short || ind.def.name } as any];
+    const plot = el('select', { class: 'inp' }, ...plots.map(p => el('option', { value: p.key }, p.label))) as HTMLSelectElement;
+    const target = el('select', { class: 'inp' }, el('option', { value: 'price' }, 'Il prezzo attraversa la serie'), el('option', { value: 'value' }, 'La serie attraversa un valore')) as HTMLSelectElement;
+    const cond = el('select', { class: 'inp' }, el('option', { value: 'cross' }, 'In entrambe le direzioni'), el('option', { value: 'above' }, 'Solo verso l\'alto'), el('option', { value: 'below' }, 'Solo verso il basso')) as HTMLSelectElement;
+    const value = el('input', { class: 'inp num', type: 'number', step: 'any', value: ind.def.id === 'abszones' ? '0.5' : '0' }) as HTMLInputElement;
+    const rep = el('input', { type: 'checkbox', checked: true }) as HTMLInputElement;
+    if (ind.def.id === 'abszones') target.value = 'value';
+    modal(`Alert su ${ind.def.name}`, el('div', { class: 'form' },
+      el('div', { class: 'muted' }, `${c.sym.name} ${tfLabel(c.tf)} · controllato ogni 15 secondi a barra chiusa, finché Kairos è acceso (anche ridotto nell'area di notifica).`),
+      el('label', { class: 'field' }, el('span', {}, 'Serie'), plot), el('label', { class: 'field' }, el('span', {}, 'Condizione'), target),
+      el('div', { class: 'row2' }, el('label', { class: 'field' }, el('span', {}, 'Direzione'), cond), el('label', { class: 'field' }, el('span', {}, 'Valore (se serve)'), value)),
+      el('label', { class: 'chk' }, rep, 'Ripeti (al massimo una volta al minuto)'),
+      ind.def.id === 'abszones' ? el('div', { class: 'muted', style: 'font-size:11px' }, 'Per ABS Zones: la serie "Segnale" vale +1 sui rifiuti rialzisti e -1 su quelli ribassisti. "Verso l\'alto" sopra 0,5 = segnale long; "verso il basso" sotto -0,5 = short.') : el('span')),
+      el('div', { class: 'modal-f' }, el('button', { class: 'btn primary', onclick: async () => {
+        await api.addAlert({ type: 'ind', s: c.sym!.key, tf: c.tf, ind: { id: ind.def.id, inputs: { ...ind.inputs } }, plot: plot.value, target: target.value as any, cond: cond.value, value: Number(value.value) || 0, label: plot.selectedOptions[0]?.textContent || '', repeat: rep.checked, msg: '' } as any);
+        await this.reloadAlerts(); closeModals(); toast('Alert creato', `${ind.def.short || ind.def.name} su ${c.sym!.name}`, 'ok', 2500);
+      } }, 'Crea alert')), 460);
+  }
+  async drawingAlert(c: Chart, d: any) {
+    if (!c.sym) return;
+    if (d.type === 'hline' || d.type === 'hray') { await this.quickAlert(c, d.pts[0].p); return; }
+    const [a, b] = d.pts;
+    await api.addAlert({ type: 'line', s: c.sym.key, t1: a.t, p1: a.p, t2: b.t, p2: b.p, extend: d.type === 'trend' ? 'right' : 'right', drawing: d.id, cond: 'cross', msg: 'trendline' } as any);
+    await this.reloadAlerts();
+    toast('Alert sulla trendline', 'Scatta quando il prezzo attraversa la linea (estesa verso destra).', 'ok', 3000);
   }
 
   // ------------------------------------------------------------- comandi
@@ -228,10 +433,12 @@ class App {
   }
 
   indicatorPicker() {
-    const items = [...INDICATORS].sort((a, b) => CATEGORIES.indexOf(a.cat) - CATEGORIES.indexOf(b.cat)).map(d => ({
+    const cats = categories();
+    const items = [...INDICATORS].sort((a, b) => cats.indexOf(a.cat) - cats.indexOf(b.cat)).map(d => ({
       label: d.name, desc: d.desc, cat: d.cat, hint: d.pane === 'sub' ? 'riquadro' : 'grafico',
       run: () => { this.active.addIndicator(d.id); if (d.needsBook) toast('Heatmap attivata', 'Il book viene registrato da adesso: la mappa si riempie col passare del tempo.'); },
     }));
+    items.push({ label: 'Scrivi un indicatore tuo…', desc: 'Editor JavaScript con anteprima sul grafico', cat: 'I miei indicatori', hint: 'editor', run: () => this.openEditor() } as any);
     picker(`Cerca tra ${INDICATORS.length} indicatori…`, items, { grouped: true, width: 600 });
   }
 
@@ -254,6 +461,22 @@ class App {
       { label: 'Screenshot del grafico', hint: 'Ctrl+Shift+S', cat: 'Vista', run: () => this.screenshot() },
       { label: 'Dimensione riga footprint…', cat: 'Order flow', run: () => this.rowSizePrompt() },
       { label: 'Soglia big trades nel nastro…', cat: 'Order flow', run: () => { const v = prompt('Quantità minima per evidenziare un trade (0 = automatico):', String(this.state.bigTradeMin)); if (v !== null) { this.state.bigTradeMin = parseFloat(v) || 0; this.save(); } } },
+      { label: 'Replay di mercato da un punto…', cat: 'Analisi', run: () => c.pickReplay() },
+      { label: 'Editor di script (indicatori e strategie)', cat: 'Analisi', run: () => this.openEditor() },
+      { label: 'Statistiche di sessione e stagionalità', cat: 'Analisi', run: () => statsModal(c.sym) },
+      { label: 'Journal dei trade', cat: 'Trading', run: () => journalModal() },
+      { label: 'Pannello trading OANDA', cat: 'Trading', run: () => this.openPanel('trade', true) },
+      { label: 'Calendario economico', cat: 'Pannelli', run: () => this.openPanel('cal', true) },
+      { label: 'Correlazioni con l\'oro', cat: 'Pannelli', run: () => this.openPanel('corr', true) },
+      { label: 'Salva il layout come template…', cat: 'Template', run: () => this.saveLayoutTemplate() },
+      ...this.state.templates!.layouts.map(t => ({ label: `Applica layout: ${t.name}`, cat: 'Template', run: () => this.applyLayout(t) })),
+      { label: 'Salva gli indicatori come template…', cat: 'Template', run: () => this.saveIndTemplate() },
+      ...this.state.templates!.inds.map(t => ({ label: `Applica indicatori: ${t.name}`, cat: 'Template', run: () => this.applyInds(t) })),
+      { label: 'Stacca il grafico in una finestra', cat: 'Vista', run: () => this.detach() },
+      { label: `Sincronizza crosshair: ${this.state.sync!.cross ? 'disattiva' : 'attiva'}`, cat: 'Vista', run: () => { this.state.sync!.cross = !this.state.sync!.cross; this.save(); } },
+      { label: `Stesso simbolo su tutti i grafici: ${this.state.sync!.symbol ? 'disattiva' : 'attiva'}`, cat: 'Vista', run: () => { this.state.sync!.symbol = !this.state.sync!.symbol; this.save(); } },
+      { label: 'Esporta barre del grafico in CSV', cat: 'Esporta', run: () => this.exportBars() },
+      { label: 'Esporta tick in CSV…', cat: 'Esporta', run: () => this.exportTicks() },
       { label: 'Scorciatoie da tastiera', cat: 'Aiuto', run: () => this.shortcuts() },
       { label: 'Spegni Kairos', cat: 'Applicazione', run: () => this.shutdown() },
     );
@@ -272,12 +495,20 @@ class App {
 
   chartMenu(d: { x: number; y: number; price: number; pane: number }) {
     const c = this.active, dig = c.sym?.digits ?? 2;
+    const last = c.bars[c.bars.length - 1]?.c ?? d.price;
+    const sel = c.selected && ['trend', 'ray', 'hline', 'hray'].includes(c.selected.type) ? c.selected : null;
     const onPrice: any[] = d.pane === 0 ? [
+      ...tradeMenu(this.tsnap, c.sym, d.price, this.state.ticket?.units || 1, last),
+      ...(sel ? [{ label: 'Alert quando il prezzo attraversa questa linea', run: () => this.drawingAlert(c, sel) }] : []),
       { label: `Alert a ${fmtPrice(d.price, dig)}`, hint: 'Alt+clic', run: () => this.quickAlert(c, d.price) },
       { label: `Linea orizzontale a ${fmtPrice(d.price, dig)}`, run: () => { c.drawings.push({ id: uid(), type: 'hline', pts: [{ t: Date.now(), p: d.price }], color: c.theme.accent, width: 1.5 }); c.invalidate(); this.save(); } },
       '-'] : [];
     menu(d.x, d.y, [
       ...onPrice,
+      { label: c.replay ? 'Esci dal replay' : 'Replay da un punto…', run: () => (c.replay ? c.stopReplay() : c.pickReplay()) },
+      ...(c.bt ? [{ label: 'Nascondi le operazioni del backtest', run: () => { c.bt = null; c.invalidate(); } }] : []),
+      { label: 'Stacca in una finestra', run: () => this.detach(c) },
+      { label: 'Esporta barre in CSV', run: () => this.exportBars(c) },
       { label: 'Reimposta vista', hint: 'Fine', run: () => c.resetView() },
       { label: c.main.log ? 'Scala lineare' : 'Scala logaritmica', run: () => c.toggleLog() },
       { label: 'Aggiungi indicatore…', hint: '/', run: () => this.indicatorPicker() },
@@ -308,6 +539,8 @@ class App {
     if (!ind.def.inputs.length) form.append(el('div', { class: 'muted' }, 'Nessun parametro.'));
     modal(ind.def.name, form, el('div', { class: 'modal-f' },
       el('button', { class: 'btn', onclick: () => { c.removeIndicator(u); closeModals(); } }, 'Rimuovi'),
+      ind.def.id.startsWith('u_') ? el('button', { class: 'btn', onclick: () => { closeModals(); this.openEditor(ind.def.id.slice(2)); } }, 'Modifica codice') : null,
+      el('button', { class: 'btn', onclick: () => { closeModals(); this.indAlertForm(c, u); } }, 'Crea alert'),
       el('button', { class: 'btn primary', onclick: () => closeModals() }, 'Fatto')), 420);
   }
 
@@ -322,6 +555,7 @@ class App {
       ['Rotella', 'Zoom; sull\'asse prezzi: scala verticale'], ['Shift + trascina', 'Righello rapido'], ['Alt + clic', 'Alert al prezzo'],
       ['Alt+T / H / V / R / F', 'Trend, orizzontale, verticale, rettangolo, Fibonacci'], ['Canc', 'Elimina disegno selezionato'], ['Esc', 'Annulla strumento / deseleziona'],
       ['Frecce', 'Scorri e zoom'], ['Fine', 'Torna all\'ultima barra'], ['Doppio clic sull\'asse', 'Scala automatica'], ['Ctrl+Shift+S', 'Screenshot'], ['Ctrl+Z', 'Annulla ultimo disegno'],
+      ['Spazio (replay)', 'Riproduci / pausa'], ['Shift + → (replay)', 'Avanti di un passo'], ['Esc (replay)', 'Esci dal replay'],
     ];
     modal('Scorciatoie da tastiera', el('div', { class: 'form' }, ...rows.map(([k, d]) => el('div', { style: 'display:flex;gap:12px' }, el('kbd', { style: 'min-width:140px;text-align:center' }, k), d))), undefined, 520);
   }
@@ -365,7 +599,7 @@ class App {
     toast('Alert creato', `${c.sym.name} attraversa ${fmtPrice(p, c.sym.digits)}`, 'ok', 2500);
   }
   async reloadAlerts() { this.alerts = await api.alerts(); this.pushAlerts(); this.openPanels.find(p => p.id === 'alerts')?.refresh?.(); }
-  pushAlerts() { for (const c of this.charts) { c.alerts = this.alerts.filter(a => a.s === c.sym?.key); c.invalidate(); } }
+  pushAlerts() { for (const c of this.charts) { c.alerts = this.alerts.filter(a => a.s === c.sym?.key && (!a.type || a.type === 'price')); c.invalidate(); } }
 
   // ------------------------------------------------------------- stream
   bindStream() {
@@ -434,6 +668,8 @@ class App {
       hasD ? cell('Delta sessione', `${dl >= 0 ? '+' : ''}${fmtVol(dl)}`, '', dl >= 0 ? 'up' : 'down') : el('span'),
       basis !== undefined ? cell('Basis perp', fmtNum(basis, 3)) : el('span'),
       el('div', { class: 'flex1' }),
+      (() => { const ev = nextEvent(); return ev ? el('div', { class: 'qcell', title: `${ev.title} · ${new Date(ev.t).toLocaleString('it-IT')}${ev.forecast ? ' · atteso ' + ev.forecast : ''}`, style: 'cursor:pointer', onclick: () => this.openPanel('cal', true) },
+        el('span', { class: 'k' }, 'Prossimo evento USD'), el('span', { class: 'v ' + (ev.t - Date.now() < 15 * 60_000 ? 'down' : '') }, `${ev.title.slice(0, 22)} · ${countdown(ev.t - Date.now())}`)) : el('span'); })(),
       cell('Feed', feed ? `${provider}${(feed.state || '').toUpperCase()}${feed.latency_ms != null && feed.state === 'live' ? ' ' + Math.round(feed.latency_ms) + 'MS' : ''}` : '—', '', feed?.state === 'live' ? 'up' : 'down'),
     );
   }
@@ -474,4 +710,5 @@ class App {
   closeTfPop() { this.tfPop?.remove(); this.tfPop = null; this.tfBuf = ''; }
 }
 
+const THEMES_PALETTE = ['#3FA9F5', '#FF9F1C', '#B388FF', '#00E5D4', '#FF6FB5', '#C6F432', '#FF7A3D', '#D9DEE5'];
 const app = new App(); (window as any).kairos = app; app.init();

@@ -1,0 +1,17 @@
+# Novità di Kairos
+
+## 0.5.0
+- Contesto oro: calendario economico, correlazioni live con DXY, argento, cambi, S&P 500 e rendimenti USA
+- Derivati dei perpetual: open interest, funding, long/short, COT CFTC e liquidazioni reali con mappa stimata
+- Order flow: market profile TPO, profilo composito con HVN/LVN, ABS Zones su CVD 1m, imbalance impilate, muri del book
+- Editor di indicatori in JavaScript e backtest rapido delle strategie, replay di mercato, statistiche di sessione
+- Trading dal grafico sul conto demo OANDA con journal automatico, alert su indicatori e trendline
+- Notifiche di Windows, icona nell'area di notifica, grafici staccati in finestre, template, export CSV
+
+## 0.4.0
+- Kairos si apre nella sua finestra, senza passare dal browser
+- Screenshot salvati in Immagini\Kairos
+
+## 0.3.0
+- Launcher sul Desktop con aggiornamenti da GitHub
+- Dati solo da fonti gratuite: OANDA, Swissquote, Dukascopy, Binance e Bybit

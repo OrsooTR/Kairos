@@ -29,11 +29,31 @@ export const api = {
   dukascopy: (sym: string, days: number) => sendJSON('/api/dukascopy', 'POST', { sym, days }),
   oanda: (token: string, env: string) => sendJSON<{ ok: boolean; account: string; env: string }>('/api/oanda', 'POST', { token, env }),
   oandaOff: () => sendJSON('/api/oanda', 'DELETE'),
+  calendar: () => getJSON('/api/calendar'),
+  correlations: (tf: number, n: number) => getJSON(`/api/correlations?tf=${tf}&n=${n}`),
+  liquidations: (s: string, start: number, end: number) => getJSON<{ liq: [number, number, number, number][] }>(`/api/liquidations?s=${encodeURIComponent(s)}&start=${Math.floor(start)}&end=${Math.floor(end)}`).then(r => r.liq),
+  scripts: () => getJSON<any[]>('/api/scripts'),
+  saveScript: (s: any) => sendJSON('/api/scripts', 'POST', s),
+  delScript: (id: string) => sendJSON(`/api/scripts/${id}`, 'DELETE'),
+  tradeState: () => getJSON('/api/trade/state'),
+  order: (o: any) => sendJSON('/api/trade/order', 'POST', o),
+  modifyTrade: (id: string, d: any) => sendJSON(`/api/trade/trades/${id}`, 'PUT', d),
+  closeTrade: (id: string) => sendJSON(`/api/trade/trades/${id}/close`, 'POST', {}),
+  replaceOrder: (id: string, d: any) => sendJSON(`/api/trade/orders/${id}`, 'PUT', d),
+  cancelOrder: (id: string) => sendJSON(`/api/trade/orders/${id}`, 'DELETE'),
+  journal: () => getJSON<any[]>('/api/journal'),
+  addJournal: (e: any) => sendJSON('/api/journal', 'POST', e),
+  updJournal: (id: string, e: any) => sendJSON(`/api/journal/${id}`, 'PATCH', e),
+  delJournal: (id: string) => sendJSON(`/api/journal/${id}`, 'DELETE'),
+  journalShot: (id: string, png: string) => sendJSON(`/api/journal/${id}/shot`, 'POST', { png }),
+  fireAlert: (id: string, price: number, text: string) => sendJSON(`/api/alerts/${id}/fire`, 'POST', { price, text }),
+  exportTicks: (s: string, start: number, end: number) => fetch(`/api/export/ticks?s=${encodeURIComponent(s)}&start=${Math.floor(start)}&end=${Math.floor(end)}`).then(r => { if (!r.ok) throw new Error(String(r.status)); return r.text(); }),
 };
 
 type QuoteFn = (t: number, bid: number, ask: number) => void;
 type TradeFn = (t: number, p: number, q: number, side: number) => void;
 type BookFn = (b: BookSnap) => void;
+type LiqFn = (t: number, p: number, q: number, side: number) => void;
 
 /** WebSocket unico con riconnessione automatica e sottoscrizioni con conteggio dei riferimenti. */
 export class Stream {
@@ -42,6 +62,9 @@ export class Stream {
   quoteL = new Map<string, Set<QuoteFn>>();
   tradeL = new Map<string, Set<TradeFn>>();
   bookL = new Map<string, Set<BookFn>>();
+  liqL = new Map<string, Set<LiqFn>>();
+  tradingL = new Set<(x: any) => void>();
+  journalL = new Set<(e: any) => void>();
   watchL = new Set<(w: Record<string, [number, number, number]>) => void>();
   alertL = new Set<(a: Alert) => void>();
   statusL = new Set<(s: any) => void>();
@@ -72,6 +95,9 @@ export class Stream {
           case 'w': this.watchL.forEach(f => f(m[1])); break;
           case 'a': this.alertL.forEach(f => f(m[1])); break;
           case 's': this.statusL.forEach(f => f(m[1])); break;
+          case 'l': this.liqL.get(m[1])?.forEach(f => f(m[2], m[3], m[4], m[5])); break;
+          case 'x': this.tradingL.forEach(f => f(m[1])); break;
+          case 'j': this.journalL.forEach(f => f(m[1])); break;
         }
       }
     };
@@ -98,6 +124,7 @@ export class Stream {
   onQuote(key: string, fn: QuoteFn) { return this.add(this.quoteL, key, fn); }
   onTrade(key: string, fn: TradeFn) { return this.add(this.tradeL, key, fn); }
   onBook(key: string, fn: BookFn) { return this.add(this.bookL, key, fn); }
+  onLiq(key: string, fn: LiqFn) { return this.add(this.liqL, key, fn); }
 }
 
 export const stream = new Stream();

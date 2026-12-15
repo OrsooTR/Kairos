@@ -47,6 +47,11 @@ class FlowMapper:
                     self._upd_basis(key, s)
             for t in self.sources.get(key, []):
                 self._upd_basis(t, key)
+        elif kind == "l":
+            t, p, q, side, mapped = payload
+            if not mapped and key in self.sources:
+                for target, mp in self._map(key, p):
+                    self.hub.liq(target, t, mp, q, side, mapped=True)
         elif kind == "t":
             t, p, q, side, mapped = payload
             if mapped:
@@ -63,6 +68,15 @@ class FlowMapper:
                     tick = self.ticks.get(target, 0.01) or 0.01
                     mp = round(round((p + b) / tick) * tick, 6)
                     self.hub.trade(target, t, mp, q, side, mapped=True)
+
+    def _map(self, key: str, p: float):
+        for target in self.sources.get(key, []):
+            b = self.basis.get((target, key))
+            tm = self.mid.get(target)
+            if b is None or tm is None or time.time() - tm[1] > 120:
+                continue
+            tick = self.ticks.get(target, 0.01) or 0.01
+            yield target, round(round((p + b) / tick) * tick, 6)
 
     def status(self) -> dict:
         return {"basis": {f"{t}|{s}": round(v, 4) for (t, s), v in self.basis.items()}}

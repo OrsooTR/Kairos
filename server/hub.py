@@ -4,6 +4,9 @@ Messaggi verso il browser (array compatti, inviati in batch ogni 40 ms):
   ["q", key, t, bid, ask]            quota
   ["t", key, t, price, qty, side]    trade (side 1 = acquisto aggressivo, -1 = vendita)
   ["b", key, t, bids, asks]          book (liste [prezzo, quantita])
+  ["l", key, t, price, qty, side]    liquidazione forzata (side -1 = long liquidati, 1 = short liquidati)
+  ["x", trading]                     conto, posizioni e ordini OANDA (ogni 2 s, se collegato)
+  ["j", entry]                       nuova voce del journal
   ["w", {key: [last, chg%]}]         riepilogo watchlist (1 al secondo)
   ["a", alert]                       alert scattato
   ["s", status]                      stato dei feed (ogni 2 s)
@@ -90,6 +93,14 @@ class Hub:
                 c.queue.append(msg)
         for fn in self.listeners:
             fn("t", key, (t, p, q, side, mapped))
+
+    def liq(self, key: str, t: int, p: float, q: float, side: int, mapped: bool = False) -> None:
+        msg = ["l", key, t, p, q, side]
+        for c in self.clients:
+            if key in c.subs:
+                c.queue.append(msg)
+        for fn in self.listeners:
+            fn("l", key, (t, p, q, side, mapped))
 
     def book(self, key: str, t: int, bids: list, asks: list) -> None:
         for c in self.clients:

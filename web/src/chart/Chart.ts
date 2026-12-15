@@ -1,6 +1,6 @@
 /* Motore del grafico: canvas HiDPI a due livelli (scena + crosshair), riquadri, scale, interazione e dati live. */
 import { api, stream } from '../api';
-import type { Alert, Bar, BookSnap, ChartState, ChartType, Drawing, IndState, Pt, SymbolInfo, Trade } from '../types';
+import type { Alert, Bar, BookSnap, BtTrade, ChartState, ChartType, Drawing, ExtLine, IndState, Pt, SymbolInfo, Trade } from '../types';
 import { clamp, el, fmtDateTime, fmtNum, fmtPrice, fmtVol, hexA, lowerBound, niceStep, tfLabel, timeLabel, tzOffsetMs, uid } from '../util';
 import * as D from './drawings';
 import { INDICATORS } from './indicators';
@@ -21,6 +21,8 @@ export interface ChartOpts {
   onToolDone: () => void;
   drawingsFor: (sym: string) => Drawing[];
   getMagnet: () => boolean;
+  onCross?: (c: Chart, t: number | null, price: number | null) => void;
+  onDrawingsChange?: (c: Chart) => void;
 }
 
 const AXIS_W = 72, TIME_H = 24, HISTORY = 1500;
@@ -51,6 +53,12 @@ export class Chart {
   mode: any = null;
   timer: any;
   active = false;
+  liqs: [number, number, number, number][] = []; liqUnsub: (() => void) | null = null;
+  ghost: { t: number; p: number | null } | null = null;
+  ext: ExtLine[] = [];
+  bt: { trades: BtTrade[]; name: string } | null = null;
+  replay: { all: Bar[]; sub: Bar[]; pos: number; subPos: number; playing: boolean; speed: number; timer: any; ui: HTMLElement; picking?: boolean } | null = null;
+  replayT: number | null = null;
 
   constructor(el: HTMLElement, opts: ChartOpts) {
     this.el = el; this.opts = opts;
@@ -100,12 +108,15 @@ export class Chart {
   get priceFromTrades() { return !!this.sym && this.sym.trades && this.sym.flow.length === 0; }
   get needTrades() { return !!this.sym?.trades && (this.type === 'footprint' || this.inds.some(i => i.def.needsTrades && !i.hidden)); }
   get needBook() { return this.inds.some(i => i.def.needsBook && !i.hidden); }
+  get needLiq() { return this.inds.some(i => i.def.needsLiq && !i.hidden); }
 
   async load() {
     if (!this.sym) return;
     const id = ++this.loadId, sym = this.sym;
     this.unsubs.forEach(f => f()); this.unsubs = [];
     this.bookUnsub?.(); this.bookUnsub = null;
+    this.liqUnsub?.(); this.liqUnsub = null; this.liqs = [];
+    if (this.replay) this.stopReplay(false);
     this.bars = []; this.ha = null; this.trades = []; this.tradesFrom = null; this.fpCache.clear(); this.bookSnaps = []; this.book = null;
     this.exhausted = false; this.bid = this.ask = NaN; this.ro = 8; this.main.auto = true;
     this.loading = true; this.loadEl.textContent = 'Caricamento…'; this.invalidate(true);
@@ -137,6 +148,15 @@ export class Chart {
       if (key) this.bookUnsub = stream.onBook(key, b => this.onBook(b));
     } else if (!this.needBook && this.bookUnsub) { this.bookUnsub(); this.bookUnsub = null; this.bookSnaps = []; }
     if (this.needTrades) this.ensureTrades();
+    if (this.needLiq && !this.liqUnsub) {
+      const key = this.sym.key, id = this.loadId;
+      this.liqUnsub = stream.onLiq(key, (t, p, q, s) => { if (!this.replay) { this.liqs.push([t, p, q, s]); this.needCalc = true; this.invalidate(); } });
+      api.liquidations(key, Date.now() - 72 * 3600_000, Date.now()).then(h => {
+        if (id !== this.loadId) return;
+        const first = this.liqs[0]?.[0] ?? Infinity;
+        this.liqs = h.filter(x => x[0] < first).concat(this.liqs); this.needCalc = true; this.invalidate(true);
+      }).catch(() => { /* nessuno storico */ });
+    } else if (!this.needLiq && this.liqUnsub) { this.liqUnsub(); this.liqUnsub = null; this.liqs = []; }
   }
 
   async ensureTrades() {
@@ -160,7 +180,7 @@ export class Chart {
   }
 
   async loadMore() {
-    if (this.loadingMore || this.exhausted || !this.sym || !this.bars.length) return;
+    if (this.loadingMore || this.exhausted || !this.sym || !this.bars.length || this.replay) return;
     this.loadingMore = true;
     const id = this.loadId;
     try {
@@ -205,6 +225,7 @@ export class Chart {
   }
 
   onQuote(t: number, bid: number, ask: number) {
+    if (this.replay) return;
     this.bid = bid; this.ask = ask;
     if (!this.priceFromTrades) {
       const b = this.applyPrice(t, bid);
@@ -214,6 +235,7 @@ export class Chart {
   }
 
   onTrade(t: number, p: number, q: number, side: number) {
+    if (this.replay) return;
     const tr: Trade = [t, p, q, side];
     const n = this.trades.length;
     if (!n || this.trades[n - 1][0] <= t) this.trades.push(tr);
@@ -232,6 +254,7 @@ export class Chart {
   }
 
   onBook(b: BookSnap) {
+    if (this.replay) return;
     this.book = b;
     if (this.needBook) {
       this.bookSnaps.push(b);
@@ -423,7 +446,7 @@ export class Chart {
     const c = this.fpCache.get(b.t);
     if (c && (c as any).row === row && i !== this.bars.length - 1) return c;
     if (!this.trades.length || (this.tradesFrom !== null && b.t < this.tradesFrom - this.tfMs)) return null;
-    let k = this.lbTrade(b.t); const end = b.t + this.tfMs;
+    let k = this.lbTrade(b.t); const end = Math.min(b.t + this.tfMs, this.replayT ?? Infinity);
     const rows = new Map<number, [number, number]>(); let n = 0, v = 0, d = 0;
     for (; k < this.trades.length && this.trades[k][0] < end; k++) {
       const [, p, q, s] = this.trades[k]; const r = Math.floor(p / row + 1e-7);
@@ -448,7 +471,7 @@ export class Chart {
     if (i1 < i0 || !this.bars.length) return null;
     const row = rowOverride || this.autoRow();
     const rows = new Map<number, { v: number; b: number }>();
-    const t0 = this.bars[i0].t, t1 = this.bars[i1].t + this.tfMs;
+    const t0 = this.bars[i0].t, t1 = Math.min(this.bars[i1].t + this.tfMs, this.replayT ?? Infinity);
     const useTr = this.trades.length > 0 && this.tradesFrom !== null && this.tradesFrom <= t0 + this.tfMs;
     if (useTr) {
       for (let k = this.lbTrade(t0); k < this.trades.length && this.trades[k][0] < t1; k++) {
@@ -567,10 +590,52 @@ export class Chart {
       this.renderPlots(m, ind.out);
       if (ind.def.draw && !ind.def.drawBehind) ind.def.draw(ctx, ind.out, ind.inputs);
     }
+    if (this.bt) this.renderBacktest();
     for (const d of this.drawings) D.render(g, d, this, d === this.selected);
     if (this.pending) D.render(g, this.pending, this, true);
     this.renderAlertLines();
+    this.renderExtLines();
     this.renderPriceLines();
+  }
+
+  private renderExtLines() {
+    const g = this.g;
+    for (const l of this.ext) {
+      const y = Math.round(this.ym(l.price)) + 0.5;
+      if (y < this.main.top - 2 || y > this.main.top + this.main.height + 2) continue;
+      g.strokeStyle = l.color; g.lineWidth = 1; g.setLineDash(l.dashed ? [6, 4] : []);
+      g.beginPath(); g.moveTo(0, y); g.lineTo(this.plotW, y); g.stroke(); g.setLineDash([]);
+      g.font = '600 10.5px Inter, sans-serif'; const w = g.measureText(l.text).width + 12;
+      const x0 = 8, cw = l.cancel ? 16 : 0;
+      g.fillStyle = l.color; g.fillRect(x0, y - 9, w + cw, 18);
+      g.fillStyle = '#000'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(l.text, x0 + 6, y + 0.5);
+      if (l.cancel) { g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x0 + w, y - 9, cw, 18); g.fillStyle = '#000'; g.textAlign = 'center'; g.fillText('✕', x0 + w + cw / 2, y + 0.5); }
+      (l as any)._box = { x0, x1: x0 + w + cw, cx: x0 + w, y };
+    }
+  }
+
+  private extAt(x: number, y: number): { line: ExtLine; part: 'cancel' | 'line' } | null {
+    for (const l of this.ext) {
+      const b = (l as any)._box; const ly = this.ym(l.price);
+      if (Math.abs(ly - y) > 6) continue;
+      if (b && l.cancel && x >= b.cx && x <= b.x1) return { line: l, part: 'cancel' };
+      return { line: l, part: 'line' };
+    }
+    return null;
+  }
+
+  private renderBacktest() {
+    const g = this.g, th = this.theme, list = this.bt!.trades, t0 = this.tIdx(this.from - 1), t1 = this.tIdx(this.to + 1);
+    for (const tr of list) {
+      if (tr.t1 < t0 || tr.t0 > t1) continue;
+      const xa = this.xt(tr.t0), xb = this.xt(tr.t1), ya = this.ym(tr.p0), yb = this.ym(tr.p1), col = tr.pl >= 0 ? th.up : th.down;
+      g.strokeStyle = hexA(col, 0.8); g.setLineDash([3, 3]); g.lineWidth = 1; g.beginPath(); g.moveTo(xa, ya); g.lineTo(xb, yb); g.stroke(); g.setLineDash([]);
+      g.fillStyle = tr.side > 0 ? th.up : th.down; g.beginPath();
+      if (tr.side > 0) { g.moveTo(xa, ya + 2); g.lineTo(xa - 5, ya + 10); g.lineTo(xa + 5, ya + 10); } else { g.moveTo(xa, ya - 2); g.lineTo(xa - 5, ya - 10); g.lineTo(xa + 5, ya - 10); }
+      g.fill();
+      g.fillStyle = col; g.beginPath(); g.arc(xb, yb, 3.5, 0, Math.PI * 2); g.fill();
+      if (this.bs > 4) { g.font = '600 10px Inter, sans-serif'; g.textAlign = 'center'; g.textBaseline = tr.pl >= 0 ? 'bottom' : 'top'; g.fillText(`${tr.pl >= 0 ? '+' : ''}${fmtNum(tr.pl, 2)}`, xb, yb + (tr.pl >= 0 ? -6 : 6)); }
+    }
   }
 
   drawCtx(p: Pane) {
@@ -765,6 +830,7 @@ export class Chart {
       labels.push({ y: this.ym(last.c), txt: fmtPrice(last.c, dig), bg: up ? th.up : th.down, fg: '#fff', sub });
       for (const a of this.alerts) if (a.active) labels.push({ y: this.ym(a.price), txt: fmtPrice(a.price, dig), bg: th.warn, fg: '#111' });
       for (const d of this.drawings) if (d.type === 'hline' && !d.hidden) labels.push({ y: this.ym(d.pts[0].p), txt: fmtPrice(d.pts[0].p, dig), bg: d.color, fg: '#fff' });
+      for (const l of this.ext) labels.push({ y: this.ym(l.price), txt: fmtPrice(l.price, dig), bg: l.color, fg: '#000' });
     }
     for (const ind of this.inds) {
       if (ind.pane !== p.id || ind.hidden || !ind.out) continue;
@@ -803,6 +869,13 @@ export class Chart {
   renderOverlay() {
     const o = this.o, th = this.theme;
     o.clearRect(0, 0, this.w, this.h);
+    if (!this.cross && this.ghost && this.bars.length) {
+      const gx = Math.round(this.xt(this.ghost.t)) + 0.5;
+      o.strokeStyle = hexA(th.cross, 0.7); o.setLineDash([2, 4]); o.lineWidth = 1; o.beginPath();
+      if (gx >= 0 && gx <= this.plotW) { o.moveTo(gx, 0); o.lineTo(gx, this.h - TIME_H); }
+      if (this.ghost.p !== null) { const gy = Math.round(this.ym(this.ghost.p)) + 0.5; o.moveTo(0, gy); o.lineTo(this.plotW, gy); }
+      o.stroke(); o.setLineDash([]);
+    }
     if (!this.cross || !this.bars.length) return;
     const { x, y, pane } = this.cross;
     const i = Math.round(this.ix(x)), cx = Math.round(this.xi(i)) + 0.5;
@@ -916,7 +989,7 @@ export class Chart {
     ov.addEventListener('pointerdown', e => this.onDown(e));
     ov.addEventListener('pointermove', e => this.onMove(e));
     ov.addEventListener('pointerup', e => this.onUp(e));
-    ov.addEventListener('pointerleave', () => { if (!this.mode) { this.cross = null; this.renderOverlay(); this.renderLegend(); } });
+    ov.addEventListener('pointerleave', () => { if (!this.mode) { this.cross = null; this.opts.onCross?.(this, null, null); this.renderOverlay(); this.renderLegend(); } });
     ov.addEventListener('wheel', e => this.onWheel(e), { passive: false });
     ov.addEventListener('dblclick', e => this.onDbl(e));
     ov.addEventListener('contextmenu', e => { e.preventDefault(); this.onContext(e); });
@@ -941,6 +1014,7 @@ export class Chart {
       this.mode = { kind: 'scaleY', pi, y0: y, min0: p.min, max0: p.max };
       p.auto = false; return;
     }
+    if (this.replay?.picking && pi === 0) { this.startReplayAt(this.tIdx(Math.round(this.ix(x)))); return; }
     if (e.altKey && pi === 0) { this.opts.onAlertCreate(this, this.my(y)); return; }
     if (e.shiftKey && !this.tool) { this.mode = { kind: 'measure', a: { x, y } }; return; }
     if (this.tool && pi === 0) {
@@ -953,6 +1027,12 @@ export class Chart {
         else { this.pending = d; this.mode = { kind: 'drawNew' }; }
       }
       this.invalidate(); return;
+    }
+    // ordini, posizioni, stop e target
+    if (pi === 0 && !this.tool) {
+      const hit = this.extAt(x, y);
+      if (hit?.part === 'cancel') { hit.line.cancel!(); return; }
+      if (hit?.line.drag) { this.mode = { kind: 'dragExt', l: hit.line, p0: hit.line.price }; return; }
     }
     // alert esistenti
     if (pi === 0) {
@@ -986,7 +1066,10 @@ export class Chart {
       else if (!this.tool && this.cross.pane === 0) {
         const hd = this.drawings.find(d => D.hit(d, this, x, y)) || null;
         const ha = this.alerts.some(a => a.active && Math.abs(this.ym(a.price) - y) < 5);
+        const he = this.extAt(x, y);
         if (hd || ha) cur = 'pointer';
+        if (he) cur = he.part === 'cancel' ? 'pointer' : he.line.drag ? 'ns-resize' : cur;
+        if (this.replay?.picking) cur = 'col-resize';
         if (hd !== this.hoverDrawing) { this.hoverDrawing = hd; this.invalidate(); }
       }
       this.over.style.cursor = cur;
@@ -1010,7 +1093,10 @@ export class Chart {
       D.drag(m.d, m.part, m.orig, m.from, this.ptAt(x, y, m.part !== 'body')); this.invalidate();
     } else if (m.kind === 'dragAlert') {
       m.a.price = this.my(y); this.invalidate();
+    } else if (m.kind === 'dragExt') {
+      const tick = this.sym?.tick || 0.01; m.l.price = Math.round(this.my(y) / tick) * tick; this.invalidate();
     }
+    if (!m || m.kind === 'pan') this.opts.onCross?.(this, this.tIdx(Math.round(this.ix(x))), this.paneAt(y) === 0 ? this.my(y) : null);
     this.renderOverlay(); this.renderLegend();
   }
 
@@ -1024,8 +1110,9 @@ export class Chart {
       const a = this.pending.pts[0], moved = Math.abs(this.xt(a.t) - x) + Math.abs(this.ym(a.p) - y) > 6;
       if (moved) this.finishPending();
       else this.mode = null; // secondo clic per completare
-    } else if (m.kind === 'dragDrawing' || m.kind === 'resize') this.opts.onChange();
+    } else if (m.kind === 'dragDrawing' || m.kind === 'resize') { this.opts.onChange(); this.opts.onDrawingsChange?.(this); }
     else if (m.kind === 'dragAlert') this.opts.onAlertMove(m.a.id, m.a.price);
+    else if (m.kind === 'dragExt') { if (m.l.price !== m.p0) m.l.drag!(m.l.price); }
     else if (m.kind === 'pan' && this.pending) { /* */ }
     this.renderOverlay();
   }
@@ -1033,7 +1120,101 @@ export class Chart {
   finishPending() {
     if (!this.pending) return;
     this.drawings.push(this.pending); this.selected = this.pending; this.pending = null;
-    this.setTool(null); this.opts.onToolDone(); this.opts.onChange(); this.invalidate();
+    this.setTool(null); this.opts.onToolDone(); this.opts.onChange(); this.opts.onDrawingsChange?.(this); this.invalidate();
+  }
+
+  // -------------------------------------------------------------- replay
+  /** Prima fase: si sceglie col clic il punto da cui ripartire. */
+  pickReplay() {
+    if (!this.bars.length) return;
+    if (this.replay) this.stopReplay(false);
+    this.replay = { all: [], sub: [], pos: 0, subPos: 0, playing: false, speed: 2, timer: 0, ui: this.replayUi(), picking: true };
+    this.showMsg('Replay: clicca sul grafico il punto da cui ripartire', 5000);
+    this.over.style.cursor = 'col-resize';
+  }
+
+  async startReplayAt(t: number) {
+    const r = this.replay; if (!r || !this.sym) return;
+    r.picking = false;
+    r.all = this.bars.slice();
+    let pos = lowerBound(r.all, t); if (pos >= r.all.length) pos = r.all.length - 1;
+    r.pos = Math.max(1, pos);
+    // barre da 1 minuto per far crescere la barra corrente durante la riproduzione
+    if (this.tf > 60) {
+      try {
+        const span = Math.ceil((r.all[r.all.length - 1].t - r.all[r.pos].t) / 60000) + this.tf / 60 + 5;
+        r.sub = (await api.bars(this.sym.key, 60, Math.min(20000, span), r.all[r.all.length - 1].t + this.tfMs)).filter(b => b.t >= r.all[r.pos].t);
+      } catch { r.sub = []; }
+    }
+    r.subPos = 0;
+    this.bars = r.all.slice(0, r.pos);
+    this.trades = this.trades.filter(x => x[0] < r.all[r.pos].t);
+    this.replayT = r.all[r.pos].t; this.ha = null; this.fpCache.clear(); this.ro = 8;
+    this.updReplayUi(); this.needCalc = true; this.invalidate(true);
+  }
+
+  stepReplay() {
+    const r = this.replay; if (!r || r.picking || r.pos >= r.all.length) { this.playReplay(false); return; }
+    const target = r.all[r.pos];
+    if (r.sub.length && r.subPos < r.sub.length && r.sub[r.subPos].t < target.t + this.tfMs) {
+      const s = r.sub[r.subPos++];
+      let last = this.bars[this.bars.length - 1];
+      if (!last || last.t !== target.t) { last = { t: target.t, o: s.o, h: s.h, l: s.l, c: s.c, v: 0 }; if (target.fv !== undefined) { last.fv = 0; last.fbv = 0; } if (target.bv !== undefined) last.bv = 0; this.bars.push(last); }
+      last.h = Math.max(last.h, s.h); last.l = Math.min(last.l, s.l); last.c = s.c; last.v += s.v;
+      if (s.fv !== undefined) { last.fv = (last.fv || 0) + s.fv; last.fbv = (last.fbv || 0) + (s.fbv || 0); }
+      if (s.bv !== undefined) last.bv = (last.bv || 0) + s.bv;
+      this.replayT = s.t + 60_000;
+      if (r.subPos >= r.sub.length || r.sub[r.subPos].t >= target.t + this.tfMs) { this.bars[this.bars.length - 1] = { ...target }; r.pos++; }
+    } else {
+      while (r.sub.length && r.subPos < r.sub.length && r.sub[r.subPos].t < target.t + this.tfMs) r.subPos++;
+      if (this.bars[this.bars.length - 1]?.t === target.t) this.bars[this.bars.length - 1] = { ...target }; else this.bars.push({ ...target });
+      r.pos++; this.replayT = target.t + this.tfMs;
+    }
+    this.ha = null; this.fpCache.delete(target.t); this.needCalc = true; this.invalidate(); this.updReplayUi();
+  }
+
+  playReplay(on = !this.replay?.playing) {
+    const r = this.replay; if (!r) return;
+    clearInterval(r.timer); r.playing = on && !r.picking && r.pos < r.all.length;
+    if (r.playing) r.timer = setInterval(() => this.stepReplay(), 1000 / r.speed);
+    this.updReplayUi();
+  }
+
+  stopReplay(reload = true) {
+    const r = this.replay; if (!r) return;
+    clearInterval(r.timer); r.ui.remove(); this.replay = null; this.replayT = null;
+    if (reload) this.load();
+  }
+
+  private replayUi(): HTMLElement {
+    const ui = el('div', { class: 'replay-bar' });
+    this.el.append(ui); return ui;
+  }
+  private updReplayUi() {
+    const r = this.replay; if (!r) return;
+    const b = this.bars[this.bars.length - 1];
+    const speeds = [1, 2, 5, 10, 30, 60];
+    r.ui.replaceChildren(
+      el('span', { class: 'rp-tag' }, 'REPLAY'),
+      el('button', { class: 'tb-btn', title: 'Riproduci / pausa (Spazio)', onclick: () => this.playReplay() }, r.playing ? '❚❚' : '▶'),
+      el('button', { class: 'tb-btn', title: 'Avanti di un passo (→)', onclick: () => { this.playReplay(false); this.stepReplay(); } }, '▸|'),
+      el('select', { class: 'inp', title: 'Velocità (passi al secondo)', onchange: (e: any) => { r.speed = Number(e.target.value); if (r.playing) this.playReplay(true); } },
+        ...speeds.map(v => el('option', { value: v, selected: v === r.speed }, `${v}×`))),
+      el('span', { class: 'num muted' }, b ? fmtDateTime(this.replayT ?? b.t, 60) : ''),
+      el('span', { class: 'num muted' }, r.all.length ? `${Math.max(0, r.all.length - r.pos)} barre rimaste` : 'scegli il punto di partenza'),
+      el('button', { class: 'tb-btn', title: 'Nuovo punto di partenza', onclick: () => { clearInterval(r.timer); r.playing = false; r.picking = true; this.bars = r.all.length ? r.all.slice() : this.bars; this.replayT = null; this.invalidate(true); this.updReplayUi(); this.showMsg('Clicca il nuovo punto di partenza', 3000); } }, '⟲'),
+      el('button', { class: 'tb-btn', title: 'Esci dal replay', onclick: () => this.stopReplay() }, 'Esci ✕'),
+    );
+  }
+
+  /** Barre visibili nel grafico in CSV (per Excel e analisi esterne). */
+  barsCsv(): string {
+    const rows = ['time_utc,time_ms,open,high,low,close,volume,buy_volume,delta'];
+    for (const b of this.bars) {
+      const bv = b.fbv ?? b.bv, v = b.fv ?? b.v;
+      rows.push(`${new Date(b.t).toISOString().replace('T', ' ').slice(0, 19)},${b.t},${b.o},${b.h},${b.l},${b.c},${v ?? ''},${bv ?? ''},${bv !== undefined ? 2 * bv - (v || 0) : ''}`);
+    }
+    return rows.join('\n') + '\n';
   }
 
   private onWheel(e: WheelEvent) {
@@ -1069,6 +1250,11 @@ export class Chart {
   }
 
   key(e: KeyboardEvent): boolean {
+    if (this.replay && !this.replay.picking) {
+      if (e.key === ' ') { this.playReplay(); return true; }
+      if (e.key === 'ArrowRight' && e.shiftKey) { this.playReplay(false); this.stepReplay(); return true; }
+    }
+    if (e.key === 'Escape' && this.replay) { this.stopReplay(); return true; }
     if (e.key === 'Escape') {
       if (this.pending || this.tool) { this.setTool(null); this.opts.onToolDone(); return true; }
       if (this.selected) { this.selected = null; this.invalidate(); return true; }
@@ -1102,7 +1288,8 @@ export class Chart {
   }
 
   destroy() {
-    this.unsubs.forEach(f => f()); this.bookUnsub?.(); clearInterval(this.timer);
+    if (this.replay) clearInterval(this.replay.timer);
+    this.unsubs.forEach(f => f()); this.bookUnsub?.(); this.liqUnsub?.(); clearInterval(this.timer);
     cancelAnimationFrame(this.raf); this.el.innerHTML = '';
   }
 }

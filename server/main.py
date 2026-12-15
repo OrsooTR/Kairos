@@ -12,7 +12,7 @@ from contextlib import asynccontextmanager
 
 import numpy as np
 from fastapi import Body, FastAPI, HTTPException, WebSocket
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
 from .alerts import Alerts
@@ -25,14 +25,18 @@ except OSError:
     APP_VERSION = "dev"
 from .feeds.binance import BinanceFeed
 from .feeds.bybit import BybitFeed
+from .feeds.context import ContextFeed
 from .feeds.demo import DemoFeed
 from .feeds.oanda import OandaError
 from .feeds.spot import SpotFeed
 from .hub import Hub, dumps
+from .insights import Insights
+from .journal import Journal
+from .trading import Trading
 from .mapping import FlowMapper
 from .store import TickStore, now_ms
 
-FEEDS = {"spot": SpotFeed, "binance": BinanceFeed, "bybit": BybitFeed, "demo": DemoFeed}
+FEEDS = {"spot": SpotFeed, "binance": BinanceFeed, "bybit": BybitFeed, "ctx": ContextFeed, "demo": DemoFeed}
 
 
 class App:
@@ -53,7 +57,16 @@ class App:
         if "demo" in self.feeds:
             self.mapping["demo:XAUUSD"] = ["demo:XAUUSDT"]
         self.mapper = FlowMapper(self.hub, self.mapping, {})
+        if "ctx" in self.feeds:
+            self.feeds["ctx"].spot = self.feeds.get("spot")
         self.alerts = Alerts(DATA_DIR / "alerts.json", self.hub, cfg.get("telegram", {}))
+        self.insights = Insights(DATA_DIR, self.hub, {
+            "binance_rest": cfg["sources"].get("binance", {}).get("rest", "https://fapi.binance.com"),
+            "bybit_rest": cfg["sources"].get("bybit", {}).get("rest", "https://api.bybit.com"),
+        })
+        self.journal = Journal(DATA_DIR)
+        self.trading = Trading(self, cfg.get("trading", {}))
+        self.shutdown_hooks: list = []
         self.hub.status_providers.append(lambda: {"feeds": {n: f.status() for n, f in self.feeds.items()}})
 
     def symbols(self) -> list[dict]:
@@ -186,7 +199,8 @@ def create_app(cfg: dict, demo: bool) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_app):
-        tasks = [asyncio.create_task(core.hub.run()), asyncio.create_task(core.alerts.run())]
+        tasks = [asyncio.create_task(core.hub.run()), asyncio.create_task(core.alerts.run()),
+                 asyncio.create_task(core.insights.run()), asyncio.create_task(core.trading.run())]
         for f in core.feeds.values():
             tasks.append(asyncio.create_task(f.start()))
         yield
@@ -196,6 +210,7 @@ def create_app(cfg: dict, demo: bool) -> FastAPI:
 
     app = FastAPI(title="Kairos", lifespan=lifespan)
     app.state.core = core
+    core.hub.status_providers.append(lambda: {"version": APP_VERSION})
 
     @app.get("/api/symbols")
     async def symbols():
@@ -290,6 +305,179 @@ def create_app(cfg: dict, demo: bool) -> FastAPI:
         save_user_config(["sources", "spot", "oanda"], {"token": "", "env": "practice", "account_id": ""})
         return {"ok": True}
 
+    # --------------------------------------------------------- contesto e dati extra
+    @app.get("/api/calendar")
+    async def calendar():
+        return core.insights.calendar_list()
+
+    @app.get("/api/cot")
+    async def cot():
+        return {"rows": core.insights.cot, "updated": core.insights.cot_updated}
+
+    @app.get("/api/derivs")
+    async def derivs(venue: str = "binance", sym: str = "XAUUSDT", period: str = "5m"):
+        if venue not in ("binance", "bybit"):
+            raise HTTPException(400, "venue non valida")
+        return JSONResponse(content=json.loads(dumps(await core.insights.derivs(venue, sym, period))))
+
+    @app.get("/api/liquidations")
+    async def liquidations(s: str, start: int, end: int):
+        rows = await asyncio.get_running_loop().run_in_executor(None, core.insights.liquidations, s, start, end)
+        return {"s": s, "liq": rows}
+
+    @app.get("/api/correlations")
+    async def correlations(base: str = "spot:XAUUSD", tf: int = 300, n: int = 120):
+        """Correlazione dei rendimenti di ogni mercato di contesto con l'oro, sulle ultime n barre."""
+        n = max(20, min(n, 2000))
+        ref = await core.bars(base, tf, n + 1, None)
+        rmap = {b["t"]: b["c"] for b in ref}
+        out = []
+        ctx = core.feeds.get("ctx")
+        if ctx is None:
+            return {"rows": out}
+        for s in ctx.symbols():
+            if s.get("daily_only") and tf < 86400:
+                tfx = 86400
+            else:
+                tfx = tf
+            try:
+                bars = await ctx.bars(s["name"], tfx, n + 1, None) or []
+            except Exception:
+                bars = []
+            row = {"key": s["key"], "name": s["name"], "desc": s["desc"], "digits": s["digits"], "corr": None, "n": 0}
+            if bars:
+                last, first = bars[-1]["c"], bars[0]["c"]
+                row["last"] = last
+                row["chg"] = (last / first - 1) * 100 if first else None
+            if tfx == tf and bars:
+                common = sorted(t for t in (b["t"] for b in bars) if t in rmap)
+                cmap = {b["t"]: b["c"] for b in bars}
+                xs, ys = [], []
+                for a, b in zip(common, common[1:]):
+                    if rmap[a] and cmap[a]:
+                        xs.append(np.log(rmap[b] / rmap[a]))
+                        ys.append(np.log(cmap[b] / cmap[a]))
+                if len(xs) >= 15:
+                    xa, ya = np.array(xs), np.array(ys)
+                    if xa.std() > 0 and ya.std() > 0:
+                        row["corr"] = float(np.corrcoef(xa, ya)[0, 1])
+                        row["n"] = len(xs)
+            out.append(row)
+        return {"rows": out, "tf": tf}
+
+    # ------------------------------------------------------------- export
+    @app.get("/api/export/ticks", response_class=PlainTextResponse)
+    async def export_ticks(s: str, start: int, end: int):
+        """Tick dell'archivio locale (registrati o Dukascopy) in CSV."""
+        end = min(end, start + 7 * 86_400_000)
+        feed, name = core.split(s)
+        loop = asyncio.get_running_loop()
+        if hasattr(feed, "_ticks"):
+            arr = await loop.run_in_executor(None, feed._ticks, name, start, end)
+        else:
+            arr = await loop.run_in_executor(None, core.store.read, s, start, end)
+        from datetime import datetime, timezone
+        lines = ["time_utc,time_ms,bid,ask,price,qty,side"]
+        f = lambda v: "" if v != v else f"{v:.6g}"  # noqa: E731  NaN -> vuoto
+        for r in arr:
+            t = int(r["t"])
+            lines.append(f"{datetime.fromtimestamp(t / 1000, tz=timezone.utc).strftime('%Y-%m-%d %H:%M:%S.%f')[:-3]},{t},"
+                         f"{f(float(r['bid']))},{f(float(r['ask']))},{f(float(r['p']))},{f(float(r['q']))},{int(r['side'])}")
+        return "\n".join(lines) + "\n"
+
+    # ------------------------------------------------------------- script utente
+    scripts_path = DATA_DIR / "scripts.json"
+
+    def _scripts() -> list:
+        try:
+            return json.loads(scripts_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return []
+
+    @app.get("/api/scripts")
+    async def scripts():
+        return _scripts()
+
+    @app.post("/api/scripts")
+    async def save_script(data: dict = Body(...)):
+        items = [x for x in _scripts() if x.get("id") != data.get("id")]
+        items.append({k: data.get(k) for k in ("id", "name", "kind", "pane", "code", "updated")})
+        scripts_path.write_text(json.dumps(items, indent=1), encoding="utf-8")
+        return {"ok": True}
+
+    @app.delete("/api/scripts/{sid}")
+    async def del_script(sid: str):
+        scripts_path.write_text(json.dumps([x for x in _scripts() if x.get("id") != sid], indent=1), encoding="utf-8")
+        return {"ok": True}
+
+    # ------------------------------------------------------------- trading OANDA
+    @app.get("/api/trade/state")
+    async def trade_state():
+        if core.trading.client() is None:
+            return {"connected": False}
+        return await core.trading.refresh()
+
+    @app.post("/api/trade/order")
+    async def trade_order(data: dict = Body(...)):
+        return await core.trading.order(data)
+
+    @app.put("/api/trade/trades/{tid}")
+    async def trade_modify(tid: str, data: dict = Body(...)):
+        return await core.trading.modify_trade(tid, data)
+
+    @app.post("/api/trade/trades/{tid}/close")
+    async def trade_close(tid: str, data: dict = Body(default={})):
+        return await core.trading.close_trade(tid, str(data.get("units", "ALL")))
+
+    @app.put("/api/trade/orders/{oid}")
+    async def order_replace(oid: str, data: dict = Body(...)):
+        return await core.trading.replace_order(oid, data)
+
+    @app.delete("/api/trade/orders/{oid}")
+    async def order_cancel(oid: str):
+        return await core.trading.cancel_order(oid)
+
+    # ------------------------------------------------------------- journal
+    @app.get("/api/journal")
+    async def journal():
+        return core.journal.items
+
+    @app.post("/api/journal")
+    async def journal_add(data: dict = Body(...)):
+        return core.journal.add_manual(data)
+
+    @app.patch("/api/journal/{eid}")
+    async def journal_upd(eid: str, data: dict = Body(...)):
+        e = core.journal.update(eid, data)
+        if e is None:
+            raise HTTPException(404)
+        return e
+
+    @app.delete("/api/journal/{eid}")
+    async def journal_del(eid: str):
+        core.journal.remove(eid)
+        return {"ok": True}
+
+    @app.post("/api/journal/{eid}/shot")
+    async def journal_shot(eid: str, data: dict = Body(...)):
+        if not core.journal.save_shot(eid, data.get("png", "")):
+            raise HTTPException(400, "immagine non valida")
+        return {"ok": True}
+
+    @app.get("/api/journal/{eid}/shot.png")
+    async def journal_shot_get(eid: str):
+        p = core.journal.shot_path(eid)
+        if p is None:
+            raise HTTPException(404)
+        return FileResponse(p, media_type="image/png")
+
+    @app.post("/api/alerts/{aid}/fire")
+    async def fire_alert(aid: str, data: dict = Body(default={})):
+        a = core.alerts.fire_external(aid, data.get("price"), data.get("text", ""))
+        if a is None:
+            raise HTTPException(404)
+        return a
+
     @app.websocket("/ws")
     async def ws(socket: WebSocket):
         await core.hub.serve(socket)
@@ -298,6 +486,11 @@ def create_app(cfg: dict, demo: bool) -> FastAPI:
     async def shutdown():
         """Spegne Kairos (server e feed). Chiamato dal pulsante di spegnimento dell'app."""
         core.store.flush()
+        for fn in core.shutdown_hooks:
+            try:
+                fn()
+            except Exception:
+                pass
         asyncio.get_running_loop().call_later(0.4, os._exit, 0)
         return {"ok": True}
 

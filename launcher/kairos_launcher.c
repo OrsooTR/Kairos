@@ -22,9 +22,10 @@
 #define REPO L"OrsooTR/Kairos"
 #define BRANCH L"main"
 #define VERSION_URL L"https://raw.githubusercontent.com/" REPO L"/" BRANCH L"/VERSION"
+#define NOTES_URL L"https://raw.githubusercontent.com/" REPO L"/" BRANCH L"/CHANGELOG.md"
 #define ZIP_URL L"https://github.com/" REPO L"/archive/refs/heads/" BRANCH L".zip"
 #define REPO_URL L"https://github.com/" REPO
-#define LAUNCHER_VERSION L"1.1.0"
+#define LAUNCHER_VERSION L"1.2.0"
 #define NEW_LAUNCHER L"launcher\\KairosLauncher.exe"
 
 #define WM_APP_REDRAW (WM_APP + 1)
@@ -32,7 +33,7 @@
 #define WM_APP_RELAUNCH (WM_APP + 3)
 
 enum { OP_CHECK, OP_INSTALL, OP_UPDATE, OP_REINSTALL, OP_LAUNCH, OP_SHUTDOWN };
-enum { M_FOLDER = 100, M_LOG, M_SHUTDOWN, M_REINSTALL, M_GITHUB, M_CHECK };
+enum { M_FOLDER = 100, M_LOG, M_SHUTDOWN, M_REINSTALL, M_GITHUB, M_CHECK, M_NOTES };
 
 static wchar_t appdir[MAX_PATH], selfpath[MAX_PATH], tmpdir[MAX_PATH];
 static int port = 8765;
@@ -50,6 +51,9 @@ static HANDLE mutex;
 static int hover = -1, pressed = -1;
 static double sc = 1.0;
 static HICON big_icon;
+static wchar_t notes[8][200];
+static wchar_t notes_ver[32];
+static int notes_n;
 
 /* ---------- utilita' ---------- */
 
@@ -89,6 +93,25 @@ static int vercmp(const wchar_t *a, const wchar_t *b) {
     swscanf(a, L"%d.%d.%d", &x[0], &x[1], &x[2]); swscanf(b, L"%d.%d.%d", &y[0], &y[1], &y[2]);
     for (int i = 0; i < 3; i++) if (x[i] != y[i]) return x[i] < y[i] ? -1 : 1;
     return 0;
+}
+
+/* Legge dal CHANGELOG le voci della versione richiesta (righe "- ..." sotto "## versione"). */
+static void load_notes(const wchar_t *path, const wchar_t *ver) {
+    char buf[32768];
+    if (!ver[0] || !read_small(path, buf, sizeof buf)) return;
+    char want[40]; int k = 0;
+    for (const wchar_t *v = ver; *v && k < 38; v++) want[k++] = (char)*v;
+    want[k] = 0;
+    int on = 0, n = 0;
+    for (char *line = strtok(buf, "\n"); line; line = strtok(NULL, "\n")) {
+        size_t L = strlen(line); if (L && line[L - 1] == '\r') line[L - 1] = 0;
+        if (line[0] == '#' && line[1] == '#') { if (on) break; on = strstr(line, want) != NULL; continue; }
+        if (on && line[0] == '-' && n < 8) {
+            const char *t = line + 1; while (*t == ' ') t++;
+            MultiByteToWideChar(CP_UTF8, 0, t, -1, notes[n], 199); notes[n][199] = 0; n++;
+        }
+    }
+    if (n) { EnterCriticalSection(&cs); notes_n = n; wcsncpy(notes_ver, ver, 31); LeaveCriticalSection(&cs); }
 }
 
 static void refresh_local(void) {
@@ -225,6 +248,12 @@ static void op_check(void) {
         remote_state = remote_ver[0] ? 1 : 2;
     } else remote_state = 2;
     DeleteFileW(f);
+    if (remote_state == 1) {
+        wchar_t nf[MAX_PATH]; path_join(nf, tmpdir, L"CHANGELOG.txt");
+        if (SUCCEEDED(download(NOTES_URL, nf, 0))) load_notes(nf, update_available() || !installed ? remote_ver : local_ver);
+        DeleteFileW(nf);
+    }
+    if (!notes_n && installed) { wchar_t lf[MAX_PATH]; path_join(lf, appdir, L"CHANGELOG.md"); load_notes(lf, local_ver); }
     if (busy) { redraw(); return; }
     if (remote_state == 2) set_status(2, L"GitHub non raggiungibile: controlla la connessione.");
     else if (!installed) set_status(0, L"Kairos %ls \x00e8 pronto da installare.", remote_ver);
@@ -394,7 +423,7 @@ static void start_op(int op) {
 #define C_UP RGB(31, 210, 134)
 #define C_DOWN RGB(255, 61, 87)
 #define W_CLIENT 560
-#define H_CLIENT 318
+#define H_CLIENT 446
 
 static int S(int v) { return (int)(v * sc + 0.5); }
 
@@ -450,14 +479,33 @@ static void paint(HDC dc, RECT *cr) {
         text(dc, f_value, cols[i], c.left + S(12), c.top + S(28), vals[i]);
     }
 
+    /* novita' della versione */
+    RECT nb; SetRect(&nb, S(28), S(168), S(532), S(296));
+    fill(dc, &nb, C_PANEL); frame(dc, &nb, C_BORDER);
+    EnterCriticalSection(&cs);
+    {
+        wchar_t head[64];
+        if (notes_n) _snwprintf(head, 63, L"NOVIT\x00c0 DI KAIROS %ls", notes_ver); else wcscpy(head, L"NOVIT\x00c0");
+        head[63] = 0;
+        text(dc, f_label, C_ACCENT, nb.left + S(12), nb.top + S(10), head);
+        SelectObject(dc, f_small); SetTextColor(dc, C_TEXT);
+        if (!notes_n) { SetTextColor(dc, C_MUTED); TextOutW(dc, nb.left + S(12), nb.top + S(30), L"Le note di versione compaiono dopo il controllo degli aggiornamenti.", 68); }
+        for (int i = 0; i < notes_n && i < 6; i++) {
+            RECT lr; SetRect(&lr, nb.left + S(24), nb.top + S(28) + S(16) * i, nb.right - S(10), nb.top + S(28) + S(16) * (i + 1));
+            SetTextColor(dc, C_ACCENT); TextOutW(dc, nb.left + S(12), lr.top, L"\x25aa", 1);
+            SetTextColor(dc, C_TEXT); DrawTextW(dc, notes[i], -1, &lr, DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
+        }
+    }
+    LeaveCriticalSection(&cs);
+
     /* stato e avanzamento */
     EnterCriticalSection(&cs);
     COLORREF sc_col = status_kind == 2 ? C_DOWN : status_kind == 1 ? C_UP : C_MUTED;
     SelectObject(dc, f_status); SetTextColor(dc, sc_col);
-    RECT st; SetRect(&st, S(28), S(172), S(532), S(206));
+    RECT st; SetRect(&st, S(28), S(304), S(532), S(336));
     DrawTextW(dc, status_text, -1, &st, DT_LEFT | DT_WORDBREAK | DT_END_ELLIPSIS);
     LeaveCriticalSection(&cs);
-    RECT pb; SetRect(&pb, S(28), S(212), S(532), S(212) + S(3));
+    RECT pb; SetRect(&pb, S(28), S(342), S(532), S(342) + S(3));
     if (progress != -1) {
         fill(dc, &pb, C_BORDER);
         RECT pf = pb;
@@ -505,6 +553,7 @@ static void show_menu(void) {
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);
     AppendMenuW(m, MF_STRING | (dir_exists(appdir) ? 0 : MF_GRAYED), M_FOLDER, L"Apri la cartella di Kairos");
     AppendMenuW(m, MF_STRING | (installed ? 0 : MF_GRAYED), M_LOG, L"Apri il log");
+    AppendMenuW(m, MF_STRING, M_NOTES, L"Tutte le novit\x00e0 (CHANGELOG)");
     AppendMenuW(m, MF_STRING, M_GITHUB, L"Apri il repo su GitHub");
     TrackPopupMenu(m, TPM_RIGHTALIGN | TPM_TOPALIGN, p.x, p.y, 0, hwnd, NULL);
     DestroyMenu(m);
@@ -560,6 +609,7 @@ static LRESULT CALLBACK wndproc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             break;
         }
         case M_GITHUB: ShellExecuteW(NULL, L"open", REPO_URL, NULL, NULL, SW_SHOWNORMAL); break;
+        case M_NOTES: ShellExecuteW(NULL, L"open", REPO_URL L"/blob/" BRANCH L"/CHANGELOG.md", NULL, NULL, SW_SHOWNORMAL); break;
         }
         return 0;
     case WM_TIMER: {

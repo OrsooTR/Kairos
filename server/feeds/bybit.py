@@ -35,7 +35,7 @@ class BybitFeed(Feed):
         syms = self.cfg.get("symbols", [])
         if not syms:
             return
-        args = [f"{k}.{s}" for s in syms for k in ("publicTrade", "orderbook.50", "tickers")]
+        args = [f"{k}.{s}" for s in syms for k in ("publicTrade", "orderbook.50", "tickers", "allLiquidation")]
         while True:
             self.state, self.message = "connecting", self.cfg.get("ws")
             try:
@@ -59,6 +59,14 @@ class BybitFeed(Feed):
 
     def _on(self, msg):
         topic = msg.get("topic", "")
+        if topic.startswith("allLiquidation."):
+            sym = topic.split(".", 1)[1]
+            for x in msg.get("data", []):
+                p, q = float(x.get("p", 0)), float(x.get("v", 0))
+                if p > 0 and q > 0:
+                    # S = Buy: e' stata liquidata una posizione long
+                    self.hub.liq(self.key(sym), int(x.get("T") or now_ms()), p, q, -1 if x.get("S") == "Buy" else 1)
+            return
         if topic.startswith("publicTrade."):
             sym = topic.split(".", 1)[1]
             for x in msg.get("data", []):

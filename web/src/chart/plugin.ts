@@ -40,7 +40,7 @@ export interface IndDef {
   id: string; name: string; short?: string; cat: string; pane: 'main' | 'sub';
   desc?: string;
   inputs: Input[];
-  needsTrades?: boolean; needsBook?: boolean;
+  needsTrades?: boolean; needsBook?: boolean; needsLiq?: boolean;
   compute(c: CompCtx): Out;
   /** disegno personalizzato (sotto o sopra le serie) */
   draw?(d: DrawCtx, out: Out, inp: Record<string, any>): void;

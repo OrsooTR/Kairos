@@ -43,6 +43,21 @@ export interface AppState {
   tz: 'local' | 'utc';
   magnet: boolean;
   bigTradeMin: number;
+  sync?: { cross: boolean; symbol: boolean; tf: boolean };
+  templates?: { layouts: { name: string; grid: 1 | 2 | 4; charts: ChartState[] }[]; inds: { name: string; inds: IndState[] }[] };
+  ticket?: { units: number; type: string };
 }
 
-export interface Alert { id: string; s: string; price: number; cond: string; msg: string; repeat: boolean; active: boolean; created: number; fired: number | null; last_price?: number; }
+export interface Alert {
+  id: string; s: string; price: number; cond: string; msg: string; repeat: boolean; active: boolean; created: number; fired: number | null; last_price?: number;
+  type?: 'price' | 'line' | 'ind'; t1?: number; p1?: number; t2?: number; p2?: number; extend?: string; drawing?: string;
+  tf?: number; ind?: { id: string; inputs: Record<string, any> }; plot?: string; target?: 'price' | 'value'; value?: number; label?: string; last_text?: string;
+}
+
+/** Linea di prezzo esterna sul grafico (ordini, posizioni, stop, target): trascinabile e annullabile. */
+export interface ExtLine {
+  id: string; price: number; color: string; text: string; dashed?: boolean;
+  drag?: (price: number) => void; cancel?: () => void;
+}
+
+export interface BtTrade { t0: number; p0: number; t1: number; p1: number; side: 1 | -1; pl: number; reason?: string; }

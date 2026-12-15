@@ -50,7 +50,7 @@ class BinanceFeed(Feed):
         async with httpx.AsyncClient(timeout=10) as http:
             await self._exchange_info(http)
         # Dal 2026 Binance separa i flussi: /market per i trade, /public per book e best bid/ask
-        market = "/".join(f"{s}@aggTrade" for s in syms)
+        market = "/".join(f"{s}@{k}" for s in syms for k in ("aggTrade", "forceOrder"))
         public = "/".join(f"{s}@{k}" for s in syms for k in ("bookTicker", "depth20@100ms"))
         self.links = {"trade": "connecting", "book": "connecting"}
         await asyncio.gather(
@@ -85,6 +85,15 @@ class BinanceFeed(Feed):
     def _on(self, msg: dict) -> None:
         d = msg.get("data", msg)
         e = d.get("e")
+        if e == "forceOrder":
+            o = d.get("o", {})
+            if o.get("s"):
+                price = float(o.get("ap") or o.get("p") or 0)
+                qty = float(o.get("z") or o.get("q") or 0)
+                if price > 0 and qty > 0:
+                    # ordine forzato di vendita = posizione long liquidata
+                    self.hub.liq(self.key(o["s"]), int(o.get("T") or d.get("E") or now_ms()), price, qty, -1 if o.get("S") == "SELL" else 1)
+            return
         s = d.get("s")
         if not s:
             return

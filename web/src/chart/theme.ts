@@ -6,17 +6,19 @@ export interface ChartTheme {
   palette: string[];
   /** tema neutro: ogni colore di indicatori e zone viene ridotto a una scala di grigi */
   mono?: boolean;
+  /** colori delle sole candele (se diversi da up/down, che restano per indicatori e order flow) */
+  candleUp?: string; candleDown?: string;
 }
 
 export const THEMES: Record<string, ChartTheme> = {
-  // Neutro: bianco e grigi su nero, nessun rosso/verde. Rialzo = bianco, ribasso = grigio (default)
+  // Neutro: come Terminal, ma candele bianche (rialzo) e grigie (ribasso). Indicatori e interfaccia restano a colori (default)
   neutro: {
-    bg: '#000000', grid: '#0B0C0E', text: '#E4E6EA', text2: '#8E949D', text3: '#50555D', axisBg: '#000000', border: '#1A1C20',
-    up: '#E8EAED', down: '#5E646D', upWick: '#E8EAED', downWick: '#5E646D', neutral: '#8E949D',
-    cross: 'rgba(200,204,210,0.35)', crossLabel: '#E8EAED', crossLabelText: '#000000', accent: '#E8EAED', warn: '#B9BEC6',
-    volUp: 'rgba(232,234,237,0.30)', volDown: 'rgba(94,100,109,0.45)', sel: '#FFFFFF', watermark: false,
-    palette: ['#E8EAED', '#9AA1AB', '#C9CED5', '#737A84', '#B1B7BF', '#D9DDE2', '#868D97', '#5E646D'],
-    mono: true,
+    bg: '#000000', grid: '#0C0F13', text: '#D9DEE5', text2: '#8B95A4', text3: '#4E5766', axisBg: '#000000', border: '#1A1F27',
+    up: '#1FD286', down: '#FF3D57', upWick: '#1FD286', downWick: '#FF3D57', neutral: '#8B95A4',
+    cross: 'rgba(139,149,164,0.5)', crossLabel: '#FF9F1C', crossLabelText: '#000000', accent: '#FF9F1C', warn: '#FFB020',
+    volUp: 'rgba(31,210,134,0.42)', volDown: 'rgba(255,61,87,0.42)', sel: '#FF9F1C', watermark: false,
+    palette: ['#3FA9F5', '#FF9F1C', '#B388FF', '#00E5D4', '#FF6FB5', '#C6F432', '#FF7A3D', '#D9DEE5'],
+    candleUp: '#E8EAED', candleDown: '#5E646D',
   },
   // Terminal: nero puro, colori di mercato saturi, accento ambra (default)
   terminal: {

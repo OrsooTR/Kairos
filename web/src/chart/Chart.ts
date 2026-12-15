@@ -680,7 +680,7 @@ export class Chart {
       if (fpMode) { const fp = this.footprint(i, row); if (fp) { this.renderFootprintBar(i, b, fp, row, x, bw); continue; } }
       let up = b.c >= b.o;
       if (type === 'footprint') { const d = delta(b); if (isFinite(d)) up = d >= 0; }
-      const col = up ? th.up : th.down;
+      const col = type === 'footprint' ? (up ? th.up : th.down) : up ? (th.candleUp || th.up) : (th.candleDown || th.down);
       const yo = this.ym(b.o), yc = this.ym(b.c), yh = this.ym(b.h), yl = this.ym(b.l);
       if (type === 'bars') {
         g.strokeStyle = col; g.lineWidth = Math.max(1, Math.min(2, bs / 6)); g.beginPath();
@@ -810,7 +810,7 @@ export class Chart {
     const g = this.g, th = this.theme, n = this.bars.length; if (!n) return;
     const last = this.bars[n - 1], up = last.c >= last.o;
     const y = Math.round(this.ym(last.c)) + 0.5;
-    g.strokeStyle = up ? th.up : th.down; g.setLineDash([2, 3]); g.lineWidth = 1;
+    g.strokeStyle = up ? (th.candleUp || th.up) : (th.candleDown || th.down); g.setLineDash([2, 3]); g.lineWidth = 1;
     g.beginPath(); g.moveTo(0, y); g.lineTo(this.plotW, y); g.stroke();
     if (!this.priceFromTrades && isFinite(this.ask)) {
       const ya = Math.round(this.ym(this.ask)) + 0.5;
@@ -836,7 +836,8 @@ export class Chart {
         const left = Math.max(0, last.t + this.tfMs - Date.now());
         if (left < this.tfMs) { const s = Math.floor(left / 1000); sub = s >= 3600 ? `${Math.floor(s / 3600)}h${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}` : `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; }
       }
-      labels.push({ y: this.ym(last.c), txt: fmtPrice(last.c, dig), bg: up ? th.up : th.down, fg: fgOn(up ? th.up : th.down), sub });
+      const lc = up ? (th.candleUp || th.up) : (th.candleDown || th.down);
+      labels.push({ y: this.ym(last.c), txt: fmtPrice(last.c, dig), bg: lc, fg: fgOn(lc), sub });
       for (const a of this.alerts) if (a.active) labels.push({ y: this.ym(a.price), txt: fmtPrice(a.price, dig), bg: th.warn, fg: '#111' });
       for (const d of this.drawings) if (d.type === 'hline' && !d.hidden) labels.push({ y: this.ym(d.pts[0].p), txt: fmtPrice(d.pts[0].p, dig), bg: d.color, fg: fgOn(d.color) });
       for (const l of this.ext) labels.push({ y: this.ym(l.price), txt: fmtPrice(l.price, dig), bg: l.color, fg: '#000' });

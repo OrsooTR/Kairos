@@ -1,8 +1,10 @@
 # Novità di Kairos
 
+## 0.6.1
+- Tema Neutro: bianco e grigio solo per le candele del grafico; indicatori e interfaccia tornano a colori
+
 ## 0.6.0
-- Nuovo tema Neutro predefinito: grafico e indicatori in bianco e grigi, senza rosso e verde
-- Rialzo in bianco, ribasso in grigio; zone, profili e heatmap in scala di grigi
+- Nuovo tema Neutro predefinito con candele bianche (rialzo) e grigie (ribasso)
 - Pannello Indicatori (Ctrl+I): interruttore per accendere e spegnere, ✕ per togliere, ricerca per aggiungere
 - Rimossi di recente: si rimettono con un clic, con gli stessi parametri; dopo la rimozione basta cliccare l'avviso
 - Nella legenda: clic sul nome per nascondere o mostrare, doppio clic per le impostazioni

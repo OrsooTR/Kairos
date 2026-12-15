@@ -593,7 +593,7 @@ class App {
   toggleTheme() {
     const order = ['neutro', 'terminal', 'graphite'];
     this.state.theme = order[(order.indexOf(this.state.theme) + 1) % order.length];
-    toast('Tema ' + ({ neutro: 'Neutro (bianco e grigi)', terminal: 'Terminal (colori di mercato)', graphite: 'Graphite' } as any)[this.state.theme], '', '', 1500);
+    toast('Tema ' + ({ neutro: 'Neutro: candele bianche e grigie', terminal: 'Terminal: candele verdi e rosse', graphite: 'Graphite' } as any)[this.state.theme], '', '', 1500);
     document.documentElement.dataset.theme = this.state.theme;
     this.charts.forEach(c => c.setTheme(this.state.theme)); this.save();
   }

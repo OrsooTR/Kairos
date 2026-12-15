@@ -57,7 +57,7 @@ Limiti da sapere:
 - Timeframe da 1 secondo a 1 settimana, anche personalizzati (digita es. `7m`, `45s`, `2h`).
 - Zoom con la rotella, pan, scala del prezzo trascinabile, scala logaritmica, scala automatica, riquadri ridimensionabili.
 - Crosshair con legenda OHLC, volume e delta, countdown alla chiusura della barra, linee bid/ask.
-- Interfaccia da terminale istituzionale: tema Neutro bianco e grigio (predefinito, senza rosso e verde), Terminal con i colori di mercato o Graphite. Il pulsante con la luna li alterna.
+- Interfaccia da terminale istituzionale. Temi: Neutro (predefinito: candele bianche e grigie, indicatori e interfaccia a colori), Terminal (candele verdi e rosse) o Graphite. Il pulsante con la luna li alterna.
 - Striscia quotazioni live: ultimo, bid/ask, spread in tick, variazione, massimo e minimo di sessione, volume e delta di sessione, basis.
 - Dock laterale a due pannelli (watchlist sopra, DOM o time & sales sotto). Barra di stato con orari UTC e Roma, piazze aperte, ritardo e messaggi al secondo di ogni feed.
 - Griglia di 1, 2 o 4 grafici, screenshot.

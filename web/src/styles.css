@@ -1,5 +1,5 @@
 /* Kairos — tema Terminal: nero puro, densità alta, numeri monospazio, accento ambra. */
-:root, [data-theme="terminal"] {
+:root, [data-theme="terminal"], [data-theme="neutro"] {
   --bg-canvas: #000000; --bg-panel: #05070A; --bg-elevated: #0C0F14; --bg-hover: #11151C; --bg-active: #171C25; --bg-head: #080A0E;
   --border: #161B22; --border-strong: #222934; --grid-line: #0B0E12;
   --text: #D9DEE5; --text-2: #8B95A4; --text-3: #4E5766;
@@ -8,14 +8,6 @@
   --shadow: 0 10px 32px rgba(0,0,0,.7);
   --mono: "JetBrains Mono", "Cascadia Mono", "Consolas", ui-monospace, monospace;
   --sans: "Inter", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
-}
-/* Neutro: bianco e grigi, nessun rosso/verde (predefinito dalla 0.6) */
-[data-theme="neutro"] {
-  --bg-canvas: #000000; --bg-panel: #060708; --bg-elevated: #0D0E10; --bg-hover: #131417; --bg-active: #1A1C20; --bg-head: #08090A;
-  --border: #17191C; --border-strong: #24272C; --grid-line: #0B0C0E;
-  --text: #E4E6EA; --text-2: #8E949D; --text-3: #50555D;
-  --accent: #E8EAED; --accent-soft: rgba(232,234,237,.09); --info: #C9CED5;
-  --up: #E8EAED; --down: #7C828B; --warn: #B9BEC6;
 }
 [data-theme="graphite"] {
   --bg-canvas: #0B0D10; --bg-panel: #0F1216; --bg-elevated: #161A20; --bg-hover: #1B2028; --bg-active: #222833; --bg-head: #0D1014;

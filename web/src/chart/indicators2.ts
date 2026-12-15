@@ -276,9 +276,9 @@ export const EXTRA_INDICATORS: IndDef[] = [
   },
   {
     id: 'ctxline', name: 'Mercato di contesto sotto il grafico (DXY, argento…)', short: 'Contesto', cat: 'Contesto oro', pane: 'sub',
-    inputs: [sel('sym', 'Mercato', 'DXY', ['DXY', 'XAGUSD', 'EURUSD', 'USDJPY', 'US500', 'US10Y', 'US10Y_REAL'])],
+    inputs: [sel('sym', 'Mercato', 'DXY', ['DXY', 'XAGUSD', 'EURUSD', 'USDJPY', 'US500', 'US10Y', 'US10Y_REAL', 'GVZ'])],
     compute: ({ bars, inp, tfMs, theme }) => {
-      const daily = inp.sym.startsWith('US10Y');
+      const daily = inp.sym.startsWith('US10Y') || inp.sym === 'GVZ';
       const other = data.ctxBars(`ctx:${inp.sym}`, daily ? 86400 : tfMs / 1000) || [];
       const v = daily ? data.alignStep(bars, other.map(b => [b.t, b.c]) as any) : (() => { const m = new Map(other.map(b => [b.t, b.c])); return Float64Array.from(bars, b => m.get(b.t) ?? NaN); })();
       return { s: { v }, plots: [{ key: 'v', label: inp.sym, kind: daily ? 'step' : 'line', color: theme.palette[2], width: 1.5 }] };
@@ -550,6 +550,87 @@ export const EXTRA_INDICATORS: IndDef[] = [
       for (const L of levs) if (L.t1 === null) { const r = Math.floor(L.p / row); active.set(r, (active.get(r) || 0) + L.w); }
       const top = [...active.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
       for (const [r, w] of top) { const y = d.y((r + 0.5) * row); if (y > d.top && y < d.top + d.height) label(g, `liq ${fmtVol(w)}`, d.plotW - 4, y - 2, d.theme.warn, 'right'); }
+    },
+  },
+  // ============================================================ volatilità e opzioni
+  {
+    id: 'gexlv', name: 'Livelli opzioni: gamma zero, call wall, put wall, max pain', short: 'GEX', cat: 'Volatilità e opzioni', pane: 'main',
+    desc: 'Dalle opzioni sull\'ETF GLD (CBOE, ritardo ~15 min) riportate in prezzi XAUUSD. Sopra il gamma zero i market maker frenano il prezzo, sotto lo spingono. Call e put wall fanno spesso da resistenza e supporto.',
+    inputs: [bool('flip', 'Gamma zero (flip)', true), bool('walls', 'Call wall e put wall', true), num('top', 'Altri strike con più gamma', 4, 0, 6, 1, 'int'), bool('pain', 'Max pain (scadenza ~30g)', true)],
+    compute: ({ inp }) => {
+      const o = data.options(); if (!o?.ok) return { s: {}, plots: [], extra: [] };
+      const lv: { p: number; label: string; kind: string; w: number }[] = [], g = o.gex;
+      if (inp.flip && g.flip_x) lv.push({ p: g.flip_x, label: 'Gamma zero', kind: 'flip', w: 1.6 });
+      if (inp.walls && g.call_wall_x) lv.push({ p: g.call_wall_x, label: 'Call wall', kind: 'call', w: 1.6 });
+      if (inp.walls && g.put_wall_x) lv.push({ p: g.put_wall_x, label: 'Put wall', kind: 'put', w: 1.6 });
+      const maxAbs = Math.max(1, ...g.top.map((t: any) => Math.abs(t.net)));
+      for (const t of g.top.slice(0, inp.top)) if (t.x && !lv.some(l => Math.abs(l.p - t.x) < 0.5)) lv.push({ p: t.x, label: `GEX ${t.net >= 0 ? '+' : '−'}${fmtVol(Math.abs(t.net))}`, kind: t.net >= 0 ? 'pos' : 'neg', w: 0.6 + Math.abs(t.net) / maxAbs });
+      if (inp.pain && o.expiries.length) { const e = o.expiries.reduce((a: any, b: any) => (Math.abs(b.dte - 30) < Math.abs(a.dte - 30) ? b : a)); if (e.max_pain_x) lv.push({ p: e.max_pain_x, label: `Max pain ${e.exp.slice(4, 6)}/${e.exp.slice(2, 4)}`, kind: 'pain', w: 1 }); }
+      return { s: {}, plots: [], extra: lv };
+    },
+    scaleRange: () => null,
+    draw: (d, out) => {
+      const g = d.g, th = d.theme;
+      const col: Record<string, string> = { flip: th.warn, call: th.palette[3], put: th.palette[4], pos: th.palette[3], neg: th.palette[4], pain: th.text2 };
+      const used: number[] = [];
+      for (const l of [...out.extra].sort((a: any, b: any) => b.p - a.p)) {
+        const y = Math.round(d.y(l.p)) + 0.5; if (y < d.top || y > d.top + d.height) continue;
+        let ly = y - 2; while (used.some(u => Math.abs(u - ly) < 12)) ly += 12; used.push(ly);
+        g.strokeStyle = hexA(col[l.kind], l.kind === 'pos' || l.kind === 'neg' ? 0.55 : 0.9); g.lineWidth = l.w;
+        g.setLineDash(l.kind === 'pain' ? [2, 4] : l.kind === 'flip' ? [8, 4] : l.kind === 'pos' || l.kind === 'neg' ? [3, 3] : []);
+        g.beginPath(); g.moveTo(0, y); g.lineTo(d.plotW, y); g.stroke(); g.setLineDash([]);
+        label(g, l.label, d.plotW - 6, ly, col[l.kind], 'right');
+      }
+    },
+  },
+  {
+    id: 'expmove', name: 'Movimento atteso dalle opzioni (bande 1σ e 2σ)', short: 'Exp. move', cat: 'Volatilità e opzioni', pane: 'main',
+    desc: 'Range che le opzioni prezzano per la giornata o la settimana, centrato sull\'apertura (22:00 UTC). Il prezzo resta dentro la banda 1σ circa due volte su tre.',
+    inputs: [sel('period', 'Periodo', 'Giornaliero', ['Giornaliero', 'Settimanale']), sel('src', 'Volatilità da', 'Opzioni GLD (IV ATM 30g)', ['Opzioni GLD (IV ATM 30g)', 'GVZ']), bool('two', 'Mostra anche 2σ', true)],
+    compute: ({ bars, inp }) => {
+      let iv: number | null = null;
+      if (inp.src === 'GVZ') { const gv = data.ctxBars('ctx:GVZ', 86400, 30); if (gv?.length) iv = gv[gv.length - 1].c / 100; }
+      else { const o = data.options(); if (o?.ok && o.expiries.length) iv = o.expiries.reduce((a: any, b: any) => (Math.abs(b.dte - 30) < Math.abs(a.dte - 30) ? b : a)).atm_iv; }
+      const n = bars.length, up1 = T.make(n), dn1 = T.make(n), up2 = T.make(n), dn2 = T.make(n);
+      if (iv) {
+        const week = inp.period === 'Settimanale', yrs = week ? 5 / 252 : 1 / 252;
+        let key = -1, open = NaN;
+        for (let i = 0; i < n; i++) {
+          const t = bars[i].t + 2 * H, k = week ? Math.floor((t / DAY + 3) / 7) : Math.floor(t / DAY);
+          if (k !== key) { key = k; open = bars[i].o; }
+          const em = open * iv * Math.sqrt(yrs);
+          up1[i] = open + em; dn1[i] = open - em; up2[i] = open + 2 * em; dn2[i] = open - 2 * em;
+        }
+      }
+      const plots: any[] = [{ key: 'u1', label: '+1σ', kind: 'step', color: '#3FA9F5', width: 1.2, scale: false }, { key: 'd1', label: '−1σ', kind: 'step', color: '#3FA9F5', width: 1.2, scale: false }];
+      if (inp.two) plots.push({ key: 'u2', label: '+2σ', kind: 'step', color: '#3FA9F5', width: 1, dash: [4, 4], scale: false, legend: false }, { key: 'd2', label: '−2σ', kind: 'step', color: '#3FA9F5', width: 1, dash: [4, 4], scale: false, legend: false });
+      return { s: { u1: up1, d1: dn1, u2: up2, d2: dn2 }, plots, fills: [{ a: 'u1', b: 'd1', color: 'rgba(63,169,245,0.05)' }] };
+    },
+  },
+  {
+    id: 'ivrank', name: 'Volatilità implicita dell\'oro (GVZ) e IV rank', short: 'GVZ', cat: 'Volatilità e opzioni', pane: 'sub',
+    desc: 'GVZ = volatilità a 30 giorni che le opzioni prezzano sull\'oro. IV rank = dove si trova rispetto a minimo e massimo dell\'ultimo anno (0 = minimo, 100 = massimo).',
+    inputs: [sel('show', 'Mostra', 'GVZ', ['GVZ', 'IV rank 1 anno'])],
+    compute: ({ bars, inp, theme }): Out => {
+      const gv = data.ctxBars('ctx:GVZ', 86400, 800) || [];
+      if (inp.show === 'GVZ') return { s: { v: data.alignStep(bars, gv.map(b => [b.t, b.c]) as any) }, plots: [{ key: 'v', label: 'GVZ', kind: 'step', color: theme.palette[2], width: 1.5 }] };
+      const rk = gv.map((b, i) => { const w = gv.slice(Math.max(0, i - 251), i + 1).map(x => x.c), lo = Math.min(...w), hi = Math.max(...w); return [b.t, hi > lo ? (100 * (b.c - lo)) / (hi - lo) : 50]; });
+      return { s: { r: data.alignStep(bars, rk as any) }, plots: [{ key: 'r', label: 'IV rank', kind: 'step', color: theme.palette[2], width: 1.5 }], levels: [{ v: 80 }, { v: 20 }], range: [0, 100] as [number, number] };
+    },
+  },
+  {
+    id: 'vrp', name: 'Premio di volatilità: implicita (GVZ) contro realizzata', short: 'Vol. premium', cat: 'Volatilità e opzioni', pane: 'sub',
+    desc: 'Volatilità realizzata dell\'oro (annualizzata dalle barre del grafico) contro quella implicita del GVZ. Implicita molto sopra la realizzata = opzioni care; sotto = il mercato si muove più di quanto le opzioni prezzano.',
+    inputs: [num('len', 'Barre per la realizzata', 40, 10, 500, 1, 'int'), bool('diff', 'Mostra la differenza', true)],
+    compute: ({ bars, inp, tfMs, theme }): Out => {
+      const n = bars.length, rv = T.make(n), perYear = (252 * 23 * 3600_000) / Math.min(tfMs, DAY);
+      const r = T.make(n); for (let i = 1; i < n; i++) r[i] = Math.log(bars[i].c / bars[i - 1].c);
+      const sd = T.stdev(r, inp.len); for (let i = 0; i < n; i++) rv[i] = sd[i] * Math.sqrt(perYear) * 100;
+      const gv = data.ctxBars('ctx:GVZ', 86400, 800) || [], iv = data.alignStep(bars, gv.map(b => [b.t, b.c]) as any);
+      const diff = T.make(n); for (let i = 0; i < n; i++) diff[i] = iv[i] - rv[i];
+      const plots: any[] = [{ key: 'iv', label: 'Implicita', kind: 'step', color: theme.palette[2], width: 1.5 }, { key: 'rv', label: 'Realizzata', kind: 'line', color: theme.palette[0], width: 1.5 }];
+      if (inp.diff) plots.push({ key: 'd', label: 'Premio', kind: 'hist', color: hexA(theme.text2, 0.35), colors: Array.from(diff, v => (v >= 0 ? hexA(theme.up, 0.3) : hexA(theme.down, 0.3))) });
+      return { s: { iv, rv, d: diff }, plots, levels: [{ v: 0 }] };
     },
   },
 ];

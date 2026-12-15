@@ -46,6 +46,7 @@ OANDA_ONLY = {"US500": {"desc": "S&P 500 (CFD OANDA)", "digits": 1, "tick": 0.1,
 FRED = {
     "US10Y": {"sid": "DGS10", "desc": "Rendimento Treasury USA 10 anni (giornaliero, FRED)"},
     "US10Y_REAL": {"sid": "DFII10", "desc": "Rendimento reale USA 10 anni, TIPS (giornaliero, FRED)"},
+    "GVZ": {"sid": "GVZCLS", "desc": "Volatilità implicita dell'oro a 30 giorni, indice CBOE GVZ (giornaliero, FRED)"},
 }
 
 

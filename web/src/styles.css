@@ -288,3 +288,20 @@ kbd { font-family: var(--mono); font-size: 10px; padding: 0 4px; border: 1px sol
 .sw span { position: absolute; left: 1px; top: 1px; width: 10px; height: 10px; border-radius: 50%; background: var(--text-3); transition: left .12s; }
 .sw.on { background: var(--accent); border-color: var(--accent); }
 .sw.on span { left: 13px; background: var(--bg-canvas); }
+
+/* ------------------------------------------------------------------ 0.7 volatilità e 3D */
+.vol { display: grid; grid-template-rows: auto auto 1fr auto; gap: 10px; padding: 12px; height: 80vh; }
+.vol-cards { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; }
+.vol-cards .stat-card .v { font-size: 15px; }
+.vol-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); }
+.vt { border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--text-2); padding: 7px 14px; cursor: pointer; font-size: 11.5px; letter-spacing: .03em; }
+.vt:hover { color: var(--text); } .vt.on { color: var(--accent); border-bottom-color: var(--accent); }
+.vol-view { position: relative; min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow: auto; }
+.vol-opts { display: flex; gap: 8px; align-items: center; font-size: 11.5px; }
+.vol-opts .btn.on { border-color: var(--accent); color: var(--accent); }
+.v3d { flex: 1; width: 100%; min-height: 380px; cursor: grab; background: radial-gradient(ellipse at 50% 40%, #0B0E13 0%, #000 75%); border: 1px solid var(--border); }
+.v3d:active { cursor: grabbing; }
+.vol-grid { display: grid; grid-template-columns: 1.3fr 1fr; grid-template-rows: minmax(0, 1fr); gap: 8px; flex: 1 1 0; min-height: 320px; }
+.vol-col { display: grid; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; min-height: 0; }
+.p2d { display: block; width: 100%; height: 100%; min-height: 0; border: 1px solid var(--border); background: var(--bg-canvas); }
+.vol-foot { font-size: 10.5px; }

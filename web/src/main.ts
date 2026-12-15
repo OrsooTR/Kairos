@@ -12,6 +12,7 @@ import { alertsPanel, dataPanel, domPanel, tapePanel, watchlist, type Panel, typ
 import { closeModals, menu, modal, picker, toast } from './ui/overlays';
 import { registerScripts, scriptEditor, type Script } from './ui/scripts';
 import { tradeLines, tradeMenu, tradingPanel, type TradeSnap } from './ui/trading';
+import { volatilityWindow } from './ui/volatility';
 import { beep, debounce, el, fmtNum, fmtPrice, fmtVol, icon, parseTf, QUICK_TFS, setTz, tfLabel, TFS, uid } from './util';
 
 const TYPES: { id: ChartType; name: string }[] = [
@@ -127,6 +128,7 @@ class App {
       el('button', { class: 'tb-btn', title: 'Editor di script e backtest', html: icon('code'), onclick: () => this.openEditor() }),
       el('button', { class: 'tb-btn', title: 'Journal dei trade', html: icon('journal'), onclick: () => journalModal() }),
       el('button', { class: 'tb-btn', title: 'Statistiche di sessione', html: icon('stats'), onclick: () => statsModal(this.active.sym) }),
+      el('button', { class: 'tb-btn', title: 'Volatilità e opzioni: superficie IV 3D, gamma exposure 3D, profilo volumi 3D', html: `${icon('cube')}3D`, onclick: () => this.openVol() }),
       el('div', { class: 'flex1' }),
       el('button', { class: 'tb-btn cmd-btn', title: 'Comandi (Ctrl+K)', html: `${icon('search')}<span>Comando, simbolo, indicatore…</span><kbd>CTRL K</kbd>`, onclick: () => this.palette() }),
       el('div', { class: 'tb-sep' }),
@@ -292,6 +294,7 @@ class App {
   }
 
   // --------------------------------------------------------- script, export, finestre
+  openVol() { volatilityWindow(() => this.active); }
   openEditor(id?: string) {
     scriptEditor({
       chart: () => this.active, palette: () => this.active.theme.palette,
@@ -493,6 +496,7 @@ class App {
       { label: 'Replay di mercato da un punto…', cat: 'Analisi', run: () => c.pickReplay() },
       { label: 'Editor di script (indicatori e strategie)', cat: 'Analisi', run: () => this.openEditor() },
       { label: 'Statistiche di sessione e stagionalità', cat: 'Analisi', run: () => statsModal(c.sym) },
+      { label: 'Volatilità e opzioni: superficie IV 3D, GEX 3D, smile, livelli', cat: 'Analisi', run: () => this.openVol() },
       { label: 'Journal dei trade', cat: 'Trading', run: () => journalModal() },
       { label: 'Pannello trading OANDA', cat: 'Trading', run: () => this.openPanel('trade', true) },
       { label: 'Calendario economico', cat: 'Pannelli', run: () => this.openPanel('cal', true) },

@@ -76,6 +76,16 @@ Limiti da sapere:
 
 **Alert:** illimitati. Quelli di prezzo e sulle trendline li calcola il server sui tick; quelli sugli indicatori (incroci col prezzo o con un valore, segnali ABS) vengono controllati a barra chiusa ogni 15 secondi. Arrivano come notifica di Windows (anche con Kairos ridotto nell'area di notifica), suono e Telegram opzionale. Alt + clic sul grafico crea un alert di prezzo; col tasto destro su una trendline selezionata, uno sulla linea.
 
+### Volatilità e opzioni (0.7)
+
+Pulsante **3D** in alto, oppure Ctrl+K → *Volatilità e opzioni*. I dati sono le opzioni sull'ETF GLD, pubblicate gratis da CBOE con circa 15 minuti di ritardo, e il GVZ (volatilità implicita dell'oro a 30 giorni) da FRED. I prezzi GLD vengono convertiti in XAUUSD con il rapporto oro/GLD misurato allo stesso istante.
+- **Superficie di volatilità implicita 3D**: IV per strike e scadenza. Si ruota trascinando, si ingrandisce con la rotella, il valore compare sotto il mouse.
+- **Gamma exposure 3D**: la gamma dei market maker per strike e scadenza. In ciano la gamma positiva (frena il prezzo), in magenta quella negativa (lo amplifica).
+- **Profilo volumi 3D**: volumi per prezzo e per giorno del grafico attivo.
+- **Smile e struttura**: smile per scadenza, term structure dell'IV ATM, risk reversal e butterfly a 25 delta.
+- **GEX e livelli**: GEX per strike, curva della GEX totale con il livello di gamma zero, tabella per scadenza con IV, skew, movimento atteso, max pain e put/call.
+- Indicatori sul grafico: *Livelli opzioni* (gamma zero, call wall, put wall, strike con più gamma, max pain), *Movimento atteso* (bande 1σ e 2σ giornaliere o settimanali), *GVZ e IV rank*, *Premio di volatilità* (implicita contro realizzata).
+
 ### Novità della 0.5
 
 **Contesto dell'oro**

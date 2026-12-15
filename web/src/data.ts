@@ -71,3 +71,6 @@ export function alignLast(bars: Bar[], series: [number, ...number[]][], tfMs: nu
   }
   return out;
 }
+
+/** Opzioni GLD analizzate dal server (superficie IV, GEX, livelli). */
+export const options = () => cached<any>('opt', 120_000, () => getJSON('/api/options'));

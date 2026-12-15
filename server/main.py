@@ -10,6 +10,7 @@ import sys
 import webbrowser
 from contextlib import asynccontextmanager
 
+import httpx
 import numpy as np
 from fastapi import Body, FastAPI, HTTPException, WebSocket
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
@@ -32,6 +33,7 @@ from .feeds.spot import SpotFeed
 from .hub import Hub, dumps
 from .insights import Insights
 from .journal import Journal
+from .options import Options
 from .trading import Trading
 from .mapping import FlowMapper
 from .store import TickStore, now_ms
@@ -67,6 +69,7 @@ class App:
         self.journal = Journal(DATA_DIR)
         self.trading = Trading(self, cfg.get("trading", {}))
         self.shutdown_hooks: list = []
+        self.options = Options(self)
         self.hub.status_providers.append(lambda: {"feeds": {n: f.status() for n, f in self.feeds.items()}})
 
     def symbols(self) -> list[dict]:
@@ -364,6 +367,17 @@ def create_app(cfg: dict, demo: bool) -> FastAPI:
                         row["n"] = len(xs)
             out.append(row)
         return {"rows": out, "tf": tf}
+
+    @app.get("/api/options")
+    async def options(sym: str = "GLD"):
+        """Catena opzioni (CBOE, ritardo ~15 min) analizzata: superficie IV, skew, GEX, max pain, expected move."""
+        try:
+            data = await core.options.get(sym)
+        except httpx.HTTPStatusError as exc:
+            raise HTTPException(502, f"CBOE: errore {exc.response.status_code}")
+        except Exception as exc:
+            raise HTTPException(502, f"CBOE non raggiungibile: {type(exc).__name__}")
+        return JSONResponse(content=json.loads(dumps(data)))
 
     # ------------------------------------------------------------- export
     @app.get("/api/export/ticks", response_class=PlainTextResponse)

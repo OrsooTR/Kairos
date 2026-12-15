@@ -1,5 +1,11 @@
 # Novità di Kairos
 
+## 0.7.0
+- Volatilità e opzioni sull'oro (pulsante 3D): catena completa delle opzioni GLD da CBOE, gratuita con 15 minuti di ritardo
+- Superficie di volatilità implicita in 3D, gamma exposure 3D per strike e scadenza, profilo dei volumi 3D: si ruotano col mouse
+- Smile, term structure, skew 25 delta, movimento atteso, max pain, put/call e GEX per strike con gamma zero, call wall e put wall
+- Sul grafico: livelli delle opzioni in prezzi XAUUSD, bande del movimento atteso, GVZ con IV rank, volatilità implicita contro realizzata
+
 ## 0.6.1
 - Tema Neutro: bianco e grigio solo per le candele del grafico; indicatori e interfaccia tornano a colori
 

@@ -175,6 +175,7 @@ export const ICON: Record<string, string> = {
   journal: '<path d="M6 3h11a1 1 0 011 1v16a1 1 0 01-1 1H6z"/><path d="M9 3v18M12 8h4M12 12h4"/>',
   code: '<path d="M9 7l-5 5 5 5M15 7l5 5-5 5M13 5l-2 14"/>',
   stats: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  cube: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
   layout: '<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 9h18M10 9v11"/>',
   replay: '<path d="M4 12a8 8 0 108-8H8M8 1L5 4l3 3"/><path d="M10 9l5 3-5 3z"/>',
 };

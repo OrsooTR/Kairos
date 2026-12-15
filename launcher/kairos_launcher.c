@@ -126,12 +126,19 @@ static void remove_tree(const wchar_t *dir) {
 
 /* ---------- rete locale: server di Kairos ---------- */
 
+/* connessione non bloccante: su Windows un connect verso una porta chiusa puo' durare 1-2 s */
 static int server_up(void) {
     SOCKET s = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
     if (s == INVALID_SOCKET) return 0;
+    u_long nb = 1; ioctlsocket(s, FIONBIO, &nb);
     struct sockaddr_in a; memset(&a, 0, sizeof a);
     a.sin_family = AF_INET; a.sin_port = htons((u_short)port); a.sin_addr.s_addr = htonl(0x7F000001);
     int ok = connect(s, (struct sockaddr *)&a, sizeof a) == 0;
+    if (!ok && WSAGetLastError() == WSAEWOULDBLOCK) {
+        fd_set w, e; FD_ZERO(&w); FD_ZERO(&e); FD_SET(s, &w); FD_SET(s, &e);
+        struct timeval tv = { 0, 250000 };
+        if (select(0, NULL, &w, &e, &tv) > 0 && FD_ISSET(s, &w) && !FD_ISSET(s, &e)) ok = 1;
+    }
     closesocket(s);
     return ok;
 }
@@ -269,7 +276,7 @@ static int op_deploy(int first) {
     set_status(0, L"Installo i file\x2026");
     CreateDirectoryW(appdir, NULL);
     _snwprintf(cmd, 2047,
-        L"robocopy.exe \"%ls\" \"%ls\" /MIR /XD \"%ls\\data\" \"%ls\\.venv\" __pycache__ node_modules /XF config.json /R:3 /W:1 /NFL /NDL /NJH /NJS /NP",
+        L"robocopy.exe \"%ls\" \"%ls\" /MIR /XD \"%ls\\data\" \"%ls\\.venv\" data .venv __pycache__ node_modules /XF config.json /R:3 /W:1 /NFL /NDL /NJH /NJS /NP",
         src, appdir, appdir, appdir); cmd[2047] = 0;
     if (!run_wait(cmd, appdir, 0, &code) || code >= 8) { set_progress(-1); set_status(2, L"Copia dei file non riuscita (robocopy %lu). Chiudi Kairos e riprova.", (unsigned long)code); return 0; }
 

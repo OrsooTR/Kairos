@@ -1,0 +1,5 @@
+# i .bat restano con fine riga Windows anche nello zip scaricato dal launcher
+*.bat -text
+*.exe binary
+*.ico binary
+*.png binary

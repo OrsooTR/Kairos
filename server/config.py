@@ -1,0 +1,86 @@
+"""Configurazione di Kairos: legge config.json accanto alla cartella del progetto."""
+from __future__ import annotations
+
+import copy
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DATA_DIR = ROOT / "data"
+CONFIG_PATH = ROOT / "config.json"
+WEB_DIST = ROOT / "web" / "dist"
+
+DEFAULTS: dict = {
+    "host": "127.0.0.1",
+    "port": 8765,
+    "open_window": True,
+    "sources": {
+        # Oro spot (e cambi) con fonti gratuite. Senza token OANDA: quotazioni Swissquote + storico Dukascopy.
+        "spot": {
+            "enabled": True,
+            "symbols": ["XAUUSD"],
+            "oanda": {"token": "", "env": "practice", "account_id": ""},
+            "swissquote_poll_ms": 1000,
+            "dukascopy_days": 10,
+        },
+        # Perpetual XAUUSDT di Binance: trade con lato aggressore e book, gratis.
+        "binance": {
+            "enabled": True,
+            "symbols": ["XAUUSDT"],
+            "rest": "https://fapi.binance.com",
+            "ws_market": "wss://fstream.binance.com/market/stream",
+            "ws_public": "wss://fstream.binance.com/public/stream",
+        },
+        # Perpetual XAUUSDT di Bybit: seconda venue per il flusso ordini.
+        "bybit": {
+            "enabled": True,
+            "symbols": ["XAUUSDT"],
+            "rest": "https://api.bybit.com",
+            "ws": "wss://stream.bybit.com/v5/public/linear",
+        },
+        # Feed simulato per provare l'app a mercati chiusi o senza connessione.
+        "demo": {"enabled": False},
+    },
+    # Il flusso ordini dei perpetual viene proiettato sul grafico spot con la basis aggiornata.
+    "flow_mapping": {"spot:XAUUSD": ["binance:XAUUSDT", "bybit:XAUUSDT"]},
+    "record_ticks": True,
+    "telegram": {"bot_token": "", "chat_id": ""},
+}
+
+
+def _merge(base: dict, over: dict) -> dict:
+    out = copy.deepcopy(base)
+    for k, v in (over or {}).items():
+        if isinstance(v, dict) and isinstance(out.get(k), dict):
+            out[k] = _merge(out[k], v)
+        else:
+            out[k] = v
+    return out
+
+
+def load_config() -> dict:
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    user: dict = {}
+    if CONFIG_PATH.exists():
+        try:
+            user = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+        except Exception as exc:  # config rotta: si riparte dai default senza perderla
+            print(f"[config] config.json non valido ({exc}), uso i default")
+    else:
+        CONFIG_PATH.write_text(json.dumps(DEFAULTS, indent=2, ensure_ascii=False), encoding="utf-8")
+    return _merge(DEFAULTS, user)
+
+
+def save_user_config(path_keys: list[str], value) -> None:
+    """Scrive un singolo valore in config.json mantenendo il resto del file com'e'."""
+    user: dict = {}
+    if CONFIG_PATH.exists():
+        try:
+            user = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+        except ValueError:
+            user = {}
+    node = user
+    for k in path_keys[:-1]:
+        node = node.setdefault(k, {})
+    node[path_keys[-1]] = value
+    CONFIG_PATH.write_text(json.dumps(user, indent=2, ensure_ascii=False), encoding="utf-8")

@@ -1,0 +1,352 @@
+"""Kairos: server locale. Avvio:  python -m server.main  [--demo] [--no-window] [--port 8765]"""
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import os
+import subprocess
+import sys
+import webbrowser
+from contextlib import asynccontextmanager
+
+import numpy as np
+from fastapi import Body, FastAPI, HTTPException, WebSocket
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+from .alerts import Alerts
+from .bars import bars_from_records, merge_flow
+from .config import DATA_DIR, ROOT, WEB_DIST, load_config, save_user_config
+
+try:
+    APP_VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+except OSError:
+    APP_VERSION = "dev"
+from .feeds.binance import BinanceFeed
+from .feeds.bybit import BybitFeed
+from .feeds.demo import DemoFeed
+from .feeds.oanda import OandaError
+from .feeds.spot import SpotFeed
+from .hub import Hub, dumps
+from .mapping import FlowMapper
+from .store import TickStore, now_ms
+
+FEEDS = {"spot": SpotFeed, "binance": BinanceFeed, "bybit": BybitFeed, "demo": DemoFeed}
+
+
+class App:
+    def __init__(self, cfg: dict, demo: bool):
+        self.cfg = cfg
+        self.store = TickStore(DATA_DIR, cfg.get("record_ticks", True))
+        self.hub = Hub(self.store)
+        self.feeds = {}
+        for name, cls in FEEDS.items():
+            fc = cfg["sources"].get(name, {})
+            if name == "demo":
+                if not (demo or fc.get("enabled")):
+                    continue
+            elif not fc.get("enabled", True):
+                continue
+            self.feeds[name] = cls(fc, self.hub, self.store)
+        self.mapping = dict(cfg.get("flow_mapping", {}))
+        if "demo" in self.feeds:
+            self.mapping["demo:XAUUSD"] = ["demo:XAUUSDT"]
+        self.mapper = FlowMapper(self.hub, self.mapping, {})
+        self.alerts = Alerts(DATA_DIR / "alerts.json", self.hub, cfg.get("telegram", {}))
+        self.hub.status_providers.append(lambda: {"feeds": {n: f.status() for n, f in self.feeds.items()}})
+
+    def symbols(self) -> list[dict]:
+        out = []
+        for f in self.feeds.values():
+            out.extend(f.symbols())
+        for s in out:
+            self.mapper.ticks[s["key"]] = s.get("tick", 0.01)
+            s["flow"] = self.mapping.get(s["key"], [])
+            if s["flow"]:
+                s["trades"] = True  # trade proiettati dal perpetual
+                s["book_from"] = s["flow"][0]
+        return out
+
+    def split(self, key: str):
+        if ":" not in key:
+            raise HTTPException(400, "simbolo non valido")
+        src, name = key.split(":", 1)
+        feed = self.feeds.get(src)
+        if feed is None:
+            raise HTTPException(404, f"sorgente {src} non attiva")
+        return feed, name
+
+    async def bars(self, key: str, tf: int, limit: int, end: int | None) -> list[dict]:
+        return (await self.bars_ex(key, tf, limit, end))[0]
+
+    async def bars_ex(self, key: str, tf: int, limit: int, end: int | None) -> tuple[list[dict], bool]:
+        """Barre + flag 'pending' (storico ancora in download)."""
+        feed, name = self.split(key)
+        bars = None
+        err = None
+        try:
+            bars = await feed.bars(name, tf, limit, end)
+        except Exception as exc:
+            err = f"{type(exc).__name__}: {exc}"
+        if not bars and tf < 60 and hasattr(feed, "trades"):
+            # secondi: dai trade della sorgente (ultime 2 ore al massimo)
+            t1 = end or now_ms()
+            try:
+                raw = await feed.trades(name, t1 - min(limit * tf, 7200) * 1000, t1)
+            except Exception:
+                raw = None
+            if raw:
+                from .store import REC
+                arr = np.zeros(len(raw), dtype=REC)
+                a = np.array(raw, dtype=float)
+                arr["t"], arr["p"], arr["q"], arr["side"] = a[:, 0], a[:, 1], a[:, 2], a[:, 3]
+                arr["bid"] = arr["ask"] = np.nan
+                bars = bars_from_records(arr, tf, "trade")[-limit:]
+        if not bars:
+            # dall'archivio locale (registrazione live o download)
+            t1 = end or now_ms()
+            arr = await asyncio.get_running_loop().run_in_executor(None, self.store.read, key, t1 - limit * tf * 1000 * 3, t1)
+            bars = bars_from_records(arr, tf)[-limit:]
+        if not bars and err:
+            raise HTTPException(502, err)
+        # completa lo storico della sorgente con i tick registrati in locale dopo l'ultima barra
+        if bars and not end:
+            last_t = bars[-1]["t"]
+            if now_ms() - last_t > 2 * tf * 1000:
+                arr = await asyncio.get_running_loop().run_in_executor(None, self.store.read, key, last_t + tf * 1000, now_ms())
+                extra = [b for b in bars_from_records(arr, tf) if b["t"] > last_t]
+                bars = bars + extra
+        if tf >= 60 and key in self.mapping:
+            for src in self.mapping[key]:
+                try:
+                    sf, sn = self.split(src)
+                    flow = await sf.bars(sn, tf, limit + 5, end)
+                    if flow and any("bv" in b for b in flow):
+                        merge_flow(bars, flow)
+                        break
+                except Exception:
+                    continue
+        pending = bool(getattr(feed, "is_pending", lambda _n: False)(name))
+        return bars, pending
+
+    async def trades(self, key: str, t0: int, t1: int) -> list[list]:
+        t0 = max(t0, t1 - 6 * 3_600_000)
+        arr = await asyncio.get_running_loop().run_in_executor(None, self.store.read, key, t0, t1)
+        tr = arr[~np.isnan(arr["p"])]
+        stored = [[int(r["t"]), float(r["p"]), float(r["q"]), int(r["side"])] for r in tr]
+        first = stored[0][0] if stored else t1
+        if first - t0 < 60_000:
+            return stored
+        gap_end = first - 1
+        extra: list[list] = []
+        if key in self.mapping:
+            extra = await self._mapped_history(key, t0, gap_end)
+        else:
+            feed, name = self.split(key)
+            try:
+                extra = await feed.trades(name, t0, gap_end) or []
+            except Exception:
+                extra = []
+        return extra + stored
+
+    async def _mapped_history(self, key: str, t0: int, t1: int) -> list[list]:
+        """Trade storici del perpetual proiettati con la basis minuto per minuto."""
+        target_bars = await self.bars(key, 60, int((t1 - t0) / 60000) + 3, t1 + 60000)
+        tmap = {b["t"]: b["c"] for b in target_bars}
+        for src in self.mapping[key]:
+            try:
+                sf, sn = self.split(src)
+                raw = await sf.trades(sn, t0, t1)
+                if not raw:
+                    continue
+                sbars = await sf.bars(sn, 60, int((t1 - t0) / 60000) + 3, t1 + 60000) or []
+                smap = {b["t"]: b["c"] for b in sbars}
+                basis = {m: tmap[m] - smap[m] for m in tmap if m in smap}
+                if not basis:
+                    continue
+                keys = sorted(basis)
+                out = []
+                tick = self.mapper.ticks.get(key, 0.01) or 0.01
+                j = 0
+                for t, p, q, side in raw:
+                    m = (t // 60000) * 60000
+                    while j + 1 < len(keys) and keys[j + 1] <= m:
+                        j += 1
+                    b = basis.get(m, basis[keys[j]])
+                    out.append([t, round(round((p + b) / tick) * tick, 6), q, side])
+                return out
+            except Exception:
+                continue
+        return []
+
+
+def create_app(cfg: dict, demo: bool) -> FastAPI:
+    core = App(cfg, demo)
+
+    @asynccontextmanager
+    async def lifespan(_app):
+        tasks = [asyncio.create_task(core.hub.run()), asyncio.create_task(core.alerts.run())]
+        for f in core.feeds.values():
+            tasks.append(asyncio.create_task(f.start()))
+        yield
+        for t in tasks:
+            t.cancel()
+        core.store.flush()
+
+    app = FastAPI(title="Kairos", lifespan=lifespan)
+    app.state.core = core
+
+    @app.get("/api/symbols")
+    async def symbols():
+        return core.symbols()
+
+    @app.get("/api/bars")
+    async def bars(s: str, tf: int = 60, limit: int = 1500, end: int | None = None):
+        limit = max(10, min(limit, 20000))
+        data, pending = await core.bars_ex(s, tf, limit, end)
+        return JSONResponse(content=json.loads(dumps({"s": s, "tf": tf, "bars": data, "pending": pending})))
+
+    @app.get("/api/trades")
+    async def trades(s: str, start: int, end: int):
+        data = await core.trades(s, start, end)
+        return JSONResponse(content=json.loads(dumps({"s": s, "trades": data})))
+
+    @app.get("/api/status")
+    async def status():
+        st = json.loads(dumps(core.hub.status()))
+        st["version"] = APP_VERSION
+        return st
+
+    state_path = DATA_DIR / "state.json"
+
+    @app.get("/api/state")
+    async def get_state():
+        if state_path.exists():
+            return json.loads(state_path.read_text(encoding="utf-8"))
+        return {}
+
+    @app.post("/api/state")
+    async def set_state(data: dict = Body(...)):
+        tmp = state_path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(data), encoding="utf-8")
+        os.replace(tmp, state_path)
+        return {"ok": True}
+
+    @app.get("/api/alerts")
+    async def alerts():
+        return core.alerts.items
+
+    @app.post("/api/alerts")
+    async def add_alert(data: dict = Body(...)):
+        return core.alerts.add(data)
+
+    @app.patch("/api/alerts/{aid}")
+    async def upd_alert(aid: str, data: dict = Body(...)):
+        a = core.alerts.update(aid, data)
+        if a is None:
+            raise HTTPException(404)
+        return a
+
+    @app.delete("/api/alerts/{aid}")
+    async def del_alert(aid: str):
+        core.alerts.remove(aid)
+        return {"ok": True}
+
+    @app.post("/api/dukascopy")
+    async def dukascopy(data: dict = Body(...)):
+        """Scarica storico tick Dukascopy per gli ultimi N giorni (per backtest e timeframe in secondi)."""
+        f = core.feeds.get("spot")
+        if f is None:
+            raise HTTPException(404, "feed spot disattivato")
+        sym, days = data.get("sym", "XAUUSD"), int(data.get("days", 30))
+        hours = f.duka.missing_hours(sym, max(1, min(days, 3650)))
+        asyncio.create_task(f.duka.download(sym, hours))
+        return {"ok": True, "hours": len(hours)}
+
+    @app.post("/api/oanda")
+    async def oanda_connect(data: dict = Body(...)):
+        """Collega OANDA col token del conto (demo gratuito o reale) e lo salva in config.json."""
+        f = core.feeds.get("spot")
+        if f is None:
+            raise HTTPException(404, "feed spot disattivato")
+        token, env = (data.get("token") or "").strip(), data.get("env", "practice")
+        if not token:
+            raise HTTPException(400, "token mancante")
+        try:
+            acc = await f.set_oanda(token, env)
+        except OandaError as exc:
+            raise HTTPException(400, str(exc))
+        except Exception as exc:
+            raise HTTPException(502, f"OANDA non raggiungibile: {exc}")
+        save_user_config(["sources", "spot", "oanda"], {"token": token, "env": env, "account_id": acc})
+        return {"ok": True, "account": acc, "env": env}
+
+    @app.delete("/api/oanda")
+    async def oanda_disconnect():
+        f = core.feeds.get("spot")
+        if f:
+            f.clear_oanda()
+        save_user_config(["sources", "spot", "oanda"], {"token": "", "env": "practice", "account_id": ""})
+        return {"ok": True}
+
+    @app.websocket("/ws")
+    async def ws(socket: WebSocket):
+        await core.hub.serve(socket)
+
+    @app.post("/api/shutdown")
+    async def shutdown():
+        """Spegne Kairos (server e feed). Chiamato dal pulsante di spegnimento dell'app."""
+        core.store.flush()
+        asyncio.get_running_loop().call_later(0.4, os._exit, 0)
+        return {"ok": True}
+
+    if WEB_DIST.exists():
+        app.mount("/", StaticFiles(directory=WEB_DIST, html=True), name="web")
+
+    return app
+
+
+def open_window(url: str) -> None:
+    if sys.platform == "win32":
+        for exe in ("msedge", "chrome"):
+            try:
+                subprocess.Popen(["cmd", "/c", "start", "", exe, f"--app={url}", "--start-maximized"], shell=False)
+                return
+            except Exception:
+                continue
+    webbrowser.open(url)
+
+
+def _log_to_file_if_windowless() -> None:
+    """Avviato da Kairos.exe (pythonw) non c'e' console: i messaggi vanno in data/kairos.log."""
+    if sys.stdout is None or sys.stderr is None:
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        log = open(DATA_DIR / "kairos.log", "a", encoding="utf-8", buffering=1)
+        sys.stdout = sys.stderr = log
+
+
+def main() -> None:
+    _log_to_file_if_windowless()
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--demo", action="store_true", help="aggiunge il feed simulato")
+    ap.add_argument("--no-window", action="store_true")
+    ap.add_argument("--port", type=int)
+    args = ap.parse_args()
+    cfg = load_config()
+    port = args.port or cfg.get("port", 8765)
+    app = create_app(cfg, args.demo or os.environ.get("KAIROS_DEMO") == "1")
+    import uvicorn
+
+    url = f"http://{cfg.get('host', '127.0.0.1')}:{port}"
+    print(f"Kairos in esecuzione su {url}")
+    if cfg.get("open_window", True) and not args.no_window:
+        asyncio.get_event_loop_policy()
+        import threading
+
+        threading.Timer(1.2, open_window, args=(url,)).start()
+    uvicorn.run(app, host=cfg.get("host", "127.0.0.1"), port=port, log_level="warning")
+
+
+if __name__ == "__main__":
+    main()

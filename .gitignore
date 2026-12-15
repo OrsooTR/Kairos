@@ -1,0 +1,9 @@
+# dati locali dell'utente
+data/
+config.json
+.venv/
+__pycache__/
+*.pyc
+web/node_modules/
+launcher/*.pdb
+launcher/*.lib

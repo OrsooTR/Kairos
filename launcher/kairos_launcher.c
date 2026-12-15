@@ -19,7 +19,7 @@
 #include <stdio.h>
 #include <wchar.h>
 
-#define REPO L"OrsooTR/kairos"
+#define REPO L"OrsooTR/Kairos"
 #define BRANCH L"main"
 #define VERSION_URL L"https://raw.githubusercontent.com/" REPO L"/" BRANCH L"/VERSION"
 #define ZIP_URL L"https://github.com/" REPO L"/archive/refs/heads/" BRANCH L".zip"

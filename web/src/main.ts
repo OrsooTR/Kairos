@@ -6,6 +6,7 @@ import { categories, INDICATORS } from './chart/indicators';
 import { onData } from './data';
 import type { Alert, AppState, Bar, ChartState, ChartType, SymbolInfo } from './types';
 import { calendarPanel, correlPanel, countdown, nextEvent, statsModal } from './ui/insights';
+import { closeIndManager, indManager, refreshIndManager } from './ui/indmanager';
 import { journalModal } from './ui/journal';
 import { alertsPanel, dataPanel, domPanel, tapePanel, watchlist, type Panel, type PanelCtx } from './ui/panels';
 import { closeModals, menu, modal, picker, toast } from './ui/overlays';
@@ -79,22 +80,27 @@ class App {
     const pref = ['spot:XAUUSD', 'binance:XAUUSDT', 'bybit:XAUUSDT', 'demo:XAUUSD'];
     const first = pref.map(k => this.symbols.find(s => s.key === k)).find(Boolean) || this.symbols[0];
     const st: AppState = {
-      theme: 'terminal', grid: 1, active: 0, drawings: {}, watch: this.symbols.map(s => s.key),
+      theme: 'neutro', grid: 1, active: 0, drawings: {}, watch: this.symbols.map(s => s.key),
       side: { top: 'watch', bottom: 'dom' }, tz: 'local', magnet: true, bigTradeMin: 0,
       charts: [{ sym: first?.key || '', tf: 300, type: 'candles', inds: DEFAULT_INDS(first) }],
       ...saved,
     };
-    // migrazione dalla 0.1: tema nero e dock a due pannelli
-    if (st.v !== 2) { st.theme = 'terminal'; st.side = { top: 'watch', bottom: 'dom' }; st.v = 2; }
+    const v0 = st.v || 0;
+    // migrazione dalla 0.1: dock a due pannelli
+    if (v0 < 2) st.side = { top: 'watch', bottom: 'dom' };
     if (!st.side || 'tab' in (st.side as any)) st.side = { top: 'watch', bottom: 'dom' };
-    if (st.theme !== 'terminal' && st.theme !== 'graphite') st.theme = 'terminal';
+    // 0.6: tema neutro bianco/grigio come predefinito
+    if (v0 < 4) st.theme = 'neutro';
+    if (!['neutro', 'terminal', 'graphite'].includes(st.theme)) st.theme = 'neutro';
     for (const s of this.symbols) if (!st.watch.includes(s.key) && !saved?.watch) st.watch.push(s.key);
     if (!st.charts?.length) st.charts = [{ sym: first?.key || '', tf: 300, type: 'candles', inds: DEFAULT_INDS(first) }];
     // 0.5: mercati di contesto in watchlist, sincronizzazione e template
-    if ((st.v || 0) < 3) { for (const k of ['ctx:DXY', 'ctx:XAGUSD', 'ctx:US10Y_REAL']) if (this.sym(k) && !st.watch.includes(k)) st.watch.push(k); st.v = 3; }
+    if (v0 < 3) for (const k of ['ctx:DXY', 'ctx:XAGUSD', 'ctx:US10Y_REAL']) if (this.sym(k) && !st.watch.includes(k)) st.watch.push(k);
     st.sync ??= { cross: true, symbol: false, tf: false };
     st.templates ??= { layouts: [], inds: [] };
     st.ticket ??= { units: 1, type: 'market' };
+    st.indRecent ??= []; st.indUsage ??= {};
+    st.v = 4;
     return st;
   }
 
@@ -111,7 +117,7 @@ class App {
       this.topSym, el('div', { class: 'tb-sep' }), this.tfGroup,
       el('button', { class: 'tb-btn', title: 'Altri timeframe', html: '▾', onclick: (e: MouseEvent) => this.tfMenu(e) }),
       el('div', { class: 'tb-sep' }), this.typeBtn,
-      el('button', { class: 'tb-btn', title: 'Indicatori (/)', html: `${icon('ind')}Indicatori`, onclick: () => this.indicatorPicker() }),
+      el('button', { class: 'tb-btn ind-btn', title: 'Indicatori: accendi, spegni, togli, rimetti (Ctrl+I) · tutti gli indicatori (/)', html: `${icon('ind')}Indicatori`, onclick: () => this.indicatorManager() }),
       el('div', { class: 'tb-sep' }),
       ...([1, 2, 4] as const).map(n => el('button', { class: 'tb-btn grid-btn', 'data-n': n, title: `Griglia ${n} grafic${n === 1 ? 'o' : 'i'}`, html: icon('grid' + n), onclick: () => { this.state.grid = n; this.layoutCharts(); this.save(); } })),
       el('button', { class: 'tb-btn', title: 'Screenshot (Ctrl+Shift+S)', html: icon('camera'), onclick: () => this.screenshot() }),
@@ -124,7 +130,7 @@ class App {
       el('div', { class: 'flex1' }),
       el('button', { class: 'tb-btn cmd-btn', title: 'Comandi (Ctrl+K)', html: `${icon('search')}<span>Comando, simbolo, indicatore…</span><kbd>CTRL K</kbd>`, onclick: () => this.palette() }),
       el('div', { class: 'tb-sep' }),
-      el('button', { class: 'tb-btn', title: 'Tema: Terminal (nero) / Graphite', html: icon('moon'), onclick: () => this.toggleTheme() }),
+      el('button', { class: 'tb-btn', title: 'Tema: Neutro / Terminal / Graphite', html: icon('moon'), onclick: () => this.toggleTheme() }),
       el('button', { class: 'tb-btn', title: 'Spegni Kairos (ferma server, feed e alert)', html: icon('power'), onclick: () => this.shutdown() }),
     );
     this.quoteEl = el('div', { class: 'quotebar' });
@@ -224,6 +230,14 @@ class App {
           for (const o of this.charts) if (o !== src) { o.ghost = t === null ? null : { t, p: o.sym?.key === src.sym?.key ? price : null }; o.renderOverlay(); }
         },
         onDrawingsChange: src => { for (const o of this.charts) if (o !== src && o.sym?.key === src.sym?.key) o.invalidate(); },
+        onIndAdded: (_c, id) => { const u = this.state.indUsage!; u[id] = (u[id] || 0) + 1; this.state.indRecent = this.state.indRecent!.filter(r => r.id !== id); refreshIndManager(); this.save(); },
+        onIndRemoved: (ch, r) => {
+          this.state.indRecent = [{ ...r, t: Date.now() }, ...this.state.indRecent!.filter(x => x.id !== r.id)].slice(0, 10);
+          refreshIndManager(); this.save();
+          const d = INDICATORS.find(x => x.id === r.id);
+          toast('Indicatore tolto', `${d?.short || d?.name || r.id} · clic qui per rimetterlo`, '', 5000, () => this.restoreInd(r, ch));
+        },
+        onIndManager: (ch, x, y) => { this.setActive(ch); this.indicatorManager(x, y); },
       });
       c.setTheme(this.state.theme);
       // simboli non piu' disponibili (es. MT5 delle versioni precedenti) -> oro spot
@@ -239,6 +253,7 @@ class App {
   }
 
   setActive(c: Chart) {
+    if (this.active !== c) closeIndManager();
     if (this.active === c && c.active) return;
     this.charts.forEach(x => { x.active = x === c; x.el.classList.toggle('active-frame', x === c && this.charts.length > 1); });
     this.active = c; this.state.active = this.charts.indexOf(c);
@@ -432,6 +447,20 @@ class App {
     if (prefill) { inp.value = prefill; inp.dispatchEvent(new Event('input')); }
   }
 
+  /** Pannello rapido: indicatori sul grafico con interruttore, rimossi di recente e usati spesso. */
+  indicatorManager(x?: number, y?: number) {
+    if (x === undefined) { const b = document.querySelector('.ind-btn') as HTMLElement; const r = b.getBoundingClientRect(); x = r.left; y = r.bottom + 4; }
+    indManager(x, y!, {
+      chart: () => this.active, recent: () => this.state.indRecent!, usage: () => this.state.indUsage!,
+      settings: (c, u) => this.indSettings(c, u), restore: r => this.restoreInd(r), all: () => this.indicatorPicker(), editor: () => this.openEditor(),
+    });
+  }
+  restoreInd(r: { id: string; inputs: Record<string, any> }, c = this.active) {
+    c.addIndicator(r.id, r.inputs);
+    this.state.indRecent = this.state.indRecent!.filter(x => x.id !== r.id);
+    refreshIndManager(); this.save();
+  }
+
   indicatorPicker() {
     const cats = categories();
     const items = [...INDICATORS].sort((a, b) => cats.indexOf(a.cat) - cats.indexOf(b.cat)).map(d => ({
@@ -451,7 +480,7 @@ class App {
     for (const t of TOOLS) items.push({ label: `Disegna: ${t.name}`, cat: 'Strumenti', hint: t.key, run: () => this.setTool(t.id) });
     for (const p of this.panels) items.push({ label: `Pannello: ${p.title}`, cat: 'Pannelli', run: () => this.openPanel(p.id) });
     items.push(
-      { label: 'Tema Terminal (nero) / Graphite', cat: 'Vista', run: () => this.toggleTheme() },
+      { label: 'Cambia tema: Neutro / Terminal / Graphite', cat: 'Vista', run: () => this.toggleTheme() },
       { label: 'Griglia 1 grafico', cat: 'Vista', run: () => { this.state.grid = 1; this.layoutCharts(); } },
       { label: 'Griglia 2 grafici', cat: 'Vista', run: () => { this.state.grid = 2; this.layoutCharts(); } },
       { label: 'Griglia 4 grafici', cat: 'Vista', run: () => { this.state.grid = 4; this.layoutCharts(); } },
@@ -551,7 +580,8 @@ class App {
 
   shortcuts() {
     const rows: [string, string][] = [
-      ['Ctrl+K', 'Cerca comandi'], ['lettere', 'Cerca simbolo'], ['numeri + Invio', 'Cambia timeframe (15 = 15m, 1h, 4h, 1d)'], ['/', 'Indicatori'],
+      ['Ctrl+K', 'Cerca comandi'], ['lettere', 'Cerca simbolo'], ['numeri + Invio', 'Cambia timeframe (15 = 15m, 1h, 4h, 1d)'], ['Ctrl+I', 'Indicatori sul grafico: accendi, spegni, togli, rimetti'], ['/', 'Tutti gli indicatori'],
+      ['Clic sul nome', 'Nella legenda: mostra/nascondi l\'indicatore (doppio clic: impostazioni)'],
       ['Rotella', 'Zoom; sull\'asse prezzi: scala verticale'], ['Shift + trascina', 'Righello rapido'], ['Alt + clic', 'Alert al prezzo'],
       ['Alt+T / H / V / R / F', 'Trend, orizzontale, verticale, rettangolo, Fibonacci'], ['Canc', 'Elimina disegno selezionato'], ['Esc', 'Annulla strumento / deseleziona'],
       ['Frecce', 'Scorri e zoom'], ['Fine', 'Torna all\'ultima barra'], ['Doppio clic sull\'asse', 'Scala automatica'], ['Ctrl+Shift+S', 'Screenshot'], ['Ctrl+Z', 'Annulla ultimo disegno'],
@@ -561,7 +591,9 @@ class App {
   }
 
   toggleTheme() {
-    this.state.theme = this.state.theme === 'terminal' ? 'graphite' : 'terminal';
+    const order = ['neutro', 'terminal', 'graphite'];
+    this.state.theme = order[(order.indexOf(this.state.theme) + 1) % order.length];
+    toast('Tema ' + ({ neutro: 'Neutro (bianco e grigi)', terminal: 'Terminal (colori di mercato)', graphite: 'Graphite' } as any)[this.state.theme], '', '', 1500);
     document.documentElement.dataset.theme = this.state.theme;
     this.charts.forEach(c => c.setTheme(this.state.theme)); this.save();
   }
@@ -682,6 +714,7 @@ class App {
       if (tgt.matches('input, select, textarea') || document.querySelector('.modal-bg')) return;
       const k = e.key;
       if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'k') { e.preventDefault(); this.palette(); return; }
+      if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'i') { e.preventDefault(); this.indicatorManager(); return; }
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && k.toLowerCase() === 's') { e.preventDefault(); this.screenshot(); return; }
       if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z') { e.preventDefault(); const d = this.active.drawings.pop(); if (d) { this.active.invalidate(); this.save(); } return; }
       if (e.altKey) {

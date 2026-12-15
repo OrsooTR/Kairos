@@ -46,6 +46,9 @@ export interface AppState {
   sync?: { cross: boolean; symbol: boolean; tf: boolean };
   templates?: { layouts: { name: string; grid: 1 | 2 | 4; charts: ChartState[] }[]; inds: { name: string; inds: IndState[] }[] };
   ticket?: { units: number; type: string };
+  /** indicatori rimossi di recente (per rimetterli con un clic) e conteggio d'uso */
+  indRecent?: { id: string; inputs: Record<string, any>; sub: boolean; t: number }[];
+  indUsage?: Record<string, number>;
 }
 
 export interface Alert {

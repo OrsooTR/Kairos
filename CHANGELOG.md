@@ -1,5 +1,13 @@
 # Novità di Kairos
 
+## 0.6.0
+- Nuovo tema Neutro predefinito: grafico e indicatori in bianco e grigi, senza rosso e verde
+- Rialzo in bianco, ribasso in grigio; zone, profili e heatmap in scala di grigi
+- Pannello Indicatori (Ctrl+I): interruttore per accendere e spegnere, ✕ per togliere, ricerca per aggiungere
+- Rimossi di recente: si rimettono con un clic, con gli stessi parametri; dopo la rimozione basta cliccare l'avviso
+- Nella legenda: clic sul nome per nascondere o mostrare, doppio clic per le impostazioni
+- I temi Terminal e Graphite a colori restano disponibili dal pulsante del tema
+
 ## 0.5.0
 - Contesto oro: calendario economico, correlazioni live con DXY, argento, cambi, S&P 500 e rendimenti USA
 - Derivati dei perpetual: open interest, funding, long/short, COT CFTC e liquidazioni reali con mappa stimata

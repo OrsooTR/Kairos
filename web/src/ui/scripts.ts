@@ -148,7 +148,7 @@ function eqCanvas(eq: number[]): HTMLCanvasElement {
     const g = c.getContext('2d')!; g.scale(dpr, dpr); if (eq.length < 2) return;
     const lo = Math.min(0, ...eq), hi = Math.max(0, ...eq), y = (v: number) => r.height - 6 - ((v - lo) / (hi - lo || 1)) * (r.height - 12), x = (i: number) => (i / (eq.length - 1)) * r.width;
     g.strokeStyle = '#1A1F27'; g.beginPath(); g.moveTo(0, y(0)); g.lineTo(r.width, y(0)); g.stroke();
-    g.beginPath(); eq.forEach((v, i) => (i ? g.lineTo(x(i), y(v)) : g.moveTo(x(i), y(v)))); g.strokeStyle = eq[eq.length - 1] >= 0 ? '#1FD286' : '#FF3D57'; g.lineWidth = 1.5; g.stroke();
+    g.beginPath(); eq.forEach((v, i) => (i ? g.lineTo(x(i), y(v)) : g.moveTo(x(i), y(v)))); g.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue(eq[eq.length - 1] >= 0 ? '--up' : '--down').trim() || '#ccc'; g.lineWidth = 1.5; g.stroke();
   });
   return c;
 }

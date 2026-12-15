@@ -4,9 +4,20 @@ export interface ChartTheme {
   cross: string; crossLabel: string; crossLabelText: string; accent: string; warn: string;
   volUp: string; volDown: string; sel: string; watermark: boolean;
   palette: string[];
+  /** tema neutro: ogni colore di indicatori e zone viene ridotto a una scala di grigi */
+  mono?: boolean;
 }
 
 export const THEMES: Record<string, ChartTheme> = {
+  // Neutro: bianco e grigi su nero, nessun rosso/verde. Rialzo = bianco, ribasso = grigio (default)
+  neutro: {
+    bg: '#000000', grid: '#0B0C0E', text: '#E4E6EA', text2: '#8E949D', text3: '#50555D', axisBg: '#000000', border: '#1A1C20',
+    up: '#E8EAED', down: '#5E646D', upWick: '#E8EAED', downWick: '#5E646D', neutral: '#8E949D',
+    cross: 'rgba(200,204,210,0.35)', crossLabel: '#E8EAED', crossLabelText: '#000000', accent: '#E8EAED', warn: '#B9BEC6',
+    volUp: 'rgba(232,234,237,0.30)', volDown: 'rgba(94,100,109,0.45)', sel: '#FFFFFF', watermark: false,
+    palette: ['#E8EAED', '#9AA1AB', '#C9CED5', '#737A84', '#B1B7BF', '#D9DDE2', '#868D97', '#5E646D'],
+    mono: true,
+  },
   // Terminal: nero puro, colori di mercato saturi, accento ambra (default)
   terminal: {
     bg: '#000000', grid: '#0C0F13', text: '#D9DEE5', text2: '#8B95A4', text3: '#4E5766', axisBg: '#000000', border: '#1A1F27',
@@ -26,3 +37,56 @@ export const THEMES: Record<string, ChartTheme> = {
 
 export const FONT = '10.5px "Inter", "Segoe UI", system-ui, sans-serif';
 export const MONO = '10.5px "JetBrains Mono", "Cascadia Mono", Consolas, monospace';
+
+const cache = new Map<string, string>();
+function rgba(c: string): [number, number, number, number] | null {
+  if (c.startsWith('#')) {
+    const h = c.slice(1), full = h.length === 3 ? h.split('').map(x => x + x).join('') : h.slice(0, 6);
+    const n = parseInt(full, 16); if (isNaN(n)) return null;
+    const a = h.length === 8 ? parseInt(h.slice(6), 16) / 255 : 1;
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255, a];
+  }
+  const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null;
+  const v = m[1].split(',').map(x => parseFloat(x));
+  return [v[0], v[1], v[2], v.length > 3 ? v[3] : 1];
+}
+
+/** Colore ridotto a grigio con la stessa luminosità (per il tema neutro). */
+export function neutral(c: string): string {
+  if (typeof c !== 'string') return c;
+  let out = cache.get(c);
+  if (out) return out;
+  const v = rgba(c);
+  if (!v) out = c;
+  else {
+    const L = (0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]) / 255;
+    const g = Math.round(96 + Math.pow(L, 0.8) * 144);  // da grigio medio a bianco: leggibile sul nero
+    out = v[3] < 1 ? `rgba(${g},${g + 2},${g + 5},${v[3]})` : `rgb(${g},${g + 2},${g + 5})`;
+  }
+  if (cache.size > 4000) cache.clear();
+  cache.set(c, out);
+  return out;
+}
+
+/** Nero o bianco, quello che si legge meglio sopra il colore dato. */
+export function fgOn(bg: string): string {
+  const v = rgba(bg); if (!v) return '#fff';
+  return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2] > 150 ? '#000' : '#fff';
+}
+
+/** Contesto di disegno che converte in grigio ogni colore impostato (usato dagli indicatori nel tema neutro). */
+export function monoContext(g: CanvasRenderingContext2D): CanvasRenderingContext2D {
+  const fns = new Map<PropertyKey, any>();
+  return new Proxy(g, {
+    get(t, k) {
+      const v = (t as any)[k];
+      if (typeof v !== 'function') return v;
+      let f = fns.get(k); if (!f) { f = v.bind(t); fns.set(k, f); }
+      return f;
+    },
+    set(t, k, v) {
+      (t as any)[k] = (k === 'fillStyle' || k === 'strokeStyle') && typeof v === 'string' ? neutral(v) : v;
+      return true;
+    },
+  });
+}

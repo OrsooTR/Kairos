@@ -37,9 +37,10 @@ function equityCanvas(xs: JEntry[]): HTMLCanvasElement {
     const lo = Math.min(...pts), hi = Math.max(...pts), pad = (hi - lo) * 0.1 || 1, W = r.width, Hh = r.height;
     const y = (v: number) => Hh - 8 - ((v - lo + pad) / (hi - lo + 2 * pad)) * (Hh - 16), x = (i: number) => 8 + (i / (pts.length - 1)) * (W - 16);
     g.strokeStyle = '#1A1F27'; g.beginPath(); g.moveTo(0, y(0)); g.lineTo(W, y(0)); g.stroke();
-    const grd = g.createLinearGradient(0, 0, 0, Hh); grd.addColorStop(0, 'rgba(255,159,28,.35)'); grd.addColorStop(1, 'rgba(255,159,28,0)');
+    const acc = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#E8EAED';
+    const grd = g.createLinearGradient(0, 0, 0, Hh); grd.addColorStop(0, acc + '55'); grd.addColorStop(1, acc + '00');
     g.beginPath(); pts.forEach((v, i) => (i ? g.lineTo(x(i), y(v)) : g.moveTo(x(i), y(v)))); g.lineTo(x(pts.length - 1), Hh); g.lineTo(x(0), Hh); g.closePath(); g.fillStyle = grd; g.fill();
-    g.beginPath(); pts.forEach((v, i) => (i ? g.lineTo(x(i), y(v)) : g.moveTo(x(i), y(v)))); g.strokeStyle = '#FF9F1C'; g.lineWidth = 1.75; g.stroke();
+    g.beginPath(); pts.forEach((v, i) => (i ? g.lineTo(x(i), y(v)) : g.moveTo(x(i), y(v)))); g.strokeStyle = acc; g.lineWidth = 1.75; g.stroke();
   });
   return c;
 }

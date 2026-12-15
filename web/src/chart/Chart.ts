@@ -6,7 +6,7 @@ import * as D from './drawings';
 import { INDICATORS } from './indicators';
 import type { IndDef, Out } from './plugin';
 import { delta, vol } from './ta';
-import { THEMES, type ChartTheme, FONT, MONO } from './theme';
+import { fgOn, monoContext, neutral, THEMES, type ChartTheme, FONT, MONO } from './theme';
 
 interface Pane { id: string; ratio: number; top: number; height: number; min: number; max: number; auto: boolean; log: boolean; }
 interface IndInst { uid: string; def: IndDef; inputs: Record<string, any>; pane: string; hidden: boolean; out?: Out; }
@@ -23,6 +23,9 @@ export interface ChartOpts {
   getMagnet: () => boolean;
   onCross?: (c: Chart, t: number | null, price: number | null) => void;
   onDrawingsChange?: (c: Chart) => void;
+  onIndAdded?: (c: Chart, id: string) => void;
+  onIndRemoved?: (c: Chart, r: { id: string; inputs: Record<string, any>; sub: boolean }) => void;
+  onIndManager?: (c: Chart, x: number, y: number) => void;
 }
 
 const AXIS_W = 72, TIME_H = 24, HISTORY = 1500;
@@ -67,6 +70,7 @@ export class Chart {
     this.over = el.appendChild(el.ownerDocument.createElement('canvas'));
     this.g = this.canvas.getContext('2d')!; this.o = this.over.getContext('2d')!;
     this.legend = el.appendChild(el.ownerDocument.createElement('div')); this.legend.className = 'legend';
+    this.freezeOnHover(this.legend);
     this.loadEl = el.appendChild(el.ownerDocument.createElement('div')); this.loadEl.className = 'loading';
     this.msgEl = el.appendChild(el.ownerDocument.createElement('div')); this.msgEl.className = 'msg'; this.msgEl.style.display = 'none';
     new ResizeObserver(() => this.resize()).observe(el);
@@ -95,7 +99,10 @@ export class Chart {
     if (sym) this.setSymbol(sym);
   }
 
-  setTheme(name: string) { this.theme = THEMES[name] || THEMES.terminal; this.fpCache.clear(); this.invalidate(true); }
+  setTheme(name: string) { this.theme = THEMES[name] || THEMES.neutro; this.monoG = null; this.fpCache.clear(); this.invalidate(true); }
+  /** Colore di indicatori e zone: nel tema neutro diventa grigio. */
+  col(c: string) { return this.theme.mono ? neutral(c) : c; }
+  monoG: CanvasRenderingContext2D | null = null;
 
   // ------------------------------------------------------------------- dati
   setSymbol(sym: SymbolInfo) {
@@ -281,7 +288,7 @@ export class Chart {
     }
     this.inds.push({ uid: u, def, inputs: inp, pane, hidden: !!st?.hidden });
     this.needCalc = true; this.syncNeeds(); this.invalidate(true);
-    if (notify) this.opts.onChange();
+    if (notify) { this.opts.onChange(); this.opts.onIndAdded?.(this, id); }
     return u;
   }
   removeIndicator(u: string) {
@@ -292,6 +299,7 @@ export class Chart {
       this.subLegends.get(ind.pane)?.remove(); this.subLegends.delete(ind.pane);
     }
     this.syncNeeds(); this.invalidate(true); this.opts.onChange();
+    this.opts.onIndRemoved?.(this, { id: ind.def.id, inputs: { ...ind.inputs }, sub: ind.pane !== 'main' });
   }
   updateIndicator(u: string, inputs: Record<string, any>) {
     const ind = this.inds.find(i => i.uid === u); if (!ind) return;
@@ -639,8 +647,9 @@ export class Chart {
   }
 
   drawCtx(p: Pane) {
+    if (this.theme.mono && !this.monoG) this.monoG = monoContext(this.g);
     return {
-      g: this.g, chart: this, theme: this.theme, x: (i: number) => this.xi(i), y: (v: number) => this.py(p, v),
+      g: this.theme.mono ? this.monoG! : this.g, chart: this, theme: this.theme, x: (i: number) => this.xi(i), y: (v: number) => this.py(p, v),
       from: this.from, to: this.to, bs: this.bs, top: p.top, height: p.height, plotW: this.plotW,
     };
   }
@@ -725,7 +734,7 @@ export class Chart {
     const y = (v: number) => this.py(p, v);
     for (const f of out.fills || []) {
       const a = out.s[f.a], b = out.s[f.b]; if (!a || !b) continue;
-      g.fillStyle = f.color;
+      g.fillStyle = this.col(f.color);
       let i = this.from;
       while (i <= this.to) {
         while (i <= this.to && (!isFinite(a[i]) || !isFinite(b[i]))) i++;
@@ -738,19 +747,19 @@ export class Chart {
       }
     }
     for (const lv of out.levels || []) {
-      g.strokeStyle = lv.color || hexA(this.theme.text3, 0.7); g.setLineDash(lv.dash || [4, 4]); g.lineWidth = 1;
+      g.strokeStyle = this.col(lv.color || hexA(this.theme.text3, 0.7)); g.setLineDash(lv.dash || [4, 4]); g.lineWidth = 1;
       const yy = Math.round(y(lv.v)) + 0.5; g.beginPath(); g.moveTo(0, yy); g.lineTo(this.plotW, yy); g.stroke(); g.setLineDash([]);
     }
     for (const pl of out.plots) {
       const s = out.s[pl.key]; if (!s) continue;
-      g.lineWidth = pl.width || 1.5; g.strokeStyle = pl.color; g.fillStyle = pl.color;
+      g.lineWidth = pl.width || 1.5; g.strokeStyle = this.col(pl.color); g.fillStyle = this.col(pl.color);
       if (pl.dash) g.setLineDash(pl.dash);
       if (pl.kind === 'line' || pl.kind === 'step') {
         g.beginPath(); let on = false, px = 0;
         for (let i = this.from; i <= this.to; i++) {
           const v = s[i]; if (!isFinite(v)) { on = false; continue; }
           const xx = this.xi(i), yy = y(v);
-          if (pl.colors && pl.colors[i] && on) { g.stroke(); g.beginPath(); g.moveTo(px, y(s[i - 1])); g.strokeStyle = pl.colors[i]!; }
+          if (pl.colors && pl.colors[i] && on) { g.stroke(); g.beginPath(); g.moveTo(px, y(s[i - 1])); g.strokeStyle = this.col(pl.colors[i]!); }
           if (!on) { g.moveTo(xx, yy); on = true; }
           else if (pl.kind === 'step') { g.lineTo(xx, y(s[i - 1])); g.lineTo(xx, yy); }
           else g.lineTo(xx, yy);
@@ -761,14 +770,14 @@ export class Chart {
         const y0 = y(clamp(0, p.min, p.max)), w = Math.max(1, Math.round(this.bs * 0.7)), hw = Math.floor(w / 2);
         for (let i = this.from; i <= this.to; i++) {
           const v = s[i]; if (!isFinite(v)) continue;
-          g.fillStyle = pl.colors?.[i] || pl.color;
+          g.fillStyle = this.col(pl.colors?.[i] || pl.color);
           const yy = y(v); g.fillRect(Math.round(this.xi(i)) - hw, Math.min(yy, y0), w, Math.max(1, Math.abs(yy - y0)));
         }
       } else if (pl.kind === 'dots' || pl.kind === 'cross') {
         const r = Math.max(1.2, Math.min(3, this.bs / 4));
         for (let i = this.from; i <= this.to; i++) {
           const v = s[i]; if (!isFinite(v)) continue;
-          g.fillStyle = pl.colors?.[i] || pl.color;
+          g.fillStyle = this.col(pl.colors?.[i] || pl.color);
           g.beginPath(); g.arc(this.xi(i), y(v), r, 0, Math.PI * 2); g.fill();
         }
       }
@@ -827,9 +836,9 @@ export class Chart {
         const left = Math.max(0, last.t + this.tfMs - Date.now());
         if (left < this.tfMs) { const s = Math.floor(left / 1000); sub = s >= 3600 ? `${Math.floor(s / 3600)}h${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}` : `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; }
       }
-      labels.push({ y: this.ym(last.c), txt: fmtPrice(last.c, dig), bg: up ? th.up : th.down, fg: '#fff', sub });
+      labels.push({ y: this.ym(last.c), txt: fmtPrice(last.c, dig), bg: up ? th.up : th.down, fg: fgOn(up ? th.up : th.down), sub });
       for (const a of this.alerts) if (a.active) labels.push({ y: this.ym(a.price), txt: fmtPrice(a.price, dig), bg: th.warn, fg: '#111' });
-      for (const d of this.drawings) if (d.type === 'hline' && !d.hidden) labels.push({ y: this.ym(d.pts[0].p), txt: fmtPrice(d.pts[0].p, dig), bg: d.color, fg: '#fff' });
+      for (const d of this.drawings) if (d.type === 'hline' && !d.hidden) labels.push({ y: this.ym(d.pts[0].p), txt: fmtPrice(d.pts[0].p, dig), bg: d.color, fg: fgOn(d.color) });
       for (const l of this.ext) labels.push({ y: this.ym(l.price), txt: fmtPrice(l.price, dig), bg: l.color, fg: '#000' });
     }
     for (const ind of this.inds) {
@@ -838,7 +847,8 @@ export class Chart {
         if (pl.legend === false || pl.kind === 'dots') continue;
         const s = ind.out.s[pl.key]; if (!s) continue;
         const v = s[this.bars.length - 1]; if (!isFinite(v)) continue;
-        labels.push({ y: this.py(p, v), txt: p.id === 'main' ? fmtPrice(v, dig) : fmtAxis(v), bg: pl.colors?.[this.bars.length - 1] || pl.color, fg: '#fff' });
+        const bg = this.col(pl.colors?.[this.bars.length - 1] || pl.color);
+        labels.push({ y: this.py(p, v), txt: p.id === 'main' ? fmtPrice(v, dig) : fmtAxis(v), bg, fg: fgOn(bg) });
       }
     }
     labels.sort((a, b) => a.y - b.y);
@@ -903,7 +913,7 @@ export class Chart {
       const txt = `${dp >= 0 ? '+' : ''}${fmtNum(dp, this.sym?.digits ?? 2)} (${fmtNum((dp / pa) * 100, 2)}%)  ${i1 - i0} barre`;
       o.font = FONT; const w = o.measureText(txt).width + 14;
       o.fillStyle = dp >= 0 ? th.up : th.down; o.beginPath(); o.roundRect(bx - w / 2, by + (dp >= 0 ? -30 : 10), w, 20, 4); o.fill();
-      o.fillStyle = '#fff'; o.textAlign = 'center'; o.fillText(txt, bx, by + (dp >= 0 ? -20 : 20));
+      o.fillStyle = fgOn(dp >= 0 ? th.up : th.down); o.textAlign = 'center'; o.fillText(txt, bx, by + (dp >= 0 ? -20 : 20));
     }
   }
 
@@ -914,7 +924,15 @@ export class Chart {
     return this.bars.length - 1;
   }
 
+  legendHover = false;
+  /** Mentre il mouse e' sulla legenda non la ridisegno, cosi' i clic non si perdono. */
+  private freezeOnHover(e: HTMLElement) {
+    e.addEventListener('mouseenter', () => { this.legendHover = true; });
+    e.addEventListener('mouseleave', () => { this.legendHover = false; this.renderLegend(); });
+  }
+
   renderLegend() {
+    if (this.legendHover) return;
     const i = this.hoverIndex(), b = this.bars[i], dig = this.sym?.digits ?? 2, th = this.theme;
     const parts: string[] = [];
     if (this.sym) {
@@ -926,6 +944,7 @@ export class Chart {
           ` Vol<b>${fmtVol(vol(b))}</b>${isFinite(d) ? ` Δ<b style="color:${d >= 0 ? th.up : th.down}">${fmtVol(d)}</b>` : ''}</span>` : '') + `</div>`);
     }
     for (const ind of this.inds.filter(x => x.pane === 'main')) parts.push(this.indRow(ind, i));
+    parts.push(`<div class="row"><button class="leg-add" data-a="manage" title="Gestisci indicatori: accendi, spegni, togli, rimetti (Ctrl+I)">＋ Indicatori${this.inds.some(x => x.hidden) ? ` · ${this.inds.filter(x => x.hidden).length} nascosti` : ''}</button></div>`);
     this.legend.innerHTML = parts.join('');
     this.bindLegend(this.legend);
     // legende dei riquadri inferiori
@@ -933,7 +952,7 @@ export class Chart {
     for (const p of this.panes.slice(1)) {
       seen.add(p.id);
       let elx = this.subLegends.get(p.id);
-      if (!elx) { elx = this.el.appendChild(el('div', { class: 'legend' })); this.subLegends.set(p.id, elx); }
+      if (!elx) { elx = this.el.appendChild(el('div', { class: 'legend' })); this.freezeOnHover(elx); this.subLegends.set(p.id, elx); }
       elx.style.top = p.top + 4 + 'px';
       elx.innerHTML = this.inds.filter(x => x.pane === p.id).map(ind => this.indRow(ind, i)).join('');
       this.bindLegend(elx);
@@ -944,7 +963,7 @@ export class Chart {
   private indRow(ind: IndInst, i: number) {
     const vals = (ind.out?.plots || []).filter(p => p.legend !== false).map(p => {
       const v = ind.out!.s[p.key]?.[i];
-      const col = p.colors?.[i] || p.color;
+      const col = this.col(p.colors?.[i] || p.color);
       return `<span class="val" style="color:${col}">${isFinite(v as number) ? (ind.pane === 'main' ? fmtPrice(v, this.sym?.digits ?? 2) : fmtAxis(v as number)) : '—'}</span>`;
     }).join(' ');
     const args = ind.def.inputs.filter(x => x.type === 'int' || x.type === 'float').slice(0, 3).map(x => ind.inputs[x.key]).join(' ');
@@ -952,12 +971,22 @@ export class Chart {
       `<span class="acts"><button data-a="hide" title="Mostra/nascondi">◐</button><button data-a="set" title="Impostazioni">⚙</button><button data-a="del" title="Rimuovi">✕</button></span></div>`;
   }
   private bindLegend(root: HTMLElement) {
+    root.querySelectorAll<HTMLElement>('.leg-add').forEach(btn => {
+      btn.onclick = ev => { ev.stopPropagation(); const r = btn.getBoundingClientRect(); this.opts.onIndManager?.(this, r.left, r.bottom + 4); };
+    });
+    root.querySelectorAll<HTMLElement>('.row[data-uid] .ind-name').forEach(n => {
+      n.title = 'Clic: mostra/nascondi · doppio clic: impostazioni';
+      n.onclick = ev => { ev.stopPropagation(); this.toggleIndicator((n.closest('.row') as HTMLElement).dataset.uid!); this.legendHover = false; this.renderLegend(); this.legendHover = true; };
+      n.ondblclick = ev => { ev.stopPropagation(); this.opts.onIndSettings(this, (n.closest('.row') as HTMLElement).dataset.uid!); };
+    });
     root.querySelectorAll<HTMLElement>('.row[data-uid] button').forEach(btn => {
       btn.onclick = ev => {
         ev.stopPropagation();
         const u = (btn.closest('.row') as HTMLElement).dataset.uid!;
         const a = btn.dataset.a;
+        this.legendHover = false;
         if (a === 'hide') this.toggleIndicator(u); else if (a === 'del') this.removeIndicator(u); else this.opts.onIndSettings(this, u);
+        this.renderLegend(); this.legendHover = true;
       };
     });
   }

@@ -57,12 +57,13 @@ Limiti da sapere:
 - Timeframe da 1 secondo a 1 settimana, anche personalizzati (digita es. `7m`, `45s`, `2h`).
 - Zoom con la rotella, pan, scala del prezzo trascinabile, scala logaritmica, scala automatica, riquadri ridimensionabili.
 - Crosshair con legenda OHLC, volume e delta, countdown alla chiusura della barra, linee bid/ask.
-- Interfaccia da terminale istituzionale: tema Terminal nero puro (predefinito) o Graphite.
+- Interfaccia da terminale istituzionale: tema Neutro bianco e grigio (predefinito, senza rosso e verde), Terminal con i colori di mercato o Graphite. Il pulsante con la luna li alterna.
 - Striscia quotazioni live: ultimo, bid/ask, spread in tick, variazione, massimo e minimo di sessione, volume e delta di sessione, basis.
 - Dock laterale a due pannelli (watchlist sopra, DOM o time & sales sotto). Barra di stato con orari UTC e Roma, piazze aperte, ritardo e messaggi al secondo di ogni feed.
 - Griglia di 1, 2 o 4 grafici, screenshot.
 
-**Indicatori (46)**
+**Indicatori**
+- Pannello rapido (pulsante Indicatori, Ctrl+I o «＋ Indicatori» nella legenda): interruttore per accendere e spegnere ogni indicatore, ✕ per toglierlo, «Rimossi di recente» per rimetterlo con gli stessi parametri, «Usati spesso» e ricerca per aggiungerne. Nella legenda: clic sul nome per nascondere o mostrare, doppio clic per le impostazioni.
 - **Medie e trend:** SMA, EMA, WMA, HMA, VWMA, DEMA, TEMA, ribbon, incrocio con segnali, Supertrend, Parabolic SAR, Ichimoku con nuvola proiettata, Zig Zag.
 - **Bande:** Bollinger, Keltner, Donchian, Envelope.
 - **Livelli:** VWAP con bande σ, pivot classici/Fibonacci/Camarilla, PDH/PDL/PDC e PWH/PWL, sessioni Asia/Londra/New York, opening range.

@@ -323,6 +323,15 @@ def create_app(cfg: dict, demo: bool) -> FastAPI:
             raise HTTPException(400, "venue non valida")
         return JSONResponse(content=json.loads(dumps(await core.insights.derivs(venue, sym, period))))
 
+    @app.get("/api/derivs/tickers")
+    async def derivs_tickers(sym: str = "XAUUSDT"):
+        return JSONResponse(content=json.loads(dumps(await core.insights.tickers(sym))))
+
+    @app.get("/api/liqsummary")
+    async def liq_summary(hours: float = 24):
+        hours = max(1, min(hours, 24 * 14))
+        return await asyncio.get_running_loop().run_in_executor(None, core.insights.liq_summary, hours)
+
     @app.get("/api/liquidations")
     async def liquidations(s: str, start: int, end: int):
         rows = await asyncio.get_running_loop().run_in_executor(None, core.insights.liquidations, s, start, end)
@@ -378,6 +387,11 @@ def create_app(cfg: dict, demo: bool) -> FastAPI:
         except Exception as exc:
             raise HTTPException(502, f"CBOE non raggiungibile: {type(exc).__name__}")
         return JSONResponse(content=json.loads(dumps(data)))
+
+    @app.get("/api/options/history")
+    async def options_history(days: float = 30):
+        """Storico locale dei livelli delle opzioni (salvato da Kairos a ogni aggiornamento)."""
+        return {"rows": core.options.history(days)}
 
     # ------------------------------------------------------------- export
     @app.get("/api/export/ticks", response_class=PlainTextResponse)

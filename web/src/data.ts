@@ -29,7 +29,13 @@ export function dataError(key: string) { return store.get(key)?.err; }
 export function invalidateData(prefix: string) { for (const [k, e] of store) if (k.startsWith(prefix)) e.t = 0; }
 
 export interface CalEvent { t: number; title: string; country: string; impact: string; forecast: string; previous: string; actual?: string; }
-export interface CotRow { t: number; mm_long: number; mm_short: number; prod_long: number; prod_short: number; swap_long: number; swap_short: number; oi: number; }
+export interface CotRow {
+  t: number; oi: number; prod_long: number; prod_short: number; swap_long: number; swap_short: number; swap_spread?: number;
+  mm_long: number; mm_short: number; mm_spread?: number; other_long?: number; other_short?: number; other_spread?: number; nr_long?: number; nr_short?: number;
+  traders?: number; tr_prod_long?: number; tr_prod_short?: number; tr_swap_long?: number; tr_swap_short?: number; tr_mm_long?: number; tr_mm_short?: number;
+  tr_other_long?: number; tr_other_short?: number; conc4_long?: number; conc4_short?: number; conc8_long?: number; conc8_short?: number;
+}
+export interface DerivTicker { venue: string; sym: string; last: number | null; mark: number | null; index: number | null; funding: number | null; next_funding: number | null; oi: number | null; oi_value: number | null; vol24: number | null; turnover24: number | null; chg24: number | null; high24: number | null; low24: number | null; }
 export interface Derivs { oi: [number, number][]; funding: [number, number][]; ls: [number, number][]; taker: [number, number, number][]; }
 
 export const calendar = () => cached<{ events: CalEvent[] }>('cal', 10 * 60_000, () => getJSON('/api/calendar'))?.events;
@@ -74,3 +80,10 @@ export function alignLast(bars: Bar[], series: [number, ...number[]][], tfMs: nu
 
 /** Opzioni GLD analizzate dal server (superficie IV, GEX, livelli). */
 export const options = () => cached<any>('opt', 120_000, () => getJSON('/api/options'));
+
+/** Istantanea dei perpetual (prezzo, mark, index, funding, OI, volumi 24h) di Binance e Bybit. */
+export const derivTickers = (sym = 'XAUUSDT') => cached<{ venues: DerivTicker[]; t: number }>(`dtick:${sym}`, 15_000, () => getJSON(`/api/derivs/tickers?sym=${sym}`));
+/** Tutte le liquidazioni registrate nelle ultime ore, per venue. */
+export const liqSummary = (hours = 24) => cached<{ start: number; end: number; keys: Record<string, [number, number, number, number][]> }>(`liqsum:${hours}`, 20_000, () => getJSON(`/api/liqsummary?hours=${hours}`));
+/** Storico locale dei livelli delle opzioni (si costruisce mentre Kairos e' acceso). */
+export const optHistory = (days = 30) => cached<{ rows: any[] }>(`opth:${days}`, 120_000, () => getJSON(`/api/options/history?days=${days}`))?.rows;

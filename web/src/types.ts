@@ -25,7 +25,7 @@ export interface Drawing {
   color: string; width: number; text?: string; locked?: boolean; hidden?: boolean;
 }
 
-export interface IndState { uid: string; id: string; inputs: Record<string, any>; pane: string; hidden?: boolean; }
+export interface IndState { uid: string; id: string; inputs: Record<string, any>; pane: string; hidden?: boolean; style?: import('./chart/plugin').IndStyle; }
 
 export interface ChartState {
   sym: string; tf: number; type: ChartType; inds: IndState[]; paneRatios?: Record<string, number>; rowSize?: number;

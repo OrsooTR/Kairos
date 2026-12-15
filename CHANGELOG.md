@@ -1,5 +1,16 @@
 # Novità di Kairos
 
+## 0.8.0
+- Pannelli dedicati con tabelle, grafici e schede: Opzioni, COT, Derivati, Liquidazioni (menu Pannelli, pulsante ▦ nella legenda, staccabili in una finestra separata)
+- Opzioni: livelli chiave con distanza dal prezzo, catena completa per scadenza, esposizioni delta, gamma, vanna e charm per strike, flussi insoliti, scadenze e skew, storico locale dei livelli
+- COT: tutte le categorie (managed money, produttori, swap dealer, altri, piccoli), indice COT, estremi con cosa ha fatto l'oro dopo, concentrazione e numero di trader
+- Derivati: Binance e Bybit a confronto, basis, funding e prossimo pagamento, regime prezzo/open interest, long/short, flusso taker
+- Liquidazioni: nel tempo, per prezzo, elenco completo e mappa stimata dei livelli sopra e sotto il prezzo
+- Tabelle sul grafico per ogni indicatore (▤ nella legenda), in uno dei quattro angoli e in tre dimensioni
+- Impostazioni degli indicatori a schede: parametri, stile di ogni linea (colore, spessore, tratto, tipo), tabella, visibilità per timeframe, preset predefiniti
+- Indicatori di contesto e opzioni rifatti con più modalità: OI con lettura del regime, funding annualizzato e cumulato, COT per categoria, correlazioni multiple con beta, nuovo storico delle opzioni
+- Fasce colorate sulle zone estreme di RSI, stocastico, MFI, CCI e simili
+
 ## 0.7.0
 - Volatilità e opzioni sull'oro (pulsante 3D): catena completa delle opzioni GLD da CBOE, gratuita con 15 minuti di ritardo
 - Superficie di volatilità implicita in 3D, gamma exposure 3D per strike e scadenza, profilo dei volumi 3D: si ruotano col mouse

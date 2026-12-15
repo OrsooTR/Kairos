@@ -12,7 +12,11 @@ import { alertsPanel, dataPanel, domPanel, tapePanel, watchlist, type Panel, typ
 import { closeModals, menu, modal, picker, toast } from './ui/overlays';
 import { registerScripts, scriptEditor, type Script } from './ui/scripts';
 import { tradeLines, tradeMenu, tradingPanel, type TradeSnap } from './ui/trading';
+import { indSettings as indSettingsDlg } from './ui/indsettings';
 import { volatilityWindow } from './ui/volatility';
+import { cotPanel } from './ui/cotpanel';
+import { derivPanel } from './ui/derivpanel';
+import { liqPanel } from './ui/liqpanel';
 import { beep, debounce, el, fmtNum, fmtPrice, fmtVol, icon, parseTf, QUICK_TFS, setTz, tfLabel, TFS, uid } from './util';
 
 const TYPES: { id: ChartType; name: string }[] = [
@@ -128,7 +132,8 @@ class App {
       el('button', { class: 'tb-btn', title: 'Editor di script e backtest', html: icon('code'), onclick: () => this.openEditor() }),
       el('button', { class: 'tb-btn', title: 'Journal dei trade', html: icon('journal'), onclick: () => journalModal() }),
       el('button', { class: 'tb-btn', title: 'Statistiche di sessione', html: icon('stats'), onclick: () => statsModal(this.active.sym) }),
-      el('button', { class: 'tb-btn', title: 'Volatilità e opzioni: superficie IV 3D, gamma exposure 3D, profilo volumi 3D', html: `${icon('cube')}3D`, onclick: () => this.openVol() }),
+      el('button', { class: 'tb-btn', title: 'Volatilità e opzioni: livelli, catena, esposizioni greche, flussi, superficie IV 3D', html: `${icon('cube')}Opzioni`, onclick: () => this.openVol() }),
+      el('button', { class: 'tb-btn', title: 'Pannelli di analisi: opzioni, COT, derivati, liquidazioni', html: `${icon('layout')}Pannelli ▾`, onclick: (e: MouseEvent) => this.panelsMenu(e) }),
       el('div', { class: 'flex1' }),
       el('button', { class: 'tb-btn cmd-btn', title: 'Comandi (Ctrl+K)', html: `${icon('search')}<span>Comando, simbolo, indicatore…</span><kbd>CTRL K</kbd>`, onclick: () => this.palette() }),
       el('div', { class: 'tb-sep' }),
@@ -224,6 +229,7 @@ class App {
         onAlertCreate: (ch, price) => this.quickAlert(ch, price),
         onAlertMove: async (id, price) => { await api.updAlert(id, { price }); await this.reloadAlerts(); },
         onIndSettings: (ch, u) => this.indSettings(ch, u),
+        onIndPanel: (_ch, panel) => this.openDataPanel(panel),
         onToolDone: () => this.markTool(null),
         drawingsFor: key => (this.state.drawings[key] ??= []),
         getMagnet: () => this.state.magnet,
@@ -295,6 +301,27 @@ class App {
 
   // --------------------------------------------------------- script, export, finestre
   openVol() { volatilityWindow(() => this.active); }
+  /** Pannelli dedicati agli indicatori di contesto (aperti dalla legenda, dalle impostazioni o dal menu). */
+  openDataPanel(id: string) {
+    if (id === 'options') this.openVol();
+    else if (id === 'cot') cotPanel();
+    else if (id === 'derivs') derivPanel();
+    else if (id === 'liq') liqPanel();
+    else if (id === 'calendar') this.openPanel('cal', true);
+    else if (id === 'corr') this.openPanel('corr', true);
+  }
+  panelsMenu(e: MouseEvent) {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    menu(r.left, r.bottom + 4, [
+      { label: 'Volatilità e opzioni', hint: 'livelli, catena, greche, flussi', run: () => this.openDataPanel('options') },
+      { label: 'COT CFTC', hint: 'posizionamento settimanale', run: () => this.openDataPanel('cot') },
+      { label: 'Derivati perpetual', hint: 'funding, OI, long/short, taker', run: () => this.openDataPanel('derivs') },
+      { label: 'Liquidazioni', hint: 'eventi reali e mappa stimata', run: () => this.openDataPanel('liq') },
+      '-',
+      { label: 'Calendario economico', hint: 'pannello laterale', run: () => this.openDataPanel('calendar') },
+      { label: 'Correlazioni', hint: 'pannello laterale', run: () => this.openDataPanel('corr') },
+    ]);
+  }
   openEditor(id?: string) {
     scriptEditor({
       chart: () => this.active, palette: () => this.active.theme.palette,
@@ -496,7 +523,10 @@ class App {
       { label: 'Replay di mercato da un punto…', cat: 'Analisi', run: () => c.pickReplay() },
       { label: 'Editor di script (indicatori e strategie)', cat: 'Analisi', run: () => this.openEditor() },
       { label: 'Statistiche di sessione e stagionalità', cat: 'Analisi', run: () => statsModal(c.sym) },
-      { label: 'Volatilità e opzioni: superficie IV 3D, GEX 3D, smile, livelli', cat: 'Analisi', run: () => this.openVol() },
+      { label: 'Volatilità e opzioni: livelli chiave, catena, esposizioni greche, flussi insoliti, 3D', cat: 'Analisi', run: () => this.openVol() },
+      { label: 'COT CFTC: posizionamento sull\'oro per categoria', cat: 'Analisi', run: () => this.openDataPanel('cot') },
+      { label: 'Derivati: funding, open interest, long/short, flusso taker', cat: 'Analisi', run: () => this.openDataPanel('derivs') },
+      { label: 'Liquidazioni: eventi reali e mappa stimata', cat: 'Analisi', run: () => this.openDataPanel('liq') },
       { label: 'Journal dei trade', cat: 'Trading', run: () => journalModal() },
       { label: 'Pannello trading OANDA', cat: 'Trading', run: () => this.openPanel('trade', true) },
       { label: 'Calendario economico', cat: 'Pannelli', run: () => this.openPanel('cal', true) },
@@ -556,25 +586,7 @@ class App {
   markTool(id: string | null) { this.tool = id; this.toolBtns.forEach((b, k) => b.classList.toggle('on', (k || null) === id)); }
 
   indSettings(c: Chart, u: string) {
-    const ind = c.inds.find(i => i.uid === u); if (!ind) return;
-    const form = el('div', { class: 'form' });
-    if (ind.def.desc) form.append(el('div', { class: 'muted' }, ind.def.desc));
-    for (const inp of ind.def.inputs) {
-      const v = ind.inputs[inp.key];
-      let field: HTMLElement;
-      const apply = (val: any) => c.updateIndicator(u, { [inp.key]: val });
-      if (inp.type === 'bool') field = el('label', { class: 'chk' }, el('input', { type: 'checkbox', checked: v, onchange: (e: any) => apply(e.target.checked) }), inp.label);
-      else if (inp.type === 'select') field = el('label', { class: 'field' }, el('span', {}, inp.label), el('select', { class: 'inp', onchange: (e: any) => apply(e.target.value) }, ...inp.options!.map(o => el('option', { value: o, selected: o === v }, o))));
-      else if (inp.type === 'color') field = el('label', { class: 'field' }, el('span', {}, inp.label), el('input', { class: 'color-inp', type: 'color', value: /^#/.test(v) ? v : '#5B8CFF', oninput: (e: any) => apply(e.target.value) }));
-      else field = el('label', { class: 'field' }, el('span', {}, inp.label), el('input', { class: 'inp num', type: 'number', value: v, step: inp.step ?? (inp.type === 'int' ? 1 : 'any'), min: inp.min, max: inp.max, onchange: (e: any) => { const n = parseFloat(e.target.value); if (isFinite(n)) apply(inp.type === 'int' ? Math.round(n) : n); } }));
-      form.append(field);
-    }
-    if (!ind.def.inputs.length) form.append(el('div', { class: 'muted' }, 'Nessun parametro.'));
-    modal(ind.def.name, form, el('div', { class: 'modal-f' },
-      el('button', { class: 'btn', onclick: () => { c.removeIndicator(u); closeModals(); } }, 'Rimuovi'),
-      ind.def.id.startsWith('u_') ? el('button', { class: 'btn', onclick: () => { closeModals(); this.openEditor(ind.def.id.slice(2)); } }, 'Modifica codice') : null,
-      el('button', { class: 'btn', onclick: () => { closeModals(); this.indAlertForm(c, u); } }, 'Crea alert'),
-      el('button', { class: 'btn primary', onclick: () => closeModals() }, 'Fatto')), 420);
+    indSettingsDlg(c, u, { panel: (_ch, panel) => this.openDataPanel(panel), alert: (ch, uid) => this.indAlertForm(ch, uid), editor: id => this.openEditor(id) });
   }
 
   rowSizePrompt() {
@@ -748,4 +760,16 @@ class App {
 }
 
 const THEMES_PALETTE = ['#3FA9F5', '#FF9F1C', '#B388FF', '#00E5D4', '#FF6FB5', '#C6F432', '#FF7A3D', '#D9DEE5'];
-const app = new App(); (window as any).kairos = app; app.init();
+const panelQ = new URLSearchParams(location.search).get('panel');
+if (panelQ) {
+  // finestra con un solo pannello dedicato (staccato dall'app, es. su un secondo monitor)
+  document.body.classList.add('panel-mode');
+  api.state().then((st: any) => {
+    document.documentElement.dataset.theme = st?.theme || 'neutro'; setTz(st?.tz || 'local');
+    const titles: Record<string, string> = { options: 'Volatilità e opzioni', cot: 'COT', derivs: 'Derivati', liq: 'Liquidazioni' };
+    document.title = 'Kairos · ' + (titles[panelQ] || panelQ);
+    if (panelQ === 'options') volatilityWindow(() => null); else if (panelQ === 'cot') cotPanel(); else if (panelQ === 'derivs') derivPanel(); else if (panelQ === 'liq') liqPanel();
+  }).catch(() => { document.body.textContent = 'Server Kairos non raggiungibile.'; });
+} else {
+  const app = new App(); (window as any).kairos = app; app.init();
+}

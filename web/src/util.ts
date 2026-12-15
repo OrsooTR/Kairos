@@ -112,7 +112,9 @@ export function lowerBound(arr: { t: number }[], t: number): number {
 }
 
 export function hexA(hex: string, a: number): string {
-  if (hex.startsWith('rgba') || hex.startsWith('rgb')) return hex;
+  if (hex.startsWith('hsl(')) return hex.replace('hsl(', 'hsla(').replace(/\)\s*$/, `,${a})`);
+  if (hex.startsWith('rgb(')) return hex.replace('rgb(', 'rgba(').replace(/\)\s*$/, `,${a})`);
+  if (hex.startsWith('rgba') || hex.startsWith('hsla')) return hex;
   const h = hex.replace('#', '');
   const n = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16);
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;

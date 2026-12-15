@@ -76,6 +76,18 @@ Limiti da sapere:
 
 **Alert:** illimitati. Quelli di prezzo e sulle trendline li calcola il server sui tick; quelli sugli indicatori (incroci col prezzo o con un valore, segnali ABS) vengono controllati a barra chiusa ogni 15 secondi. Arrivano come notifica di Windows (anche con Kairos ridotto nell'area di notifica), suono e Telegram opzionale. Alt + clic sul grafico crea un alert di prezzo; col tasto destro su una trendline selezionata, uno sulla linea.
 
+### Pannelli, tabelle e indicatori personalizzabili (0.8)
+
+- **Pannelli dedicati** (menu *Pannelli* in alto, Ctrl+K, oppure ▦ nella legenda dell'indicatore). Ogni pannello si stacca in una finestra separata con *⧉ Stacca*.
+  - *Volatilità e opzioni*: livelli chiave in XAUUSD con distanza dal prezzo, catena delle opzioni per scadenza, esposizioni greche per strike (gamma, delta, vanna, charm), open interest e volumi per strike, flussi insoliti (volume alto rispetto all'open interest), scadenze e skew, smile, viste 3D, storico dei livelli.
+  - *COT*: posizioni di tutte le categorie, indice COT a 52 settimane e 3 anni, storico di 104 settimane, estremi del managed money con il movimento dell'oro nelle 4 e 12 settimane dopo, concentrazione dei grandi operatori.
+  - *Derivati*: Binance e Bybit a confronto (prezzo, mark, index, basis, funding, open interest, volumi), regime prezzo/open interest su più finestre, funding storico e cumulato, long/short con fascia degli estremi, flusso taker e delta cumulato.
+  - *Liquidazioni*: totali per lato, nel tempo, profilo per prezzo, elenco completo e mappa stimata con i livelli più pesanti sopra e sotto il prezzo.
+- **Tabelle sul grafico**: ▤ nella legenda accende la tabella dell'indicatore; posizione e dimensione si scelgono nelle impostazioni. Quando lo spazio è poco la tabella si rimpicciolisce da sola.
+- **Impostazioni a schede** (doppio clic sul nome o ⚙): *Parametri* raggruppati, *Stile* con colore, spessore, tratto e tipo di ogni linea, opacità, riempimenti, livelli e fasce, *Tabella*, *Visibilità* per gruppi di timeframe. *Salva come predefinito* usa quelle impostazioni ogni volta che aggiungi l'indicatore.
+
+Lo storico delle opzioni non è disponibile gratis: Kairos lo costruisce da solo salvando i livelli circa ogni 10 minuti mentre è acceso (file `data/options_hist.jsonl`).
+
 ### Volatilità e opzioni (0.7)
 
 Pulsante **3D** in alto, oppure Ctrl+K → *Volatilità e opzioni*. I dati sono le opzioni sull'ETF GLD, pubblicate gratis da CBOE con circa 15 minuti di ritardo, e il GVZ (volatilità implicita dell'oro a 30 giorni) da FRED. I prezzi GLD vengono convertiti in XAUUSD con il rapporto oro/GLD misurato allo stesso istante.

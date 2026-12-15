@@ -103,31 +103,47 @@ class Insights:
         try:
             r = await http.get(CFTC_URL, params={
                 "$where": f"cftc_contract_market_code='{GOLD_CODE}'",
-                "$order": "report_date_as_yyyy_mm_dd DESC", "$limit": "300"})
+                "$order": "report_date_as_yyyy_mm_dd DESC", "$limit": "420"})
             r.raise_for_status()
             rows = r.json()
         except Exception as exc:
             print(f"[COT] {type(exc).__name__}: {exc}")
             return
 
-        def pick(row: dict, *parts: str):
+        def pick(row: dict, base: str):
+            """Campo del report per tutte le annate (suffisso _all), robusto ai doppi trattini bassi del dataset."""
             for k, v in row.items():
-                if all(p in k for p in parts):
+                n = k.replace("__", "_")
+                if n.endswith("_old") or n.endswith("_other"):
+                    continue
+                if n == base or n == base + "_all":
                     return _f(v)
             return None
 
+        fields = {
+            "oi": "open_interest",
+            "prod_long": "prod_merc_positions_long", "prod_short": "prod_merc_positions_short",
+            "swap_long": "swap_positions_long", "swap_short": "swap_positions_short", "swap_spread": "swap_positions_spread",
+            "mm_long": "m_money_positions_long", "mm_short": "m_money_positions_short", "mm_spread": "m_money_positions_spread",
+            "other_long": "other_rept_positions_long", "other_short": "other_rept_positions_short", "other_spread": "other_rept_positions_spread",
+            "nr_long": "nonrept_positions_long", "nr_short": "nonrept_positions_short",
+            "traders": "traders_tot",
+            "tr_prod_long": "traders_prod_merc_long", "tr_prod_short": "traders_prod_merc_short",
+            "tr_swap_long": "traders_swap_long", "tr_swap_short": "traders_swap_short",
+            "tr_mm_long": "traders_m_money_long", "tr_mm_short": "traders_m_money_short",
+            "tr_other_long": "traders_other_rept_long", "tr_other_short": "traders_other_rept_short",
+            "conc4_long": "conc_net_le_4_tdr_long", "conc4_short": "conc_net_le_4_tdr_short",
+            "conc8_long": "conc_net_le_8_tdr_long", "conc8_short": "conc_net_le_8_tdr_short",
+        }
         out = []
         for row in rows:
             t = _ts((row.get("report_date_as_yyyy_mm_dd") or "")[:10] + "T00:00:00+00:00")
             if t is None:
                 continue
-            out.append({
-                "t": t,
-                "mm_long": pick(row, "m_money_positions_long"), "mm_short": pick(row, "m_money_positions_short"),
-                "prod_long": pick(row, "prod_merc_positions_long"), "prod_short": pick(row, "prod_merc_positions_short"),
-                "swap_long": pick(row, "swap_positions_long"), "swap_short": pick(row, "swap", "positions_short"),
-                "oi": pick(row, "open_interest_all"),
-            })
+            rec = {"t": t}
+            for name, base in fields.items():
+                rec[name] = pick(row, base)
+            out.append(rec)
         if out:
             self.cot = sorted(out, key=lambda x: x["t"])
             self.cot_updated = int(time.time() * 1000)
@@ -190,6 +206,69 @@ class Insights:
             out[k] = sorted([r for r in out[k] if all(v is not None for v in r)])
         self.derivs_cache[key] = (time.time(), out)
         return out
+
+    async def tickers(self, sym: str = "XAUUSDT") -> dict:
+        """Istantanea dei perpetual: prezzo, mark, index, funding corrente e prossimo, open interest, volumi 24h."""
+        key = ("tick", sym)
+        hit = self.derivs_cache.get(key)
+        if hit and time.time() - hit[0] < 15:
+            return hit[1]
+        out: list[dict] = []
+        async with httpx.AsyncClient(timeout=10, headers=UA) as http:
+            bb = self.cfg.get("binance_rest", "https://fapi.binance.com")
+            yb = self.cfg.get("bybit_rest", "https://api.bybit.com")
+            res = await asyncio.gather(
+                http.get(f"{bb}/fapi/v1/premiumIndex", params={"symbol": sym}),
+                http.get(f"{bb}/fapi/v1/ticker/24hr", params={"symbol": sym}),
+                http.get(f"{bb}/fapi/v1/openInterest", params={"symbol": sym}),
+                http.get(f"{yb}/v5/market/tickers", params={"category": "linear", "symbol": sym}),
+                return_exceptions=True)
+            ok = lambda r: not isinstance(r, Exception) and r.status_code == 200
+            if ok(res[0]):
+                pi = res[0].json()
+                t24 = res[1].json() if ok(res[1]) else {}
+                oi = res[2].json() if ok(res[2]) else {}
+                last = _f(t24.get("lastPrice")) or _f(pi.get("markPrice"))
+                o = _f(oi.get("openInterest"))
+                out.append({
+                    "venue": "binance", "sym": sym, "last": last, "mark": _f(pi.get("markPrice")), "index": _f(pi.get("indexPrice")),
+                    "funding": _f(pi.get("lastFundingRate")), "next_funding": int(pi.get("nextFundingTime") or 0) or None,
+                    "oi": o, "oi_value": o * last if o is not None and last else None,
+                    "vol24": _f(t24.get("volume")), "turnover24": _f(t24.get("quoteVolume")), "chg24": _f(t24.get("priceChangePercent")),
+                    "high24": _f(t24.get("highPrice")), "low24": _f(t24.get("lowPrice")),
+                })
+            if ok(res[3]):
+                lst = (res[3].json().get("result") or {}).get("list") or []
+                if lst:
+                    x = lst[0]
+                    pc = _f(x.get("price24hPcnt"))
+                    out.append({
+                        "venue": "bybit", "sym": sym, "last": _f(x.get("lastPrice")), "mark": _f(x.get("markPrice")), "index": _f(x.get("indexPrice")),
+                        "funding": _f(x.get("fundingRate")), "next_funding": int(x.get("nextFundingTime") or 0) or None,
+                        "oi": _f(x.get("openInterest")), "oi_value": _f(x.get("openInterestValue")),
+                        "vol24": _f(x.get("volume24h")), "turnover24": _f(x.get("turnover24h")), "chg24": pc * 100 if pc is not None else None,
+                        "high24": _f(x.get("highPrice24h")), "low24": _f(x.get("lowPrice24h")),
+                    })
+        data = {"venues": out, "t": int(time.time() * 1000)}
+        self.derivs_cache[key] = (time.time(), data)
+        return data
+
+    def liq_summary(self, hours: float = 24) -> dict:
+        """Tutte le liquidazioni registrate nelle ultime ore, per venue."""
+        end = int(time.time() * 1000)
+        start = end - int(hours * 3600_000)
+        out = {}
+        for f in sorted(self.liq_dir.glob("*.jsonl")):
+            key = f.stem.replace("_", ":", 1)
+            rows = self.liquidations(key, start, end)
+            if rows:
+                out[key] = rows
+        for key, dq in self.liq.items():
+            if key not in out:
+                rows = [r for r in dq if r[0] >= start]
+                if rows:
+                    out[key] = rows
+        return {"start": start, "end": end, "keys": out}
 
     # ---------------------------------------------------------- liquidazioni
     def on_event(self, kind: str, key: str, payload) -> None:

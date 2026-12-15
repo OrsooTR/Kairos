@@ -555,7 +555,7 @@ export const INDICATORS: IndDef[] = [
   {
     id: 'cci', name: 'Commodity Channel Index', short: 'CCI', cat: 'Oscillatori', pane: 'sub',
     inputs: [len(20), color('#22C3D6')],
-    compute: ({ bars, inp }) => ({ s: { v: T.cci(bars, inp.len) }, plots: [{ key: 'v', label: 'CCI', kind: 'line', color: inp.color }], levels: [{ v: 100 }, { v: 0, dash: [2, 4] }, { v: -100 }] }),
+    compute: ({ bars, inp }) => ({ s: { v: T.cci(bars, inp.len) }, plots: [{ key: 'v', label: 'CCI', kind: 'line', color: inp.color }], levels: [{ v: 100 }, { v: 0, dash: [2, 4] }, { v: -100 }], bands: [{ lo: 100, hi: 1e6, color: 'rgba(255,92,108,.07)' }, { lo: -1e6, hi: -100, color: 'rgba(43,217,159,.07)' }] }),
   },
   {
     id: 'adx', name: 'ADX e DMI', short: 'ADX', cat: 'Trend', pane: 'sub',
@@ -608,7 +608,7 @@ export const INDICATORS: IndDef[] = [
       const shift = (24 - inp.start) * H, r = T.vwapSession(bars.map(b => ({ ...b, t: b.t + shift })), DAY, [1]), z = T.make(bars.length);
       for (let i = 0; i < bars.length; i++) { const sd = r.up[0][i] - r.vwap[i]; z[i] = sd > 0 ? (bars[i].c - r.vwap[i]) / sd : 0; }
       const colors = Array.from(z, v => (v >= 2 ? theme.down : v <= -2 ? theme.up : null));
-      return { s: { z }, plots: [{ key: 'z', label: 'Z', kind: 'line', color: theme.palette[2], colors }], levels: [{ v: 2 }, { v: 0, dash: [2, 4] }, { v: -2 }] };
+      return { s: { z }, plots: [{ key: 'z', label: 'Z', kind: 'line', color: theme.palette[2], colors }], levels: [{ v: 2 }, { v: 0, dash: [2, 4] }, { v: -2 }], bands: [{ lo: 2, hi: 1e6, color: 'rgba(255,92,108,.07)' }, { lo: -1e6, hi: -2, color: 'rgba(43,217,159,.07)' }] };
     },
   },
   {

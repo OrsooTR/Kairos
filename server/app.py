@@ -1,0 +1,242 @@
+"""Kairos come applicazione desktop.
+
+Server e finestra nativa vivono nello stesso processo: la finestra e' una WebView2
+(il motore di rendering di Windows) dentro una finestra di Kairos, con icona e voce
+propria nella barra delle applicazioni. Chiudere la finestra chiude Kairos.
+
+Avvio:  pythonw -m server.app [--demo] [--port N] [--debug]
+Se la finestra nativa non si puo' creare (runtime WebView2 o pythonnet mancanti),
+Kairos ripiega sulla finestra app di Edge e resta in esecuzione finche' non lo spegni.
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import json
+import os
+import re
+import socket
+import subprocess
+import sys
+import threading
+import time
+import traceback
+import webbrowser
+from pathlib import Path
+
+from .config import DATA_DIR, ROOT, load_config
+from .main import APP_VERSION, _log_to_file_if_windowless, create_app, open_window
+
+ICON = ROOT / "launcher" / "kairos.ico"
+WINDOW_STATE = DATA_DIR / "window.json"
+APP_ID = "Kairos.Charting"
+
+
+def _port_open(port: int) -> bool:
+    try:
+        with socket.create_connection(("127.0.0.1", port), timeout=0.3):
+            return True
+    except OSError:
+        return False
+
+
+def _load_window_state() -> dict:
+    st = {"width": 1600, "height": 940, "x": None, "y": None, "maximized": True}
+    try:
+        saved = json.loads(WINDOW_STATE.read_text(encoding="utf-8"))
+        for k in st:
+            if k in saved:
+                st[k] = saved[k]
+    except (OSError, ValueError):
+        pass
+    # finestra fuori dallo schermo (monitor scollegato): lascia decidere a Windows
+    if st["x"] is not None and (st["x"] < -10000 or st["x"] > 20000 or st["y"] < -10000 or st["y"] > 20000):
+        st["x"] = st["y"] = None
+    st["width"] = max(960, int(st["width"] or 1600))
+    st["height"] = max(600, int(st["height"] or 940))
+    return st
+
+
+def _save_window_state(st: dict) -> None:
+    try:
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        WINDOW_STATE.write_text(json.dumps(st), encoding="utf-8")
+    except OSError:
+        pass
+
+
+class Api:
+    """Funzioni native richiamabili dalla pagina con window.pywebview.api.*"""
+
+    def open_external(self, url: str) -> bool:
+        if isinstance(url, str) and re.match(r"^https?://", url):
+            webbrowser.open(url)
+            return True
+        return False
+
+    def save_screenshot(self, data_url: str, name: str) -> str:
+        m = re.match(r"^data:image/png;base64,(.+)$", data_url or "", re.S)
+        if not m:
+            raise ValueError("immagine non valida")
+        safe = re.sub(r"[^\w.\- ]+", "_", name or "kairos.png")[:120]
+        if not safe.lower().endswith(".png"):
+            safe += ".png"
+        folder = Path.home() / "Pictures" / "Kairos"
+        folder.mkdir(parents=True, exist_ok=True)
+        path = folder / safe
+        path.write_bytes(base64.b64decode(m.group(1)))
+        return str(path)
+
+    def show_in_folder(self, path: str) -> None:
+        p = Path(path)
+        if sys.platform == "win32" and p.exists():
+            subprocess.Popen(["explorer", "/select,", str(p)])
+
+    def version(self) -> str:
+        return APP_VERSION
+
+
+def _windows_identity() -> None:
+    """Voce propria nella barra delle applicazioni, separata da Python."""
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_ID)
+    except Exception:
+        pass
+
+
+def _dark_titlebar(window) -> None:
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+
+        hwnd = int(window.native.Handle.ToInt64())
+        on = ctypes.c_int(1)
+        for attr in (20, 19):  # DWMWA_USE_IMMERSIVE_DARK_MODE (nuovo, vecchio)
+            if ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, attr, ctypes.byref(on), ctypes.sizeof(on)) == 0:
+                break
+        # caption nera su Windows 11
+        black = ctypes.c_int(0x00000000)
+        ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, 35, ctypes.byref(black), ctypes.sizeof(black))
+    except Exception:
+        pass
+
+
+def _start_server(cfg: dict, port: int, demo: bool):
+    import uvicorn
+
+    app = create_app(cfg, demo)
+    config = uvicorn.Config(app, host=cfg.get("host", "127.0.0.1"), port=port, log_level="warning")
+    server = uvicorn.Server(config)
+    thread = threading.Thread(target=server.run, name="kairos-server", daemon=True)
+    thread.start()
+    return server, thread
+
+
+def main() -> None:
+    _log_to_file_if_windowless()
+    ap = argparse.ArgumentParser(description="Kairos")
+    ap.add_argument("--demo", action="store_true", help="aggiunge il feed simulato")
+    ap.add_argument("--port", type=int)
+    ap.add_argument("--debug", action="store_true", help="abilita gli strumenti di sviluppo (F12)")
+    args = ap.parse_args()
+
+    cfg = load_config()
+    port = args.port or cfg.get("port", 8765)
+    url = f"http://127.0.0.1:{port}"
+    _windows_identity()
+
+    server = thread = None
+    if not _port_open(port):
+        server, thread = _start_server(cfg, port, args.demo or os.environ.get("KAIROS_DEMO") == "1")
+        t0 = time.time()
+        while not _port_open(port):
+            if not thread.is_alive() or time.time() - t0 > 40:
+                print("Il server di Kairos non e' partito.", flush=True)
+                sys.exit(1)
+            time.sleep(0.1)
+    print(f"Kairos {APP_VERSION} su {url}", flush=True)
+
+    try:
+        import webview
+    except Exception:
+        traceback.print_exc()
+        print("Finestra nativa non disponibile: apro Kairos nella finestra app di Edge.", flush=True)
+        open_window(url)
+        if thread:
+            thread.join()
+        return
+
+    st = _load_window_state()
+    webview.settings["ALLOW_DOWNLOADS"] = True
+    webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True
+
+    window = webview.create_window(
+        "Kairos",
+        url,
+        js_api=Api(),
+        width=st["width"],
+        height=st["height"],
+        x=st["x"],
+        y=st["y"],
+        min_size=(960, 600),
+        maximized=bool(st["maximized"]),
+        background_color="#000000",
+    )
+
+    def on_shown():
+        _dark_titlebar(window)
+
+    def on_maximized():
+        st["maximized"] = True
+
+    def on_restored():
+        st["maximized"] = False
+
+    def on_resized(width, height):
+        if not st["maximized"] and width > 400 and height > 300:
+            st["width"], st["height"] = width, height
+
+    def on_moved(x, y):
+        if not st["maximized"] and x > -10000 and y > -10000:
+            st["x"], st["y"] = x, y
+
+    def on_closing():
+        _save_window_state(st)
+
+    window.events.shown += on_shown
+    window.events.maximized += on_maximized
+    window.events.restored += on_restored
+    window.events.resized += on_resized
+    window.events.moved += on_moved
+    window.events.closing += on_closing
+
+    try:
+        webview.start(
+            gui="edgechromium",
+            private_mode=False,
+            storage_path=str(DATA_DIR / "webview"),
+            icon=str(ICON) if ICON.exists() else None,
+            debug=args.debug,
+        )
+    except Exception:
+        traceback.print_exc()
+        print("Finestra nativa non riuscita: apro Kairos nella finestra app di Edge.", flush=True)
+        open_window(url)
+        if thread:
+            thread.join()
+        return
+
+    # finestra chiusa: chiudo il server in modo pulito (salva i tick) e poi esco
+    if server is not None:
+        server.should_exit = True
+        thread.join(timeout=6)
+    os._exit(0)
+
+
+if __name__ == "__main__":
+    main()

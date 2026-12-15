@@ -6,15 +6,17 @@ Piattaforma di charting locale per Windows, pensata per l'oro (XAUUSD) e costrui
 
 Tutto passa da **Kairos Launcher** (`launcher/KairosLauncher.exe`, da mettere sul Desktop):
 - **Installa Kairos**: la prima volta scarica l'app da questo repo in `%LOCALAPPDATA%\Kairos`. Se manca Python, installa Python 3.12 solo per il tuo utente (senza permessi di amministratore), poi installa i pacchetti in una finestra che mostra l'avanzamento. Servono 2–4 minuti e la connessione a internet.
-- **Avvia / Apri Kairos**: avvia il server senza finestre nere e apre l'app. Se Kairos è già acceso, apre solo un'altra finestra.
+- **Avvia Kairos**: apre Kairos nella sua finestra, con icona e voce propria nella barra delle applicazioni (nessun browser). Se Kairos è già aperto, porta la finestra in primo piano. La finestra ricorda dimensione e posizione.
 - **Aggiorna**: a ogni apertura il launcher confronta la versione installata con il file `VERSION` di questo repo. Quando c'è una versione nuova, il pulsante diventa arancione. L'aggiornamento spegne Kairos se è acceso, sostituisce i file e aggiorna i pacchetti Python. Restano intatti `data\` (tick registrati, layout, disegni, alert), `config.json` (token OANDA) e l'ambiente Python.
 - Se cambia anche il launcher, si sostituisce da solo e si riapre.
 - Il menu `•••` offre: controlla aggiornamenti, reinstalla i file, spegni Kairos, apri la cartella, apri il log, apri il repo.
 
-Per spegnere Kairos dall'app usa il pulsante di accensione in alto a destra, oppure Ctrl+K → *Spegni Kairos*. Chiudere solo la finestra lascia acceso il server: gli alert e la registrazione dei tick continuano.
+Chiudere la finestra chiude Kairos: alert e registrazione dei tick funzionano mentre Kairos è aperto. Puoi spegnerlo anche dal pulsante di accensione in alto a destra o con Ctrl+K → *Spegni Kairos*. Gli screenshot si salvano in `Immagini\Kairos`.
+
+La finestra usa WebView2, il motore di pagine integrato in Windows 10 e 11, attraverso `pywebview`. Se su un PC manca, Kairos ripiega sulla finestra app di Edge.
 
 Altri modi di avvio, dalla cartella `%LOCALAPPDATA%\Kairos`:
-- `Kairos.bat`: console visibile, utile per vedere eventuali errori.
+- `Kairos.bat`: apre Kairos con una console visibile, utile per vedere eventuali errori. Con `Kairos.bat --debug` nella finestra si aprono gli strumenti di sviluppo con F12.
 - `Kairos Demo.bat`: aggiunge un feed simulato, per provare l'app a mercati chiusi.
 - Se qualcosa non parte, il dettaglio è in `data\kairos.log` (dal launcher: `•••` → *Apri il log*).
 
@@ -113,6 +115,7 @@ Questa versione copre il motore grafico, i dati gratuiti, gli indicatori e l'ord
 ## Sviluppo
 
 - `launcher/`: sorgente C del launcher, icona ed eseguibile già compilato. Per ricompilarlo: `python -m ziglang build-exe kairos_launcher.c launcher.rc -lc -lws2_32 -lshell32 -luser32 -lgdi32 -lurlmon -lwininet -lole32 -luuid -ldwmapi -target x86_64-windows-gnu -O ReleaseSmall --subsystem windows -femit-bin=KairosLauncher.exe`.
+- `server/app.py`: l'app desktop (server e finestra nativa nello stesso processo).
 - `server/`: backend Python (FastAPI). Ci sono i feed (spot OANDA/Swissquote/Dukascopy e perpetual), l'archivio tick, la mappatura della basis e gli alert.
 - `web/`: interfaccia TypeScript con il motore grafico su canvas.
   - Per svilupparla: `cd web`, poi `npm install` e `npm run dev`, con il server avviato.

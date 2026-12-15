@@ -340,9 +340,19 @@ class App {
   }
   toggleTz() { this.state.tz = this.state.tz === 'utc' ? 'local' : 'utc'; setTz(this.state.tz); this.charts.forEach(c => c.invalidate()); this.renderStatus(); this.save(); }
 
-  screenshot() {
-    const url = this.active.screenshot(), a = document.createElement('a');
-    a.href = url; a.download = `kairos-${this.active.sym?.name || 'chart'}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.png`; a.click();
+  async screenshot() {
+    const url = this.active.screenshot();
+    const name = `kairos-${this.active.sym?.name || 'chart'}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.png`;
+    const native = (window as any).pywebview?.api;
+    if (native?.save_screenshot) {
+      try {
+        const path: string = await native.save_screenshot(url, name);
+        toast('Screenshot salvato', `${path} · clic per aprire la cartella`, 'ok', 4000, () => native.show_in_folder(path));
+        return;
+      } catch { /* ripiega sul download */ }
+    }
+    const a = document.createElement('a');
+    a.href = url; a.download = name; a.click();
     toast('Screenshot salvato', 'Nella cartella Download.', 'ok', 2500);
   }
 

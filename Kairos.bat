@@ -1,7 +1,7 @@
 @echo off
 rem Kairos: installazione automatica e avvio con console (utile per vedere i messaggi).
 rem Per l'uso normale usa "Kairos Launcher" sul Desktop.
-rem   Kairos.bat                   avvia il server con la console visibile
+rem   Kairos.bat                   avvia Kairos con la console visibile
 rem   Kairos.bat --install         prepara Python e i pacchetti, poi esce (usato dal launcher)
 rem   Kairos.bat --install --quiet come sopra, senza pause in caso di errore
 setlocal EnableExtensions EnableDelayedExpansion
@@ -73,7 +73,7 @@ echo Pacchetti pronti.
 if defined INSTALL exit /b 0
 
 :ready
-".venv\Scripts\python.exe" -m server.main %*
+".venv\Scripts\python.exe" -m server.app %*
 if errorlevel 1 pause
 exit /b 0
 

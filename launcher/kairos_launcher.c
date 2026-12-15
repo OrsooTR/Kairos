@@ -24,7 +24,7 @@
 #define VERSION_URL L"https://raw.githubusercontent.com/" REPO L"/" BRANCH L"/VERSION"
 #define ZIP_URL L"https://github.com/" REPO L"/archive/refs/heads/" BRANCH L".zip"
 #define REPO_URL L"https://github.com/" REPO
-#define LAUNCHER_VERSION L"1.0.0"
+#define LAUNCHER_VERSION L"1.1.0"
 #define NEW_LAUNCHER L"launcher\\KairosLauncher.exe"
 
 #define WM_APP_REDRAW (WM_APP + 1)
@@ -158,13 +158,21 @@ static void server_shutdown(void) {
     Sleep(500); /* lascia a Python il tempo di chiudere i file */
 }
 
-static void open_app(void) {
-    wchar_t args[256], url[128];
-    _snwprintf(url, 127, L"http://127.0.0.1:%d", port); url[127] = 0;
-    _snwprintf(args, 255, L"--app=%ls --start-maximized", url); args[255] = 0;
-    if ((INT_PTR)ShellExecuteW(NULL, L"open", L"msedge", args, NULL, SW_SHOWMAXIMIZED) > 32) return;
-    if ((INT_PTR)ShellExecuteW(NULL, L"open", L"chrome", args, NULL, SW_SHOWMAXIMIZED) > 32) return;
-    ShellExecuteW(NULL, L"open", url, NULL, NULL, SW_SHOWNORMAL);
+/* la finestra di Kairos e' aperta? (titolo "Kairos", non il launcher) */
+static BOOL CALLBACK find_app_cb(HWND h, LPARAM lp) {
+    wchar_t t[64], c[64];
+    if (!IsWindowVisible(h)) return TRUE;
+    if (!GetWindowTextW(h, t, 64) || wcscmp(t, L"Kairos") != 0) return TRUE;
+    GetClassNameW(h, c, 64);
+    if (wcscmp(c, L"KairosLauncher") == 0) return TRUE;
+    *(HWND *)lp = h;
+    return FALSE;
+}
+static HWND find_app_window(void) { HWND h = NULL; EnumWindows(find_app_cb, (LPARAM)&h); return h; }
+
+static void focus_app(HWND w) {
+    if (IsIconic(w)) ShowWindow(w, SW_RESTORE);
+    SetForegroundWindow(w);
 }
 
 /* ---------- download da GitHub con avanzamento ---------- */
@@ -309,28 +317,31 @@ static int op_deploy(int first) {
 
 static void op_launch(void) {
     refresh_local();
-    if (server_up()) { open_app(); set_status(1, L"Kairos aperto."); Sleep(900); PostMessageW(hwnd, WM_APP_CLOSE, 0, 0); return; }
+    HWND w = find_app_window();
+    if (w) { focus_app(w); set_status(1, L"Kairos \x00e8 gi\x00e0 aperto."); Sleep(700); PostMessageW(hwnd, WM_APP_CLOSE, 0, 0); return; }
     set_progress(-2); set_status(0, L"Avvio Kairos\x2026");
     wchar_t cl[MAX_PATH * 2];
-    _snwprintf(cl, MAX_PATH * 2 - 1, L"\"%ls\\.venv\\Scripts\\pythonw.exe\" -m server.main --no-window", appdir); cl[MAX_PATH * 2 - 1] = 0;
+    _snwprintf(cl, MAX_PATH * 2 - 1, L"\"%ls\\.venv\\Scripts\\pythonw.exe\" -m server.app", appdir); cl[MAX_PATH * 2 - 1] = 0;
     STARTUPINFOW si; PROCESS_INFORMATION pi;
     memset(&si, 0, sizeof si); si.cb = sizeof si; memset(&pi, 0, sizeof pi);
     if (!CreateProcessW(NULL, cl, NULL, NULL, FALSE, CREATE_NO_WINDOW | DETACHED_PROCESS, NULL, appdir, &si, &pi)) {
-        set_progress(-1); set_status(2, L"Impossibile avviare il server di Kairos. Prova \"Reinstalla\" dal menu \x2022\x2022\x2022."); return;
+        set_progress(-1); set_status(2, L"Impossibile avviare Kairos. Prova \"Reinstalla\" dal menu \x2022\x2022\x2022."); return;
     }
     CloseHandle(pi.hThread);
-    for (int i = 0; i < 400; i++) {            /* fino a 40 secondi */
-        if (server_up()) {
+    for (int i = 0; i < 900; i++) {            /* fino a 90 secondi: il primo avvio prepara il motore della finestra */
+        if (i == 80) set_status(0, L"Avvio Kairos\x2026 (il primo avvio dopo un aggiornamento \x00e8 pi\x00f9 lento)");
+        if ((w = find_app_window()) != NULL) {
             CloseHandle(pi.hProcess); set_progress(-1); running = 1;
-            open_app(); set_status(1, L"Kairos aperto.");
-            Sleep(900); PostMessageW(hwnd, WM_APP_CLOSE, 0, 0); return;
+            focus_app(w); set_status(1, L"Kairos aperto.");
+            Sleep(700); PostMessageW(hwnd, WM_APP_CLOSE, 0, 0); return;
         }
         DWORD code; if (GetExitCodeProcess(pi.hProcess, &code) && code != STILL_ACTIVE) break;
         Sleep(100);
     }
     CloseHandle(pi.hProcess);
     set_progress(-1);
-    set_status(2, L"Il server non \x00e8 partito: apri il log dal menu \x2022\x2022\x2022 per il dettaglio.");
+    if (server_up()) { set_status(0, L"Kairos \x00e8 acceso ma la finestra non si \x00e8 vista: controlla la barra delle applicazioni o il log (menu \x2022\x2022\x2022)."); return; }
+    set_status(2, L"Kairos non \x00e8 partito: apri il log dal menu \x2022\x2022\x2022 per il dettaglio.");
 }
 
 static DWORD WINAPI worker(LPVOID arg) {
@@ -457,7 +468,7 @@ static void paint(HDC dc, RECT *cr) {
 
     /* pulsanti */
     wchar_t b0[64], b1[64];
-    wcscpy(b0, !installed ? L"INSTALLA KAIROS" : running ? L"APRI KAIROS" : L"AVVIA KAIROS");
+    wcscpy(b0, !installed ? L"INSTALLA KAIROS" : L"AVVIA KAIROS");
     if (!installed) wcscpy(b1, L"AGGIORNA");
     else if (remote_state == 0) wcscpy(b1, L"CONTROLLO\x2026");
     else if (remote_state == 2) wcscpy(b1, L"RIPROVA");

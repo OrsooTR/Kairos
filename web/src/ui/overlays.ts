@@ -1,9 +1,9 @@
 import { el } from '../util';
 
-export function toast(title: string, body = '', kind: '' | 'ok' | 'warn' | 'err' = '', ms = 4500) {
+export function toast(title: string, body = '', kind: '' | 'ok' | 'warn' | 'err' = '', ms = 4500, onclick?: () => void) {
   let box = document.querySelector('.toasts') as HTMLElement;
   if (!box) box = document.body.appendChild(el('div', { class: 'toasts' }));
-  const t = box.appendChild(el('div', { class: `toast ${kind}` }, el('b', {}, title), body));
+  const t = box.appendChild(el('div', { class: `toast ${kind}`, style: onclick ? 'cursor:pointer' : undefined, onclick: onclick ? () => { onclick(); t.remove(); } : undefined }, el('b', {}, title), body));
   setTimeout(() => t.remove(), ms);
 }
 

@@ -1,5 +1,10 @@
 # Novità di Kairos
 
+## 0.12.2
+- Heatmap già piena all'apertura: Kairos registra in background, finché è acceso (anche ridotto nell'area di notifica), il book di tutti i contratti futures della watchlist e dei grafici quando un feed è collegato, i perpetual e spot crypto seguiti nella modalità mercati, l'oro e ogni sorgente aperta almeno una volta nella heatmap (le ultime 16). Aprendo il pannello trovi la storia già registrata, conservata su disco per 3 giorni anche dopo un riavvio
+- All'apertura la heatmap mostra gli ultimi 15 minuti invece degli ultimi minuti
+- Nuove opzioni `heatmap.auto_record` (spegne la registrazione automatica) e `heatmap.auto_record_max` (quante sorgenti aperte ricordare)
+
 ## 0.12.1
 - Heatmap: di predefinito mostra **solo i livelli importanti**. In ogni istante restano gli ordini che superano di N volte la liquidità tipica del book (mediana, 3× di predefinito) e che restano in piedi almeno un paio di secondi; il resto del book e gli ordini lampo non si disegnano. Il nuovo «Soglia dei livelli» nelle impostazioni regola quanto devono essere grandi, «Solo i livelli importanti» spento torna alla heatmap completa
 

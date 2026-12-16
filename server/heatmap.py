@@ -650,6 +650,16 @@ class HeatmapService:
         self.buckets: dict[str, float] = {}
         self.keep_days = float(self.cfg.get("keep_days", 3))
         self.fx_hook = None        # impostato da Kairos Futures
+        # registrazione continua: le sorgenti aperte almeno una volta e quelle dei simboli seguiti restano registrate
+        # in background (anche a pannello chiuso), cosi' la heatmap e' gia' piena quando la apri
+        self.extra = None          # funzione che restituisce altre sorgenti da registrare (watchlist, grafici)
+        self.fx_ready = None       # True quando un feed futures e' collegato (le sorgenti fx: servono solo allora)
+        self.max_auto = int(self.cfg.get("auto_record_max", 16))
+        self.auto_file = self.folder / "auto_record.json"
+        try:
+            self.opened: list[str] = [k for k in json.loads(self.auto_file.read_text()) if isinstance(k, str)][: self.max_auto]
+        except Exception:
+            self.opened = []
 
     def bucket_for(self, sym: str, mid: float, tick: float) -> float:
         base = sym.upper()
@@ -689,13 +699,55 @@ class HeatmapService:
         e.used = time.time()
         return e
 
-    async def run(self) -> None:
-        for k in self.cfg.get("record", ["bf:XAUUSDT", "by:XAUUSDT"]):
+    def remember(self, key: str) -> None:
+        """Una sorgente aperta nel pannello resta registrata anche dopo: in cima alla lista, al massimo max_auto."""
+        if self.cfg.get("auto_record", True) is False:
+            return
+        key = key.strip()
+        venue, _, sym = key.partition(":")
+        if venue not in VENUES or not sym:
+            return
+        key = f"{venue}:{sym.upper()}"
+        if self.opened and self.opened[0] == key:
+            return
+        self.opened = [key] + [k for k in self.opened if k != key][: self.max_auto - 1]
+        try:
+            self.folder.mkdir(parents=True, exist_ok=True)
+            self.auto_file.write_text(json.dumps(self.opened))
+        except OSError:
+            pass
+        self.ensure_recording()
+
+    def wanted(self) -> list[str]:
+        keys = list(self.cfg.get("record", ["bf:XAUUSDT", "by:XAUUSDT"]))
+        if self.cfg.get("auto_record", True) is not False:
+            keys += self.opened
+            if self.extra is not None:
+                try:
+                    keys += list(self.extra())
+                except Exception:
+                    pass
+        out, seen = [], set()
+        for k in keys:
+            k = k.strip()
+            if k and k.upper() not in seen:
+                seen.add(k.upper()); out.append(k)
+        return out[: max(len(self.cfg.get("record", [])), self.max_auto + 8)]
+
+    def ensure_recording(self) -> None:
+        fx_ok = self.fx_ready() if self.fx_ready is not None else True
+        for k in self.wanted():
+            if k.startswith("fx:") and not fx_ok:
+                continue
             try:
                 self.get(k).always = True
             except ValueError:
                 pass
+
+    async def run(self) -> None:
+        self.ensure_recording()
         prune_t = 0.0
+        ens_t = time.time()
         while True:
             now = time.time() * 1000
             nxt = (now // SAMPLE_MS + 1) * SAMPLE_MS
@@ -707,6 +759,9 @@ class HeatmapService:
                     e.message = f"campione: {type(exc).__name__}: {exc}"
                 if not e.always and not e.subs and time.time() - e.used > IDLE_S and e.task is not None:
                     e.stop()
+            if time.time() - ens_t > 30:
+                ens_t = time.time()
+                self.ensure_recording()
             if time.time() - prune_t > 3600:
                 prune_t = time.time()
                 for e in self.engines.values():

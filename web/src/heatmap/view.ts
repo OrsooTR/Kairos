@@ -48,6 +48,7 @@ export class HeatView {
   data: HeatData; opts: HeatOpts;
   w = 0; h = 0; dpr = 1;
   tEnd = Date.now(); tpp = 250; follow = true;      // tempo: ms per pixel
+  winMs = 15 * 60_000; private winSet = false;
   pMid = NaN; ppp = 0.02; autoP = true;              // prezzo per pixel
   dirty = true; raf = 0; ro: ResizeObserver; tick: any;
   digits = 2;
@@ -83,6 +84,8 @@ export class HeatView {
     const r = this.host.getBoundingClientRect(); this.dpr = devicePixelRatio || 1;
     if (r.width < 20 || r.height < 20) return;   // scheda nascosta: tengo le misure di prima
     this.w = Math.max(100, Math.floor(r.width)); this.h = Math.max(100, Math.floor(r.height));
+    // all'apertura la finestra copre gli ultimi minuti gia' registrati, non solo da adesso
+    if (!this.winSet) { this.winSet = true; this.tpp = Math.max(20, this.winMs / Math.max(60, this.layout().heatW)); this.onView(); }
     for (const c of [this.cv, this.ov]) { c.width = this.w * this.dpr; c.height = this.h * this.dpr; c.style.width = this.w + 'px'; c.style.height = this.h + 'px'; }
     this.dirty = true;
   }

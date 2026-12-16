@@ -231,7 +231,7 @@ class FuturesManager:
         want = {f"fut:{s}" for s in self.hub.wanted("fut")}
         now = time.time()
         want |= {k for k, t in self.extra_watch.items() if now - t < 120}
-        want |= {k for k, e in self.hm_engines.items() if e.subs or now - e.used < 120}
+        want |= {k for k, e in self.hm_engines.items() if e.subs or e.always or now - e.used < 120}
         want |= {p.key for p in self.positions.values() if p.qty}
         want |= {o.key for o in self.orders.values() if o.live}
         for key in want - self.subscribed:

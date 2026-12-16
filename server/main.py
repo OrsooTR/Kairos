@@ -93,7 +93,36 @@ class App:
         self.futures = FuturesManager(self, fcfg, lambda: save_user_config(["futures"], fcfg))
         self.feeds["fut"] = FuturesFeed(self.futures, self.hub, self.store)
         self.heatmap.fx_hook = self.futures.fx_hook
+        self.heatmap.extra = self.hm_extra
+        self.heatmap.fx_ready = lambda: bool(self.futures.connected())
         self.hub.status_providers.append(lambda: {"feeds": {n: f.status() for n, f in self.feeds.items()}})
+
+    def hm_extra(self) -> list[str]:
+        """Sorgenti della heatmap da registrare sempre: contratti futures della watchlist e dei grafici (con un feed
+        collegato) e i simboli crypto con book seguiti nella modalita' mercati."""
+        out: list[str] = []
+        def load(name):
+            try:
+                return json.loads((DATA_DIR / name).read_text())
+            except Exception:
+                return {}
+        if self.futures.connected():
+            st = load("state_futures.json")
+            keys = list(st.get("watch") or []) + [c.get("sym", "") for c in st.get("charts") or [] if isinstance(c, dict)]
+            out += [f"fx:{k.split(':', 1)[1].upper()}" for k in keys if isinstance(k, str) and k.startswith("fut:")]
+        st = load("state.json")
+        for k in list(st.get("watch") or []) + [c.get("sym", "") for c in st.get("charts") or [] if isinstance(c, dict)]:
+            if not isinstance(k, str) or ":" not in k:
+                continue
+            src, name = k.split(":", 1)
+            name = name.upper()
+            if src in ("bperp", "binance"):
+                out.append(f"bf:{name}")
+            elif src == "bspot":
+                out.append(f"bs:{name}")
+            elif src == "bybit":
+                out.append(f"by:{name}")
+        return out
 
     def symbols(self) -> list[dict]:
         out = []
@@ -886,6 +915,8 @@ def create_app(cfg: dict, demo: bool) -> FastAPI:
         srcs = [s for s in socket.query_params.get("src", "").split(",") if s][:6]
         try:
             engines = [core.heatmap.get(s) for s in srcs]
+            for s in srcs:
+                core.heatmap.remember(s)
         except ValueError:
             await socket.close()
             return

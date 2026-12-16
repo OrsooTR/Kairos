@@ -206,6 +206,7 @@ Al primo avvio si crea `config.json`. Le voci utili:
 - `futures`: connessioni salvate (credenziali cifrate), `allow_live`, `max_qty`, `daily_loss_limit`, conto simulato e template ATM. Si gestisce dall'app.
 - `app.close_to_tray`: con `true` (predefinito) chiudere la finestra lascia Kairos nell'area di notifica; con `false` la chiusura lo spegne.
 - `heatmap.record`: sorgenti della heatmap registrate sempre (`bf:` Binance Futures, `bs:` Binance Spot, `by:` Bybit), `heatmap.keep_days` i giorni di storia su disco.
+- `heatmap.auto_record` (di predefinito attivo): registra sempre anche i contratti futures di watchlist e grafici, i simboli crypto seguiti e le ultime `heatmap.auto_record_max` (16) sorgenti aperte nella heatmap, così il pannello è già pieno quando lo apri. Il book storico non si può scaricare gratis: la storia parte da quando Kairos inizia a registrare.
 - `sources.ctx`: mercati di contesto. `history_days` indica quanti giorni di storico a 1 minuto scaricare da Dukascopy, `poll_s` ogni quanti secondi aggiornare senza OANDA.
 
 I tick ricevuti vengono salvati in `data/ticks` (pochi MB al giorno). Layout, disegni e alert stanno in `data/state.json` e `data/alerts.json`.

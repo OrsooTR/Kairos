@@ -4,12 +4,14 @@ import type { Alert, BookSnap, SymbolInfo } from '../types';
 import { el, fmtNum, fmtPrice, fmtTime, fmtVol, icon } from '../util';
 import { picker, toast } from './overlays';
 import { alpacaBox } from './alpaca';
+import { symIcon } from './symicon';
 
 export interface PanelCtx {
   symbols: () => SymbolInfo[];
   active: () => SymbolInfo | null;
   open: (key: string) => void;
   watch: () => string[];
+  searchSym?: (onPick: (it: { key: string }) => void, title: string) => void;
   setWatch: (w: string[]) => void;
   alerts: () => Alert[];
   reloadAlerts: () => Promise<void>;
@@ -27,8 +29,16 @@ const fmtFor = (s: SymbolInfo | null) => (p: number) => fmtPrice(p, s?.digits ??
 // ------------------------------------------------------------------ watchlist
 export function watchlist(ctx: PanelCtx): Panel {
   let body: HTMLElement, last: Record<string, any[]> = {}, off: any, prev: Record<string, number> = {};
+  const subs = new Set<string>();
+  // i simboli in watchlist restano "seguiti": i feed su richiesta li tengono collegati
+  const syncSubs = () => {
+    const want = new Set(ctx.watch());
+    for (const k of want) if (!subs.has(k)) { stream.sub(k); subs.add(k); }
+    for (const k of [...subs]) if (!want.has(k)) { stream.unsub(k); subs.delete(k); }
+  };
   const draw = () => {
     if (!body) return;
+    syncSubs();
     const syms = ctx.symbols(), act = ctx.active()?.key;
     const rows: HTMLElement[] = [el('div', { class: 'thead wl-grid' }, el('span', {}, 'Simbolo'), el('span', { class: 'r' }, 'Ultimo'), el('span', { class: 'r' }, 'Var %'))];
     for (const key of ctx.watch()) {
@@ -37,7 +47,7 @@ export function watchlist(ctx: PanelCtx): Panel {
       const tick = w && prev[key] !== undefined && w[0] !== prev[key] ? (w[0] > prev[key] ? ' qflash-up' : ' qflash-dn') : '';
       if (w) prev[key] = w[0];
       const row = el('div', { class: 'wl-row' + (key === act ? ' cur' : ''), onclick: () => ctx.open(key), title: s.desc },
-        el('div', {}, el('span', { class: 'nm' }, s.name), el('span', { class: 'vn' }, s.venue)),
+        el('div', {}, s.icon ? el('span', { class: 'wl-ico', html: symIcon(s.icon, 16) }) : null, el('span', { class: 'nm' }, s.name), el('span', { class: 'vn' }, s.venue)),
         el('div', { class: 'px num' + tick }, w ? f(w[0]) : '—'),
         el('div', { class: 'ch num ' + (w ? (w[1] >= 0 ? 'up' : 'down') : 'muted') }, w ? `${w[1] >= 0 ? '+' : ''}${fmtNum(w[1], 2)}` : ''));
       row.addEventListener('contextmenu', e => { e.preventDefault(); ctx.setWatch(ctx.watch().filter(k => k !== key)); draw(); });
@@ -50,12 +60,14 @@ export function watchlist(ctx: PanelCtx): Panel {
     id: 'watch', title: 'Watchlist', icon: 'list',
     mount(b, h) {
       body = b;
-      h.append(el('button', { class: 'tb-btn', title: 'Aggiungi simbolo', html: '+', onclick: () => picker('Aggiungi alla watchlist…', ctx.symbols().map(s => ({ label: s.name, desc: s.desc, hint: s.venue, run: () => { if (!ctx.watch().includes(s.key)) ctx.setWatch([...ctx.watch(), s.key]); draw(); } }))) }));
+      h.append(el('button', { class: 'tb-btn', title: 'Aggiungi simbolo', html: '+', onclick: () => ctx.searchSym
+        ? ctx.searchSym(it => { if (!ctx.watch().includes(it.key)) ctx.setWatch([...ctx.watch(), it.key]); setTimeout(draw, 300); }, 'Aggiungi alla watchlist')
+        : picker('Aggiungi alla watchlist…', ctx.symbols().map(s => ({ label: s.name, desc: s.desc, hint: s.venue, run: () => { if (!ctx.watch().includes(s.key)) ctx.setWatch([...ctx.watch(), s.key]); draw(); } }))) }));
       const f = (w: any) => { last = { ...last, ...w }; draw(); };
       stream.watchL.add(f); off = () => stream.watchL.delete(f);
       draw();
     },
-    unmount() { off?.(); },
+    unmount() { off?.(); for (const k of subs) stream.unsub(k); subs.clear(); },
     refresh: draw,
   };
 }

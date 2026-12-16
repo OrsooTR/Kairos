@@ -17,6 +17,10 @@ import { volatilityWindow } from './ui/volatility';
 import { cotPanel } from './ui/cotpanel';
 import { derivPanel } from './ui/derivpanel';
 import { liqPanel } from './ui/liqpanel';
+import { symbolSearch as symSearchDlg, type CatItem } from './ui/symsearch';
+import { symIcon } from './ui/symicon';
+import { indInfo } from './ui/indinfo';
+import { detachPanel } from './ui/panelkit';
 import { beep, debounce, el, fmtNum, fmtPrice, fmtVol, icon, parseTf, QUICK_TFS, setTz, tfLabel, TFS, uid } from './util';
 
 const TYPES: { id: ChartType; name: string }[] = [
@@ -46,7 +50,12 @@ class App {
   statusEl!: HTMLElement; magnetBtn!: HTMLElement;
   tsnap: TradeSnap = { connected: false };
   detached = new URLSearchParams(location.search).get('detached');
-  save = debounce(() => { if (this.detached) return; this.collect(); api.saveState(this.state).catch(() => {}); }, 700);
+  /** Finestra con un solo pannello laterale staccato (watchlist, DOM, tape, alert, trading...). */
+  sideOnly = (new URLSearchParams(location.search).get('panel') || '').startsWith('side:') ? new URLSearchParams(location.search).get('panel')!.slice(5) : null;
+  follow = true;
+  bus: BroadcastChannel | null = (() => { try { return new BroadcastChannel('kairos'); } catch { return null; } })();
+  lastSent = '';
+  save = debounce(() => { if (this.detached || this.sideOnly) return; this.collect(); api.saveState(this.state).catch(() => {}); }, 700);
 
   async init() {
     const root = document.getElementById('app')!;
@@ -56,6 +65,19 @@ class App {
     // indicatori scritti dall'utente: vanno registrati prima di ripristinare i grafici
     registerScripts(await api.scripts().catch(() => []) as Script[], THEMES_PALETTE);
     this.state = this.defaults(saved);
+    // simboli del catalogo (crypto, azioni, indici...) usati nei grafici, in watchlist o nelle finestre staccate
+    const need = new Set<string>([...(this.state.charts || []).map(c => c.sym), ...(this.state.watch || [])]);
+    if (this.detached) { try { const d = JSON.parse(localStorage.getItem('kairos.detach.' + this.detached) || 'null'); if (d?.sym) need.add(d.sym); } catch { /* */ } }
+    await Promise.all([...need].filter(k => k && !this.sym(k)).map(k => this.ensureSym(k)));
+    if (this.sideOnly) {
+      // pannello staccato: un grafico nascosto che fornisce simbolo attivo e quotazioni, nessun indicatore
+      const follow = localStorage.getItem('kairos.activeSym') || this.state.charts[this.state.active || 0]?.sym || this.state.charts[0].sym;
+      if (!this.sym(follow)) await this.ensureSym(follow);
+      this.state.grid = 1; this.state.active = 0;
+      this.state.charts = [{ sym: this.sym(follow) ? follow : this.state.charts[0].sym, tf: 300, type: 'candles', inds: [] }];
+      this.state.side = { top: null, bottom: null };
+      document.body.classList.add('side-mode');
+    }
     if (this.detached) {
       // finestra staccata: un solo grafico, niente pannelli, stato non salvato
       let st: ChartState | null = null;
@@ -77,7 +99,9 @@ class App {
     onData(() => this.charts.forEach(c => c.invalidate(true)));
     stream.tradingL.add(x => { this.tsnap = x; this.pushTradeLines(); this.openPanels.find(p => p.id === 'trade')?.refresh?.(); });
     stream.journalL.add(e => this.journalShot(e));
-    if (!this.detached) setInterval(() => this.checkIndAlerts(), 15_000);
+    if (!this.detached && !this.sideOnly) setInterval(() => this.checkIndAlerts(), 15_000);
+    this.bindBus();
+    if (this.sideOnly) this.openSidePanel(this.sideOnly);
     (window as any).pywebview === undefined && addEventListener('pywebviewready', () => this.renderStatus());
   }
 
@@ -110,6 +134,20 @@ class App {
   }
 
   sym(key: string) { return this.symbols.find(s => s.key === key) || null; }
+  /** Recupera dal server un simbolo del catalogo non ancora noto all'interfaccia. */
+  async ensureSym(key: string): Promise<SymbolInfo | null> {
+    const have = this.sym(key); if (have) return have;
+    try {
+      const info = await api.symbol(key);
+      const s = { ...info, flow: info.flow || [] } as SymbolInfo;
+      if (!this.sym(key)) this.symbols.push(s);
+      return s;
+    } catch { return null; }
+  }
+  rememberSym(s: SymbolInfo) {
+    const it = { key: s.key, sym: s.name, name: s.desc, cat: s.cat || '', icon: s.icon };
+    this.state.recentSyms = [it, ...(this.state.recentSyms || []).filter(r => r.key !== s.key)].slice(0, 12);
+  }
 
   // ---------------------------------------------------------------- DOM
   build(root: HTMLElement) {
@@ -161,8 +199,11 @@ class App {
     const mkSlot = (k: 'top' | 'bottom') => { const head = el('div', { class: 'panel-h' }), body = el('div', { class: 'panel-b' }); const sl = el('div', { class: 'slot ' + k }, head, body); this.slots[k] = { el: sl, head, body, panel: null }; return sl; };
     this.side = el('div', { class: 'side' }, el('div', { class: 'side-body' }, mkSlot('top'), mkSlot('bottom')), this.sideTabs);
     const ctx: PanelCtx = {
-      symbols: () => this.symbols, active: () => this.active?.sym || null, open: k => this.openSymbol(k),
-      watch: () => this.state.watch, setWatch: w => { this.state.watch = w; this.save(); },
+      symbols: () => this.symbols, active: () => this.active?.sym || null,
+      // da una finestra staccata il clic apre il simbolo nella finestra principale
+      open: k => { if (this.sideOnly) { this.post({ t: 'open', key: k }); if (!this.follow) this.openSymbol(k); } else this.openSymbol(k); },
+      watch: () => this.state.watch, setWatch: w => { Promise.all(w.map(k => this.ensureSym(k))).then(() => { this.state.watch = w; this.save(); this.post({ t: 'watch', w }); this.openPanels.forEach(p => p.refresh?.()); }); },
+      searchSym: (onPick, title) => this.symbolSearch('', it => onPick(it), title),
       alerts: () => this.alerts, reloadAlerts: () => this.reloadAlerts(),
       lastPrice: k => this.watchPx[k]?.[0] ?? NaN, status: () => this.status,
       basis: s => (s.book_from ? this.status.basis?.[`${s.key}|${s.book_from}`] || 0 : 0), bigMin: () => this.state.bigTradeMin,
@@ -178,7 +219,64 @@ class App {
     this.statusEl = el('div', { class: 'statusbar' });
     root.append(top, this.quoteEl, tb, this.ws, this.side, this.statusEl);
     if (this.detached) root.classList.add('detached');
+    if (this.sideOnly) root.classList.add('side-mode');
     this.renderStatus();
+  }
+
+  // ------------------------------------------------ finestre multiple (altri monitor)
+  /** Messaggi tra le finestre di Kairos: simbolo attivo, watchlist, alert. */
+  bindBus() {
+    if (!this.bus) return;
+    this.bus.onmessage = async (e: MessageEvent) => {
+      const m = e.data || {};
+      if (m.t === 'active' && this.sideOnly && this.follow && m.key && m.key !== this.active?.sym?.key) await this.openSymbol(m.key);
+      else if (m.t === 'watch' && Array.isArray(m.w)) {
+        await Promise.all(m.w.map((k: string) => this.ensureSym(k)));
+        this.state.watch = m.w; if (!this.sideOnly && !this.detached) this.save();
+        this.openPanels.forEach(p => p.refresh?.());
+      } else if (m.t === 'alerts') { this.alerts = await api.alerts().catch(() => this.alerts); this.pushAlerts(); this.openPanels.find(p => p.id === 'alerts')?.refresh?.(); }
+      else if (m.t === 'open' && !this.sideOnly && !this.detached && m.key) this.openSymbol(m.key);
+    };
+  }
+  post(m: any) { try { this.bus?.postMessage(m); } catch { /* */ } }
+  /** Stacca un pannello laterale in una finestra propria. */
+  detachSide(id: string) {
+    const p = this.panels.find(x => x.id === id); if (!p) return;
+    const native = (window as any).pywebview?.api;
+    if (native?.open_window) native.open_window(`panel=side:${id}`, 'Kairos · ' + p.title);
+    else window.open(`/?panel=side:${id}`, '_blank', 'width=420,height=760');
+    if (this.openPanels.some(x => x.id === id)) this.openPanel(id);
+  }
+  openSidePanel(id: string) {
+    const p = this.panels.find(x => x.id === id); if (!p) { document.title = 'Kairos'; return; }
+    document.title = 'Kairos · ' + p.title;
+    const sl = this.slots[this.slotOf(id)];
+    const symBtn = el('button', { class: 'tb-btn sym-btn', title: 'Simbolo del pannello', onclick: () => { this.follow = false; renderStrip(); this.symbolSearch(); } });
+    const followBtn = el('button', { class: 'tb-btn', title: 'Segue il simbolo del grafico attivo nella finestra principale', onclick: () => { this.follow = !this.follow; renderStrip(); if (this.follow) { const k = localStorage.getItem('kairos.activeSym'); if (k) this.openSymbol(k); } } });
+    const renderStrip = () => {
+      const s = this.active?.sym;
+      symBtn.innerHTML = s ? `${s.icon ? symIcon(s.icon, 16) : ''}<span>${s.name}</span> <span class="venue">${s.venue}</span>` : 'Simbolo';
+      followBtn.textContent = this.follow ? '⇄ Segue il grafico' : '⇄ Simbolo fisso';
+      followBtn.classList.toggle('on', this.follow);
+    };
+    this.renderSideStrip = renderStrip;
+    const strip = el('div', { class: 'side-strip' }, el('span', { class: 'brand-mini' }, 'KAIROS'), symBtn, el('span', { class: 'flex1' }), followBtn);
+    this.side.prepend(strip);
+    this.openPanel(id, true);
+    sl.head.querySelector('.x')?.remove();
+    renderStrip();
+  }
+  renderSideStrip: () => void = () => {};
+
+  /** Scheda informativa dell'indicatore: esempio sul grafico attivo e spiegazione tecnica. */
+  indInfoFor(c: Chart, u: string) {
+    const ind = c.inds.find(x => x.uid === u); if (!ind) return;
+    indInfo({ def: ind.def, inputs: ind.inputs, style: ind.style, sym: c.sym, tf: c.tf, theme: this.state.theme, onSettings: () => this.indSettings(c, u) });
+  }
+  indInfoById(id: string) {
+    const def = INDICATORS.find(d => d.id === id); if (!def) return;
+    const c = this.active;
+    indInfo({ def, sym: c?.sym || null, tf: c?.tf || 300, theme: this.state.theme, onAdd: () => c?.addIndicator(id) });
   }
 
   slotOf(id: string): 'top' | 'bottom' { return id === 'dom' || id === 'tape' || id === 'trade' ? 'bottom' : 'top'; }
@@ -194,6 +292,7 @@ class App {
       sl.head.replaceChildren(el('span', {}, p.title), el('span', { class: 'sp' }));
       sl.body.replaceChildren(); sl.body.className = 'panel-b';
       p.mount(sl.body, sl.head);
+      if (!this.sideOnly) sl.head.append(el('button', { class: 'x dt', title: 'Stacca in una finestra (altro monitor)', onclick: () => this.detachSide(id) }, '⧉'));
       sl.head.append(el('button', { class: 'x', title: 'Chiudi', onclick: () => this.openPanel(id) }, '✕'));
       sl.panel = p;
     }
@@ -230,6 +329,7 @@ class App {
         onAlertMove: async (id, price) => { await api.updAlert(id, { price }); await this.reloadAlerts(); },
         onIndSettings: (ch, u) => this.indSettings(ch, u),
         onIndPanel: (_ch, panel) => this.openDataPanel(panel),
+        onIndInfo: (ch, u) => this.indInfoFor(ch, u),
         onToolDone: () => this.markTool(null),
         drawingsFor: key => (this.state.drawings[key] ??= []),
         getMagnet: () => this.state.magnet,
@@ -271,7 +371,9 @@ class App {
 
   syncTop() {
     const c = this.active, s = c?.sym;
-    this.topSym.innerHTML = s ? `${s.name} <span class="venue">${s.venue}</span>` : 'Scegli simbolo';
+    if (s && !this.sideOnly && !this.detached && this.lastSent !== s.key) { this.lastSent = s.key; localStorage.setItem('kairos.activeSym', s.key); this.post({ t: 'active', key: s.key }); }
+    if (this.sideOnly) this.renderSideStrip();
+    this.topSym.innerHTML = s ? `${s.icon ? symIcon(s.icon, 18) : ''}<span>${s.name}</span> <span class="venue">${s.venue}</span>` : 'Scegli simbolo';
     this.tfGroup.replaceChildren(...QUICK_TFS.map(tf => el('button', { class: 'tb-btn' + (c.tf === tf ? ' on' : ''), onclick: () => c.setTf(tf) }, tfLabel(tf))));
     if (!QUICK_TFS.includes(c.tf)) this.tfGroup.append(el('button', { class: 'tb-btn on' }, tfLabel(c.tf)));
     const t = TYPES.find(x => x.id === c.type)!;
@@ -281,8 +383,9 @@ class App {
 
   collect() { this.state.charts = this.state.charts.map((st, i) => (this.charts[i] ? this.charts[i].getState() : st)); }
 
-  openSymbol(key: string, c = this.active) {
-    const s = this.sym(key); if (!s || !c) return;
+  async openSymbol(key: string, c = this.active) {
+    const s = this.sym(key) || await this.ensureSym(key); if (!s || !c) { toast('Simbolo non disponibile', key, 'warn'); return; }
+    this.rememberSym(s);
     const targets = this.state.sync?.symbol ? this.charts : [c];
     for (const x of targets) x.setSymbol(s);
     this.syncTop(); this.openPanels.forEach(p => p.refresh?.()); this.pushAlerts(); this.pushTradeLines(); this.save();
@@ -320,6 +423,13 @@ class App {
       '-',
       { label: 'Calendario economico', hint: 'pannello laterale', run: () => this.openDataPanel('calendar') },
       { label: 'Correlazioni', hint: 'pannello laterale', run: () => this.openDataPanel('corr') },
+      '-',
+      { label: '⧉ Nuova finestra: Volatilità e opzioni', hint: 'altro monitor', run: () => detachPanel('options', 'Volatilità e opzioni') },
+      { label: '⧉ Nuova finestra: COT', hint: 'altro monitor', run: () => detachPanel('cot', 'COT') },
+      { label: '⧉ Nuova finestra: Derivati', hint: 'altro monitor', run: () => detachPanel('derivs', 'Derivati') },
+      { label: '⧉ Nuova finestra: Liquidazioni', hint: 'altro monitor', run: () => detachPanel('liq', 'Liquidazioni') },
+      { label: '⧉ Nuova finestra: grafico attivo', hint: 'altro monitor', run: () => this.detach() },
+      ...this.panels.map(p => ({ label: `⧉ Nuova finestra: ${p.title}`, hint: 'altro monitor', run: () => this.detachSide(p.id) })),
     ]);
   }
   openEditor(id?: string) {
@@ -470,11 +580,30 @@ class App {
   }
 
   // ------------------------------------------------------------- comandi
-  symbolSearch(prefill = '') {
-    const inp = picker('Cerca simbolo: XAUUSD, XAUUSDT…', [...this.symbols].sort((a, b) => Number(b.live) - Number(a.live)).map(s => ({
-      label: s.name, desc: s.desc, hint: s.venue, html: `<b>${s.name}</b> <span class="muted">${s.venue}</span>`, run: () => this.openSymbol(s.key),
-    })), { width: 520 });
-    if (prefill) { inp.value = prefill; inp.dispatchEvent(new Event('input')); }
+  symbolSearch(prefill = '', onPick?: (it: CatItem) => void, title?: string) {
+    return symSearchDlg({
+      open: k => this.openSymbol(k),
+      addWatch: k => { if (!this.state.watch.includes(k)) { this.ensureSym(k).then(() => { this.state.watch = [...this.state.watch, k]; this.save(); this.post({ t: 'watch', w: this.state.watch }); this.openPanels.forEach(p => p.refresh?.()); }); } },
+      detach: k => this.detachSymbol(k),
+      favs: () => (this.state.favs || []).map(f => f.key),
+      toggleFav: it => {
+        const f = this.state.favs || [];
+        this.state.favs = f.some(x => x.key === it.key) ? f.filter(x => x.key !== it.key) : [...f, { key: it.key, sym: it.sym, name: it.name, cat: it.cat, icon: it.icon }];
+        this.save();
+      },
+      recents: () => [...(this.state.favs || []), ...(this.state.recentSyms || [])] as CatItem[],
+      onPick, title,
+    }, prefill);
+  }
+  /** Apre un simbolo direttamente in una finestra separata (altro schermo). */
+  async detachSymbol(key: string) {
+    const s = await this.ensureSym(key); if (!s) return;
+    const c = this.active, st = { ...c.getState(), sym: key, drawings: undefined } as any;
+    const id = uid();
+    localStorage.setItem('kairos.detach.' + id, JSON.stringify(st));
+    const native = (window as any).pywebview?.api;
+    if (native?.open_window) native.open_window(`detached=${id}`, `Kairos · ${s.name} ${tfLabel(c.tf)}`);
+    else window.open(`/?detached=${id}`, '_blank', 'width=1100,height=720');
   }
 
   /** Pannello rapido: indicatori sul grafico con interruttore, rimossi di recente e usati spesso. */
@@ -483,6 +612,7 @@ class App {
     indManager(x, y!, {
       chart: () => this.active, recent: () => this.state.indRecent!, usage: () => this.state.indUsage!,
       settings: (c, u) => this.indSettings(c, u), restore: r => this.restoreInd(r), all: () => this.indicatorPicker(), editor: () => this.openEditor(),
+      info: (c, u) => this.indInfoFor(c, u), infoId: id => this.indInfoById(id),
     });
   }
   restoreInd(r: { id: string; inputs: Record<string, any> }, c = this.active) {
@@ -503,12 +633,15 @@ class App {
 
   palette() {
     const c = this.active, items: any[] = [];
+    items.push({ label: 'Cerca in tutti gli asset (forex, indici, crypto, azioni, ETF…)', cat: 'Simboli', hint: 'lettera', run: () => setTimeout(() => this.symbolSearch(), 30) });
     for (const s of this.symbols) items.push({ label: `Apri ${s.name} ${s.venue}`, desc: s.desc, cat: 'Simboli', run: () => this.openSymbol(s.key) });
     for (const tf of TFS) items.push({ label: `Timeframe ${tfLabel(tf)}`, cat: 'Timeframe', run: () => c.setTf(tf) });
     for (const t of TYPES) items.push({ label: `Grafico: ${t.name}`, cat: 'Tipo di grafico', run: () => c.setType(t.id) });
     for (const d of INDICATORS) items.push({ label: `Aggiungi ${d.name}`, cat: 'Indicatori', run: () => c.addIndicator(d.id) });
     for (const t of TOOLS) items.push({ label: `Disegna: ${t.name}`, cat: 'Strumenti', hint: t.key, run: () => this.setTool(t.id) });
     for (const p of this.panels) items.push({ label: `Pannello: ${p.title}`, cat: 'Pannelli', run: () => this.openPanel(p.id) });
+    for (const p of this.panels) items.push({ label: `Stacca in una nuova finestra: ${p.title}`, cat: 'Finestre', run: () => this.detachSide(p.id) });
+    for (const [id, t] of [['options', 'Volatilità e opzioni'], ['cot', 'COT'], ['derivs', 'Derivati'], ['liq', 'Liquidazioni'], ['journal', 'Journal']] as const) items.push({ label: `Stacca in una nuova finestra: ${t}`, cat: 'Finestre', run: () => detachPanel(id, t) });
     items.push(
       { label: 'Cambia tema: Neutro / Terminal / Graphite', cat: 'Vista', run: () => this.toggleTheme() },
       { label: 'Griglia 1 grafico', cat: 'Vista', run: () => { this.state.grid = 1; this.layoutCharts(); } },
@@ -586,7 +719,7 @@ class App {
   markTool(id: string | null) { this.tool = id; this.toolBtns.forEach((b, k) => b.classList.toggle('on', (k || null) === id)); }
 
   indSettings(c: Chart, u: string) {
-    indSettingsDlg(c, u, { panel: (_ch, panel) => this.openDataPanel(panel), alert: (ch, uid) => this.indAlertForm(ch, uid), editor: id => this.openEditor(id) });
+    indSettingsDlg(c, u, { info: (ch, uu) => this.indInfoFor(ch, uu), panel: (_ch, panel) => this.openDataPanel(panel), alert: (ch, uid) => this.indAlertForm(ch, uid), editor: id => this.openEditor(id) });
   }
 
   rowSizePrompt() {
@@ -646,7 +779,7 @@ class App {
     await this.reloadAlerts();
     toast('Alert creato', `${c.sym.name} attraversa ${fmtPrice(p, c.sym.digits)}`, 'ok', 2500);
   }
-  async reloadAlerts() { this.alerts = await api.alerts(); this.pushAlerts(); this.openPanels.find(p => p.id === 'alerts')?.refresh?.(); }
+  async reloadAlerts(broadcast = true) { this.alerts = await api.alerts(); this.pushAlerts(); if (broadcast) this.post({ t: 'alerts' }); this.openPanels.find(p => p.id === 'alerts')?.refresh?.(); }
   pushAlerts() { for (const c of this.charts) { c.alerts = this.alerts.filter(a => a.s === c.sym?.key && (!a.type || a.type === 'price')); c.invalidate(); } }
 
   // ------------------------------------------------------------- stream
@@ -761,13 +894,15 @@ class App {
 
 const THEMES_PALETTE = ['#3FA9F5', '#FF9F1C', '#B388FF', '#00E5D4', '#FF6FB5', '#C6F432', '#FF7A3D', '#D9DEE5'];
 const panelQ = new URLSearchParams(location.search).get('panel');
-if (panelQ) {
+if (panelQ && !panelQ.startsWith('side:')) {
   // finestra con un solo pannello dedicato (staccato dall'app, es. su un secondo monitor)
   document.body.classList.add('panel-mode');
   api.state().then((st: any) => {
     document.documentElement.dataset.theme = st?.theme || 'neutro'; setTz(st?.tz || 'local');
     const titles: Record<string, string> = { options: 'Volatilità e opzioni', cot: 'COT', derivs: 'Derivati', liq: 'Liquidazioni' };
     document.title = 'Kairos · ' + (titles[panelQ] || panelQ);
+    if (panelQ === 'journal') { document.title = 'Kairos · Journal'; journalModal(); return; }
+    if (panelQ === 'stats') { const k = new URLSearchParams(location.search).get('sym') || 'spot:XAUUSD'; api.symbol(k).then(si => { document.title = 'Kairos · Statistiche ' + si.name; statsModal({ ...si, flow: si.flow || [] }); }); return; }
     if (panelQ === 'options') volatilityWindow(() => null); else if (panelQ === 'cot') cotPanel(); else if (panelQ === 'derivs') derivPanel(); else if (panelQ === 'liq') liqPanel();
   }).catch(() => { document.body.textContent = 'Server Kairos non raggiungibile.'; });
 } else {

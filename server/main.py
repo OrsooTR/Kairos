@@ -34,11 +34,16 @@ from .hub import Hub, dumps
 from .insights import Insights
 from .journal import Journal
 from .options import Options, OptionsSourceError
+from .catalog import Catalog
+from .feeds.markets import MarketsFeed
+from .feeds.crypto import BinancePerpAll, BinanceSpotAll
+from .feeds.stocks import StocksFeed
 from .trading import Trading
 from .mapping import FlowMapper
 from .store import TickStore, now_ms
 
-FEEDS = {"spot": SpotFeed, "binance": BinanceFeed, "bybit": BybitFeed, "ctx": ContextFeed, "demo": DemoFeed}
+FEEDS = {"spot": SpotFeed, "binance": BinanceFeed, "bybit": BybitFeed, "ctx": ContextFeed, "demo": DemoFeed,
+         "mkt": MarketsFeed, "bspot": BinanceSpotAll, "bperp": BinancePerpAll, "us": StocksFeed}
 
 
 class App:
@@ -61,6 +66,11 @@ class App:
         self.mapper = FlowMapper(self.hub, self.mapping, {})
         if "ctx" in self.feeds:
             self.feeds["ctx"].spot = self.feeds.get("spot")
+        if "mkt" in self.feeds:
+            self.feeds["mkt"].spot = self.feeds.get("spot")
+        if "us" in self.feeds:
+            self.feeds["us"].root_cfg = cfg
+        self.catalog = Catalog(self)
         self.alerts = Alerts(DATA_DIR / "alerts.json", self.hub, cfg.get("telegram", {}))
         self.insights = Insights(DATA_DIR, self.hub, {
             "binance_rest": cfg["sources"].get("binance", {}).get("rest", "https://fapi.binance.com"),
@@ -215,9 +225,35 @@ def create_app(cfg: dict, demo: bool) -> FastAPI:
     app.state.core = core
     core.hub.status_providers.append(lambda: {"version": APP_VERSION})
 
+    @app.get("/api/catalog")
+    async def catalog(q: str = "", cat: str = "", limit: int = 80):
+        """Ricerca in tutti gli asset di tutte le fonti (forex, metalli, indici, materie prime, crypto, azioni, ETF...)."""
+        return core.catalog.search(q, cat, max(1, min(limit, 300)))
+
+    @app.get("/api/symbol")
+    async def symbol_info(key: str):
+        info = core.catalog.info(key)
+        if info is None:
+            src = key.split(":", 1)[0]
+            f = core.feeds.get(src)
+            if f is not None and hasattr(f, "refresh_catalog"):
+                try:
+                    await f.refresh_catalog()
+                except Exception:
+                    pass
+                info = core.catalog.info(key)
+        if info is None:
+            raise HTTPException(404, "simbolo non trovato")
+        return info
+
     @app.get("/api/symbols")
     async def symbols():
-        return core.symbols()
+        from .catalog import _fixed
+        out = []
+        for sym in core.symbols():
+            f = _fixed(sym)
+            out.append({**sym, "cat": sym.get("cat") or f["cat"], "icon": sym.get("icon") or f["icon"]})
+        return out
 
     @app.get("/api/bars")
     async def bars(s: str, tf: int = 60, limit: int = 1500, end: int | None = None):
@@ -329,6 +365,8 @@ def create_app(cfg: dict, demo: bool) -> FastAPI:
         save_user_config(["sources", "alpaca"], val)
         core.cfg.setdefault("sources", {})["alpaca"] = val
         core.options.cache.clear()
+        if "us" in core.feeds:
+            asyncio.create_task(core.feeds["us"].refresh_catalog(force=True))
         return {"ok": True, "env": env}
 
     @app.delete("/api/alpaca")

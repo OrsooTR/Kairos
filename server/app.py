@@ -77,8 +77,15 @@ class Api:
         import webview
 
         q = re.sub(r"[^\w=&:.%\-]", "", query or "")
-        webview.create_window(title[:80] or "Kairos", f"{self.url}/?{q}", js_api=self, width=1100, height=720,
-                              min_size=(640, 420), background_color="#000000")
+        # dimensioni iniziali per tipo: pannelli laterali stretti, finestre di analisi larghe, grafici medi
+        if q.startswith("panel=side:"):
+            w, h, mn = 420, 820, (300, 300)
+        elif q.startswith("panel="):
+            w, h, mn = 1320, 860, (640, 420)
+        else:
+            w, h, mn = 1100, 720, (480, 320)
+        webview.create_window(title[:80] or "Kairos", f"{self.url}/?{q}", js_api=self, width=w, height=h,
+                              min_size=mn, background_color="#000000")
         return True
 
     def save_text(self, name: str, content: str) -> str | None:

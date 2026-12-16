@@ -4,7 +4,7 @@ import * as data from '../data';
 import type { Bar, SymbolInfo } from '../types';
 import { el, fmtNum, fmtPrice } from '../util';
 import type { Panel, PanelCtx } from './panels';
-import { modal } from './overlays';
+import { detachHead, modal } from './overlays';
 
 const IMPACT: Record<string, string> = { High: 'Alto', Medium: 'Medio', Low: 'Basso', Holiday: 'Festivo' };
 
@@ -88,7 +88,7 @@ export function correlPanel(ctx: PanelCtx): Panel {
 export async function statsModal(sym: SymbolInfo | null) {
   if (!sym) return;
   const box = el('div', { class: 'form' }, el('div', { class: 'muted' }, 'Calcolo le statistiche…'));
-  modal(`Statistiche · ${sym.name}`, box, undefined, 900).querySelector('.modal')!.classList.add('xl');
+  modal(detachHead(`Statistiche · ${sym.name}`, `panel=stats&sym=${encodeURIComponent(sym.key)}`, 960, 820), box, undefined, 900).querySelector('.modal')!.classList.add('xl');
   let bars: Bar[] = [];
   try { bars = await api.bars(sym.key, 3600, 8000); } catch (e: any) { box.replaceChildren(el('div', { class: 'muted' }, 'Dati non disponibili: ' + (e.message || e))); return; }
   if (bars.length < 48) { box.replaceChildren(el('div', { class: 'muted' }, 'Servono almeno 2 giorni di storico orario. Collega OANDA o scarica più giorni da Dukascopy nel pannello Feed e dati.')); return; }

@@ -7,16 +7,31 @@ export function toast(title: string, body = '', kind: '' | 'ok' | 'warn' | 'err'
   setTimeout(() => t.remove(), ms);
 }
 
-export function closeModals() { document.querySelectorAll('.modal-bg').forEach(m => m.remove()); }
+export function closeModals() { document.querySelectorAll('.modal-bg:not(.solo)').forEach(m => m.remove()); }
 
 export function modal(title: string | HTMLElement, body: HTMLElement, foot?: HTMLElement, width?: number) {
   closeModals();
   const m = el('div', { class: 'modal', style: width ? `width:${width}px` : undefined },
     typeof title === 'string' ? el('div', { class: 'modal-h' }, title) : title, el('div', { class: 'modal-b' }, body), foot || null);
-  const bg = el('div', { class: 'modal-bg', onmousedown: (e: MouseEvent) => { if (e.target === bg) bg.remove(); } }, m);
-  bg.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); bg.remove(); } });
+  // in una finestra staccata la finestra e' l'unico contenuto: non si chiude con Esc o clic sullo sfondo
+  const solo = document.body.classList.contains('panel-mode') && !document.querySelector('.modal-bg');
+  const bg = el('div', { class: 'modal-bg' + (solo ? ' solo' : ''), onmousedown: (e: MouseEvent) => { if (e.target === bg && !bg.classList.contains('solo')) bg.remove(); } }, m);
+  bg.addEventListener('keydown', e => { if (e.key === 'Escape' && !bg.classList.contains('solo')) { e.stopPropagation(); bg.remove(); } });
   document.body.appendChild(bg);
   return bg;
+}
+
+/** Intestazione di finestra con il pulsante per staccarla in una finestra propria (altro monitor). */
+export function detachHead(title: string, query: string, w = 1200, h = 820): HTMLElement {
+  const detached = document.body.classList.contains('panel-mode');
+  const head = el('div', { class: 'modal-h pk-h' }, el('span', {}, title), el('span', { class: 'flex1' }),
+    detached ? null : el('button', { class: 'btn sm', title: 'Apri in una finestra separata (es. su un altro monitor)', onclick: () => {
+      const native = (window as any).pywebview?.api;
+      if (native?.open_window) native.open_window(query, 'Kairos · ' + title); else window.open('/?' + query, '_blank', `width=${w},height=${h}`);
+      closeModals();
+    } }, '⧉ Stacca'),
+    detached ? null : el('button', { class: 'x', title: 'Chiudi', onclick: () => closeModals() }, '✕'));
+  return head;
 }
 
 export interface PickItem { label: string; desc?: string; hint?: string; cat?: string; run: () => void; html?: string; }

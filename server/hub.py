@@ -56,6 +56,7 @@ class Hub:
         self.listeners: list = []  # funzioni (kind, key, payload) chiamate a ogni evento (alert, mapping)
         self.status_providers: list = []
         self.msg_count: dict[str, int] = {}
+        self.pinned: dict[str, float] = {}
 
     # ---------------------------------------------------------------- publish
     def _touch(self, key: str, t: int, price: float) -> Last:
@@ -141,6 +142,21 @@ class Hub:
             pass
         finally:
             self.clients.discard(client)
+
+    def wanted(self, prefix: str) -> set[str]:
+        """Simboli di una sorgente che almeno un client sta guardando (grafici, watchlist, DOM...)."""
+        out: set[str] = set()
+        p = prefix + ":"
+        for c in self.clients:
+            for k in c.subs:
+                if k.startswith(p):
+                    out.add(k[len(p):])
+        out.update(k[len(p):] for k, t in list(self.pinned.items()) if k.startswith(p) and time.time() - t < 600)
+        return out
+
+    def pin(self, key: str) -> None:
+        """Interesse temporaneo (es. storico appena chiesto): il feed lo segue per qualche minuto."""
+        self.pinned[key] = time.time()
 
     def watch_snapshot(self) -> dict:
         out = {}

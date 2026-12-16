@@ -11,6 +11,8 @@ export interface IndMgrCtx {
   restore: (r: { id: string; inputs: Record<string, any> }) => void;
   all: () => void;
   editor: () => void;
+  info?: (c: Chart, uid: string) => void;
+  infoId?: (id: string) => void;
 }
 
 const SUGGESTED = ['vwap', 'volume', 'cvd', 'abszones', 'sessions', 'compvp', 'calendar', 'ema'];
@@ -36,7 +38,8 @@ export function indManager(x: number, y: number, ctx: IndMgrCtx) {
       sel = Math.min(sel, Math.max(0, res.length - 1));
       parts.push(el('div', { class: 'im-cat' }, `Risultati (${res.length})`));
       res.forEach((d, k) => parts.push(el('div', { class: 'im-row add' + (k === sel ? ' sel' : ''), onmousedown: (e: MouseEvent) => { e.preventDefault(); c.addIndicator(d.id); q = ''; search.value = ''; draw(); } },
-        el('span', { class: 'im-plus' }, '+'), el('span', { class: 'im-name' }, d.name), el('span', { class: 'im-tag' }, d.pane === 'sub' ? 'riquadro' : 'grafico'))));
+        el('span', { class: 'im-plus' }, '+'), el('span', { class: 'im-name' }, d.name), el('span', { class: 'im-tag' }, d.pane === 'sub' ? 'riquadro' : 'grafico'),
+        el('button', { class: 'im-btn info', title: 'Come funziona e come si usa', onmousedown: (e: MouseEvent) => { e.preventDefault(); e.stopPropagation(); closeIndManager(); ctx.infoId?.(d.id); } }, 'i'))));
       if (!res.length) parts.push(el('div', { class: 'im-empty' }, 'Nessun indicatore con questo nome.'));
       body.replaceChildren(...parts);
       return;
@@ -52,6 +55,7 @@ export function indManager(x: number, y: number, ctx: IndMgrCtx) {
         el('button', { class: 'sw' + (i.hidden ? '' : ' on'), title: i.hidden ? 'Mostra' : 'Nascondi', onclick: () => { c.toggleIndicator(i.uid); draw(); } }, el('span')),
         el('span', { class: 'im-name', title: i.def.name, onclick: () => { c.toggleIndicator(i.uid); draw(); } }, i.def.short || i.def.name, el('span', { class: 'im-args' }, ' ' + args(i.def, i.inputs))),
         el('span', { class: 'im-tag' }, i.pane === 'main' ? 'grafico' : 'riquadro'),
+        el('button', { class: 'im-btn info', title: 'Come funziona e come si usa', onclick: () => { closeIndManager(); ctx.info?.(c, i.uid); } }, 'i'),
         el('button', { class: 'im-btn', title: 'Impostazioni', onclick: () => { closeIndManager(); ctx.settings(c, i.uid); } }, '⚙'),
         el('button', { class: 'im-btn', title: 'Togli dal grafico', onclick: () => { c.removeIndicator(i.uid); draw(); } }, '✕')));
     }

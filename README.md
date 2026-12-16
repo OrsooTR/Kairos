@@ -32,6 +32,9 @@ Windows potrebbe mostrare l'avviso SmartScreen al primo avvio del launcher, perc
 
 | Cosa | Fonte | Account | Dettaglio |
 | --- | --- | --- | --- |
+| Forex, metalli, indici, materie prime, obbligazioni | **OANDA** (o Swissquote + Dukascopy) | Conto demo gratuito per indici e materie prime | Catalogo completo degli strumenti del conto |
+| Crypto spot e perpetual | **Binance** | Nessuno | Tutte le coppie in USDT/USDC/FDUSD/BTC/ETH/EUR e i perpetual, con trade e book |
+| Azioni ed ETF USA | **Alpaca** (IEX) | Conto paper gratuito | Quotazioni e trade in tempo reale, storico delle barre |
 | XAUUSD spot in tempo reale | **OANDA** | Conto demo gratuito + token API | Ogni tick bid/ask in streaming e storico candele da 5 secondi a 1 settimana |
 | XAUUSD spot in tempo reale, senza account | **Swissquote** (quotazioni pubbliche) | Nessuno | Bid/ask aggiornati circa una volta al secondo |
 | Storico tick XAUUSD | **Dukascopy** | Nessuno | Gli ultimi 10 giorni si scaricano da soli all'avvio; dal pannello Feed e dati ne prendi quanti vuoi |
@@ -75,6 +78,12 @@ Limiti da sapere:
 **Pannelli:** watchlist, DOM a 5 colonne con cumulato e squilibrio del book (sul grafico spot usa il book del perpetual spostato della basis), time & sales con lato e trade grandi evidenziati, alert, stato dei feed con ritardo in ms, download dello storico Dukascopy.
 
 **Alert:** illimitati. Quelli di prezzo e sulle trendline li calcola il server sui tick; quelli sugli indicatori (incroci col prezzo o con un valore, segnali ABS) vengono controllati a barra chiusa ogni 15 secondi. Arrivano come notifica di Windows (anche con Kairos ridotto nell'area di notifica), suono e Telegram opzionale. Alt + clic sul grafico crea un alert di prezzo; col tasto destro su una trendline selezionata, uno sulla linea.
+
+### Asset, finestre multiple e guide agli indicatori (0.9)
+
+- **Catalogo di tutti gli asset gratuiti.** Lettera qualsiasi o clic sul simbolo in alto: forex (tutte le coppie), metalli, indici, materie prime e obbligazioni CFD (OANDA; senza conto le coppie principali e i metalli con Swissquote e Dukascopy), crypto spot e perpetual di Binance, azioni ed ETF USA di Alpaca (feed IEX gratuito, massimo 30 simboli in streaming insieme). Filtri per categoria, icone, preferiti e recenti.
+- **Multi-monitor.** Il pulsante ⧉ stacca qualsiasi pannello, finestra di analisi o grafico in una finestra nativa da spostare sul secondo o terzo schermo. Le finestre staccate seguono il simbolo attivo della principale (o uno fisso) e condividono watchlist e alert. Tutte le voci anche nel menu Pannelli → Nuova finestra.
+- **Guida a ogni indicatore.** Il pulsante ⓘ apre una scheda con l'indicatore su un grafico reale, i segnali evidenziati e numerati, l'elenco degli ultimi segnali (clic per andare alla barra) e la spiegazione tecnica: funzionamento, uso operativo, limiti, parametri.
 
 ### Pannelli, tabelle e indicatori personalizzabili (0.8)
 
@@ -136,7 +145,7 @@ Pulsante **Opzioni** in alto, oppure Ctrl+K → *Volatilità e opzioni*. I dati 
 | Tasto | Azione |
 | --- | --- |
 | Ctrl+K | Cerca qualsiasi comando |
-| Lettere | Cerca simbolo |
+| Lettere | Cerca simbolo in tutti gli asset (Invio apre, Ctrl+Invio in watchlist, Maiusc+Invio in nuova finestra, Tab cambia categoria) |
 | Numeri + Invio | Timeframe (15 = 15m, 1h, 4h, 1d) |
 | / | Indicatori |
 | Alt+T / H / V / R / F | Trendline, orizzontale, verticale, rettangolo, Fibonacci |

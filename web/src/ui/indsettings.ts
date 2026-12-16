@@ -10,7 +10,7 @@ const SWATCHES = ['#E8EAED', '#9AA3AF', '#5B8CFF', '#22C3D6', '#3FA9F5', '#2BD99
 const KINDS: [string, string][] = [['line', 'Linea'], ['step', 'Gradini'], ['area', 'Area'], ['hist', 'Istogramma'], ['dots', 'Punti'], ['cross', 'Croci']];
 const DASHES: [string, string][] = [['solid', '────'], ['dashed', '─ ─ ─'], ['dotted', '·······']];
 
-export interface SettingsCtx { panel?: (c: Chart, panel: string, uid: string) => void; alert: (c: Chart, uid: string) => void; editor: (id: string) => void; }
+export interface SettingsCtx { info?: (c: Chart, uid: string) => void; panel?: (c: Chart, panel: string, uid: string) => void; alert: (c: Chart, uid: string) => void; editor: (id: string) => void; }
 
 export function indSettings(c: Chart, u: string, ctx: SettingsCtx) {
   const ind = c.inds.find(i => i.uid === u); if (!ind) return;
@@ -153,6 +153,7 @@ export function indSettings(c: Chart, u: string, ctx: SettingsCtx) {
     el('button', { class: 'btn', onclick: () => { c.removeIndicator(u); closeModals(); } }, 'Rimuovi'),
     def.id.startsWith('u_') ? el('button', { class: 'btn', onclick: () => { closeModals(); ctx.editor(def.id.slice(2)); } }, 'Modifica codice') : null,
     def.panel ? el('button', { class: 'btn', onclick: () => { closeModals(); ctx.panel?.(c, def.panel!, u); } }, '▦ Pannello dedicato') : null,
+    ctx.info ? el('button', { class: 'btn', title: 'Come funziona e come si usa', onclick: () => { closeModals(); ctx.info!(c, u); } }, 'ⓘ Guida') : null,
     el('button', { class: 'btn', onclick: () => { closeModals(); ctx.alert(c, u); } }, 'Crea alert'),
     el('button', { class: 'btn primary', onclick: () => closeModals() }, 'Fatto')), 720);
 }

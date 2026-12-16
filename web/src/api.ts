@@ -13,6 +13,7 @@ export async function sendJSON<T = any>(url: string, method: string, body?: any)
 
 export const api = {
   symbols: () => getJSON<SymbolInfo[]>('/api/symbols'),
+  symbol: (key: string) => getJSON<SymbolInfo>(`/api/symbol?key=${encodeURIComponent(key)}`),
   bars: (s: string, tf: number, limit: number, end?: number) =>
     getJSON<{ bars: Bar[]; pending?: boolean }>(`/api/bars?s=${encodeURIComponent(s)}&tf=${tf}&limit=${limit}${end ? `&end=${end}` : ''}`).then(r => r.bars),
   barsEx: (s: string, tf: number, limit: number) =>

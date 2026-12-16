@@ -29,6 +29,10 @@ export interface ChartOpts {
   onIndRemoved?: (c: Chart, r: { id: string; inputs: Record<string, any>; sub: boolean }) => void;
   onIndManager?: (c: Chart, x: number, y: number) => void;
   onIndPanel?: (c: Chart, panel: string, uid: string) => void;
+  /** scheda informativa dell'indicatore (spiegazione ed esempio sul grafico) */
+  onIndInfo?: (c: Chart, uid: string) => void;
+  /** disegno aggiuntivo sopra il grafico (usato dall'esempio nella scheda informativa) */
+  onOverlay?: (c: Chart, o: CanvasRenderingContext2D) => void;
 }
 
 const AXIS_W = 72, TIME_H = 24, HISTORY = 1500;
@@ -998,6 +1002,7 @@ export class Chart {
       if (this.ghost.p !== null) { const gy = Math.round(this.ym(this.ghost.p)) + 0.5; o.moveTo(0, gy); o.lineTo(this.plotW, gy); }
       o.stroke(); o.setLineDash([]);
     }
+    if (this.opts.onOverlay && this.bars.length) { o.save(); this.opts.onOverlay(this, o); o.restore(); }
     if (!this.cross || !this.bars.length) return;
     const { x, y, pane } = this.cross;
     const i = Math.round(this.ix(x)), cx = Math.round(this.xi(i)) + 0.5;
@@ -1085,7 +1090,7 @@ export class Chart {
     const off = !this.vis(ind) && !ind.hidden ? ' <span class="muted" title="Nascosto su questo timeframe">· tf</span>' : '';
     const tbl = this.tablePos(ind) !== 'off';
     return `<div class="row ${ind.hidden || off ? 'hidden-ind' : ''}" data-uid="${ind.uid}"><span class="ind-dot" style="background:${dotCol}"></span><span class="ind-name">${ind.def.short || ind.def.name}${args ? ' ' + args : ''}${off}</span>${ind.hidden ? '' : vals}` +
-      `<span class="acts">${ind.def.panel ? '<button data-a="panel" title="Apri il pannello dedicato">▦</button>' : ''}<button data-a="table" class="${tbl ? 'on' : ''}" title="Tabella sul grafico">▤</button><button data-a="hide" title="Mostra/nascondi">◐</button><button data-a="set" title="Impostazioni">⚙</button><button data-a="del" title="Rimuovi">✕</button></span></div>`;
+      `<span class="acts"><button data-a="info" class="info" title="Come funziona e come si usa">i</button>${ind.def.panel ? '<button data-a="panel" title="Apri il pannello dedicato">▦</button>' : ''}<button data-a="table" class="${tbl ? 'on' : ''}" title="Tabella sul grafico">▤</button><button data-a="hide" title="Mostra/nascondi">◐</button><button data-a="set" title="Impostazioni">⚙</button><button data-a="del" title="Rimuovi">✕</button></span></div>`;
   }
   private bindLegend(root: HTMLElement) {
     root.querySelectorAll<HTMLElement>('.leg-add').forEach(btn => {
@@ -1105,6 +1110,7 @@ export class Chart {
         const ind = this.inds.find(x => x.uid === u);
         if (a === 'hide') this.toggleIndicator(u); else if (a === 'del') this.removeIndicator(u);
         else if (a === 'panel' && ind?.def.panel) this.opts.onIndPanel?.(this, ind.def.panel, u);
+        else if (a === 'info') this.opts.onIndInfo?.(this, u);
         else if (a === 'table' && ind) this.setIndStyle(u, { table: this.tablePos(ind) === 'off' ? (ind.def.tableDefault && ind.def.tableDefault !== 'off' ? ind.def.tableDefault : 'tr') : 'off' });
         else this.opts.onIndSettings(this, u);
         this.renderLegend(); this.legendHover = true;

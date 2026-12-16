@@ -9,6 +9,7 @@ export interface SymbolInfo {
   key: string; name: string; venue: string; desc: string;
   tick: number; digits: number; trades: boolean; book: boolean; live: boolean;
   flow: string[]; book_from?: string;
+  cat?: string; icon?: { t: string; a?: string; b?: string };
 }
 
 /** [tempo ms, prezzo, quantita, lato: 1 acquisto aggressivo, -1 vendita] */
@@ -49,6 +50,8 @@ export interface AppState {
   /** indicatori rimossi di recente (per rimetterli con un clic) e conteggio d'uso */
   indRecent?: { id: string; inputs: Record<string, any>; sub: boolean; t: number }[];
   indUsage?: Record<string, number>;
+  favs?: { key: string; sym: string; name: string; cat: string; icon?: any }[];
+  recentSyms?: { key: string; sym: string; name: string; cat: string; icon?: any }[];
 }
 
 export interface Alert {

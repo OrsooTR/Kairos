@@ -1,5 +1,13 @@
 # Novità di Kairos
 
+## 0.9.0
+- Tutti gli asset gratuiti in un solo catalogo: forex, metalli, indici, materie prime, obbligazioni (OANDA o Swissquote/Dukascopy), crypto spot e perpetual (Binance), azioni ed ETF USA (Alpaca IEX), oltre ai mercati di contesto
+- Nuova ricerca simboli: filtri per categoria con il conteggio, icone per ogni tipo di asset, preferiti ★, recenti, tastiera completa (Invio apre, Ctrl+Invio in watchlist, Maiusc+Invio in una nuova finestra, Tab cambia categoria)
+- I simboli che richiedono OANDA o Alpaca restano visibili con l'indicazione del conto gratuito da collegare
+- Ogni pannello si stacca in una finestra propria da spostare su un altro monitor: watchlist, DOM, time & sales, alert, trading, calendario, correlazioni, fonti dati (⧉ nell'intestazione), più journal, statistiche, opzioni, COT, derivati, liquidazioni e grafici
+- Le finestre staccate restano collegate: seguono il simbolo del grafico attivo (o uno fisso), la watchlist e gli alert si aggiornano ovunque, il clic in una watchlist staccata apre il simbolo nella finestra principale
+- Pulsante ⓘ su ogni indicatore (legenda, gestore indicatori, impostazioni): scheda con esempio dal vivo sul grafico, segnali evidenziati e numerati, elenco degli ultimi segnali e spiegazione tecnica (come funziona, come usarlo, limiti, parametri)
+
 ## 0.8.2
 - Opzioni di nuovo disponibili: CBOE ha chiuso l'accesso automatico, ora le fonti sono Alpaca e OCC
 - Alpaca (conto paper gratuito): catena GLD completa con IV, greche, volumi e open interest. Chiavi da incollare in Pannelli → Opzioni o nel pannello Fonti dati; restano solo sul PC

@@ -1,7 +1,7 @@
 /* Journal dei trade: statistiche, curva dell'equity, dettaglio con screenshot, note e tag. */
 import { api } from '../api';
 import { el, fmtNum } from '../util';
-import { closeModals, modal, toast } from './overlays';
+import { closeModals, detachHead, modal, toast } from './overlays';
 
 export interface JEntry {
   id: string; source: string; sym: string; side: 'long' | 'short'; units: number; entry: number; exit: number | null;
@@ -47,7 +47,7 @@ function equityCanvas(xs: JEntry[]): HTMLCanvasElement {
 
 export async function journalModal() {
   const box = el('div', { class: 'journal' });
-  const bg = modal('Journal dei trade', box, undefined, 1200);
+  const bg = modal(detachHead('Journal dei trade', 'panel=journal'), box, undefined, 1200);
   bg.querySelector('.modal')!.classList.add('xl');
   let items: JEntry[] = [], filter = '', sel: JEntry | null = null;
   const load = async () => { items = (await api.journal()) as JEntry[]; draw(); };

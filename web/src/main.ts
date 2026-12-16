@@ -9,7 +9,7 @@ import { calendarPanel, correlPanel, countdown, nextEvent, statsModal } from './
 import { closeIndManager, indManager, refreshIndManager } from './ui/indmanager';
 import { journalModal } from './ui/journal';
 import { alertsPanel, dataPanel, domPanel, tapePanel, watchlist, type Panel, type PanelCtx } from './ui/panels';
-import { closeModals, menu, modal, picker, toast } from './ui/overlays';
+import { closeModals, detachHead, menu, modal, picker, toast } from './ui/overlays';
 import { registerScripts, scriptEditor, type Script } from './ui/scripts';
 import { tradeLines, tradeMenu, tradingPanel, type TradeSnap } from './ui/trading';
 import { indSettings as indSettingsDlg } from './ui/indsettings';
@@ -20,6 +20,8 @@ import { liqPanel } from './ui/liqpanel';
 import { symbolSearch as symSearchDlg, type CatItem } from './ui/symsearch';
 import { symIcon } from './ui/symicon';
 import { indInfo } from './ui/indinfo';
+import { mountHeatmap, type HeatPanel } from './heatmap/panel';
+import { Dock, emptyDock, type DockState } from './ui/dock';
 import { detachPanel } from './ui/panelkit';
 import { beep, debounce, el, fmtNum, fmtPrice, fmtVol, icon, parseTf, QUICK_TFS, setTz, tfLabel, TFS, uid } from './util';
 
@@ -44,8 +46,8 @@ class App {
   status: any = {};
   watchPx: Record<string, [number, number, number]> = {};
   panels: Panel[] = [];
-  slots: Record<'top' | 'bottom', { el: HTMLElement; head: HTMLElement; body: HTMLElement; panel: Panel | null }> = {} as any;
-  ws!: HTMLElement; side!: HTMLElement; sideTabs!: HTMLElement; quoteEl!: HTMLElement; qPrev = NaN;
+  dock!: Dock;
+  ws!: HTMLElement; sideTabs!: HTMLElement; quoteEl!: HTMLElement; qPrev = NaN;
   topSym!: HTMLElement; tfGroup!: HTMLElement; typeBtn!: HTMLElement; toolBtns = new Map<string, HTMLElement>();
   statusEl!: HTMLElement; magnetBtn!: HTMLElement;
   tsnap: TradeSnap = { connected: false };
@@ -76,13 +78,14 @@ class App {
       this.state.grid = 1; this.state.active = 0;
       this.state.charts = [{ sym: this.sym(follow) ? follow : this.state.charts[0].sym, tf: 300, type: 'candles', inds: [] }];
       this.state.side = { top: null, bottom: null };
+      const dk = emptyDock(); dk.right.items = [{ id: this.sideOnly, r: 1 }]; this.state.dock = dk;
       document.body.classList.add('side-mode');
     }
     if (this.detached) {
       // finestra staccata: un solo grafico, niente pannelli, stato non salvato
       let st: ChartState | null = null;
       try { st = JSON.parse(localStorage.getItem('kairos.detach.' + this.detached) || 'null'); } catch { st = null; }
-      this.state.grid = 1; this.state.active = 0; this.state.side = { top: null, bottom: null };
+      this.state.grid = 1; this.state.active = 0; this.state.side = { top: null, bottom: null }; this.state.dock = emptyDock();
       if (st) this.state.charts = [st];
       document.title = 'Kairos · ' + (this.sym(this.state.charts[0].sym)?.name || '') + ' ' + tfLabel(this.state.charts[0].tf);
     }
@@ -92,8 +95,7 @@ class App {
     this.layoutCharts();
     this.bindStream();
     this.bindKeys();
-    for (const k of ['top', 'bottom'] as const) { const id = this.state.side[k]; if (id) this.openPanel(id, true); }
-    this.syncSide();
+    this.dock.render();
     setInterval(() => this.renderQuote(), 250);
     setInterval(() => this.renderStatus(), 1000);
     onData(() => this.charts.forEach(c => c.invalidate(true)));
@@ -129,6 +131,16 @@ class App {
     st.templates ??= { layouts: [], inds: [] };
     st.ticket ??= { units: 1, type: 'market' };
     st.indRecent ??= []; st.indUsage ??= {};
+    // 0.10: dock libero; il vecchio pannello laterale a due slot diventa la colonna di destra
+    if (!st.dock) {
+      const dk = emptyDock();
+      for (const id of [st.side?.top, st.side?.bottom]) if (id) dk.right.items.push({ id, r: 1 });
+      dk.right.items.forEach(i => { i.r = 1 / dk.right.items.length; });
+      st.dock = dk;
+    }
+    const known = new Set(['watch', 'dom', 'tape', 'alerts', 'trade', 'cal', 'corr', 'data', 'heatmap']);
+    for (const r of ['left', 'right', 'bottom'] as const) st.dock[r].items = st.dock[r].items.filter(i => known.has(i.id));
+    st.dock.float = st.dock.float.filter(f => known.has(f.id));
     st.v = 4;
     return st;
   }
@@ -156,7 +168,7 @@ class App {
     this.tfGroup = el('div', { class: 'tf-group' });
     this.typeBtn = el('button', { class: 'tb-btn', title: 'Tipo di grafico', onclick: (e: MouseEvent) => this.typeMenu(e) });
     const top = el('div', { class: 'topbar' },
-      el('div', { class: 'brand', html: `<svg viewBox="0 0 32 32"><rect width="32" height="32" rx="3" fill="var(--accent)"/><path d="M8 22l6-8 4 5 6-9" stroke="#000" stroke-width="3.2" fill="none" stroke-linecap="square" stroke-linejoin="miter"/></svg>KAIROS` }),
+      el('div', { class: 'brand', html: `<img src="/logo-k.png" alt="" class="brand-k">KAIROS` }),
       this.topSym, el('div', { class: 'tb-sep' }), this.tfGroup,
       el('button', { class: 'tb-btn', title: 'Altri timeframe', html: '▾', onclick: (e: MouseEvent) => this.tfMenu(e) }),
       el('div', { class: 'tb-sep' }), this.typeBtn,
@@ -171,6 +183,7 @@ class App {
       el('button', { class: 'tb-btn', title: 'Journal dei trade', html: icon('journal'), onclick: () => journalModal() }),
       el('button', { class: 'tb-btn', title: 'Statistiche di sessione', html: icon('stats'), onclick: () => statsModal(this.active.sym) }),
       el('button', { class: 'tb-btn', title: 'Volatilità e opzioni: livelli, catena, esposizioni greche, flussi, superficie IV 3D', html: `${icon('cube')}Opzioni`, onclick: () => this.openVol() }),
+      el('button', { class: 'tb-btn hm-btn', title: 'Heatmap della liquidità: book completo, bolle dei volumi, iceberg, vista 3D', html: '<span class="hm-ico"></span>Heatmap', onclick: () => this.openHeatmap() }),
       el('button', { class: 'tb-btn', title: 'Pannelli di analisi: opzioni, COT, derivati, liquidazioni', html: `${icon('layout')}Pannelli ▾`, onclick: (e: MouseEvent) => this.panelsMenu(e) }),
       el('div', { class: 'flex1' }),
       el('button', { class: 'tb-btn cmd-btn', title: 'Comandi (Ctrl+K)', html: `${icon('search')}<span>Comando, simbolo, indicatore…</span><kbd>CTRL K</kbd>`, onclick: () => this.palette() }),
@@ -196,8 +209,6 @@ class App {
     this.ws = el('div', { class: 'workspace' });
     this.ws.addEventListener('chartmenu', (e: any) => this.chartMenu(e.detail));
     this.sideTabs = el('div', { class: 'side-tabs' });
-    const mkSlot = (k: 'top' | 'bottom') => { const head = el('div', { class: 'panel-h' }), body = el('div', { class: 'panel-b' }); const sl = el('div', { class: 'slot ' + k }, head, body); this.slots[k] = { el: sl, head, body, panel: null }; return sl; };
-    this.side = el('div', { class: 'side' }, el('div', { class: 'side-body' }, mkSlot('top'), mkSlot('bottom')), this.sideTabs);
     const ctx: PanelCtx = {
       symbols: () => this.symbols, active: () => this.active?.sym || null,
       // da una finestra staccata il clic apre il simbolo nella finestra principale
@@ -213,11 +224,26 @@ class App {
       snap: () => this.tsnap, sym: () => this.active?.sym || null, quote: () => ({ bid: this.active?.bid ?? NaN, ask: this.active?.ask ?? NaN }),
       ticket: () => this.state.ticket!, setTicket: (t: any) => { this.state.ticket = t; this.save(); }, openData: () => this.openPanel('data', true),
     };
-    this.panels = [watchlist(ctx), domPanel(ctx), tapePanel(ctx), alertsPanel(ctx), tradingPanel(tctx), calendarPanel(ctx), correlPanel(ctx), dataPanel(ctx)];
-    for (const p of this.panels) this.sideTabs.append(el('button', { class: 'tool', 'data-id': p.id, title: p.title, html: icon(p.icon), onclick: () => this.openPanel(p.id) }));
+    let hp: HeatPanel | null = null;
+    const heatPanel: Panel = {
+      id: 'heatmap', title: 'Heatmap della liquidità', icon: 'heat',
+      mount: b => { b.classList.add('hm-dock'); hp = mountHeatmap(b, { sources: this.hmSources() }); },
+      unmount: () => { hp?.destroy(); hp = null; },
+    };
+    this.panels = [watchlist(ctx), domPanel(ctx), tapePanel(ctx), alertsPanel(ctx), tradingPanel(tctx), calendarPanel(ctx), correlPanel(ctx), dataPanel(ctx), heatPanel];
+    for (const p of this.panels) this.sideTabs.append(el('button', { class: 'tool', 'data-id': p.id, title: p.title + ' · clic: apri/chiudi · trascina l\'intestazione del pannello per spostarlo', html: icon(p.icon), onclick: () => p.id === 'heatmap' ? this.openHeatmap(true) : this.openPanel(p.id) }));
+    this.dock = new Dock(this.state.dock as DockState, this.ws, {
+      panels: () => this.panels,
+      save: () => this.save(),
+      layout: () => requestAnimationFrame(() => this.charts.forEach(c => c.resize())),
+      detach: (id, sx, sy) => this.detachSide(id, sx, sy),
+      sizeOf: id => id === 'heatmap' ? { w: Math.round(innerWidth * 0.8), h: Math.round(innerHeight * 0.76) } : { w: 380, h: 560 },
+      solo: !!this.sideOnly,
+    });
+    this.dock.onChange = () => this.syncSide();
     // barra di stato
     this.statusEl = el('div', { class: 'statusbar' });
-    root.append(top, this.quoteEl, tb, this.ws, this.side, this.statusEl);
+    root.append(top, this.quoteEl, tb, this.dock.root, this.sideTabs, this.statusEl, this.dock.floats);
     if (this.detached) root.classList.add('detached');
     if (this.sideOnly) root.classList.add('side-mode');
     this.renderStatus();
@@ -236,21 +262,33 @@ class App {
         this.openPanels.forEach(p => p.refresh?.());
       } else if (m.t === 'alerts') { this.alerts = await api.alerts().catch(() => this.alerts); this.pushAlerts(); this.openPanels.find(p => p.id === 'alerts')?.refresh?.(); }
       else if (m.t === 'open' && !this.sideOnly && !this.detached && m.key) this.openSymbol(m.key);
+      else if (!this.sideOnly && !this.detached && (m.t === 'dock-drag' || m.t === 'dock-drop' || m.t === 'dock-back')) {
+        if (m.t === 'dock-drag') this.dock.externalMove(m.id, m.sx, m.sy);
+        else if (m.t === 'dock-back') { this.dock.open(m.id, 'right'); this.post({ t: 'docked', id: m.id }); }
+        else if (this.dock.externalDrop(m.id, m.sx, m.sy)) this.post({ t: 'docked', id: m.id });
+      } else if (m.t === 'docked' && this.sideOnly && m.id === this.sideOnly) this.closeSelf();
     };
+  }
+  /** Chiude questa finestra separata (pannello riagganciato alla principale). */
+  closeSelf() {
+    const native = (window as any).pywebview?.api;
+    if (native?.close_window) native.close_window(location.search.slice(1)); else window.close();
+    // il browser non chiude le finestre aperte a mano: avviso al posto del pannello
+    setTimeout(() => { if (!document.hidden) document.body.innerHTML = '<div style="padding:40px;font:13px Inter,sans-serif;color:#9aa3b2">Pannello rimesso nella finestra principale di Kairos. Puoi chiudere questa finestra.</div>'; }, 400);
   }
   post(m: any) { try { this.bus?.postMessage(m); } catch { /* */ } }
   /** Stacca un pannello laterale in una finestra propria. */
-  detachSide(id: string) {
+  detachSide(id: string, sx?: number, sy?: number) {
     const p = this.panels.find(x => x.id === id); if (!p) return;
     const native = (window as any).pywebview?.api;
-    if (native?.open_window) native.open_window(`panel=side:${id}`, 'Kairos · ' + p.title);
-    else window.open(`/?panel=side:${id}`, '_blank', 'width=420,height=760');
-    if (this.openPanels.some(x => x.id === id)) this.openPanel(id);
+    const big = id === 'heatmap';
+    if (native?.open_window) native.open_window(`panel=side:${id}`, 'Kairos · ' + p.title, sx ?? null, sy ?? null);
+    else window.open(`/?panel=side:${id}`, '_blank', big ? 'width=1500,height=900' : 'width=420,height=760');
+    if (this.dock.has(id)) this.dock.close(id);
   }
   openSidePanel(id: string) {
     const p = this.panels.find(x => x.id === id); if (!p) { document.title = 'Kairos'; return; }
     document.title = 'Kairos · ' + p.title;
-    const sl = this.slots[this.slotOf(id)];
     const symBtn = el('button', { class: 'tb-btn sym-btn', title: 'Simbolo del pannello', onclick: () => { this.follow = false; renderStrip(); this.symbolSearch(); } });
     const followBtn = el('button', { class: 'tb-btn', title: 'Segue il simbolo del grafico attivo nella finestra principale', onclick: () => { this.follow = !this.follow; renderStrip(); if (this.follow) { const k = localStorage.getItem('kairos.activeSym'); if (k) this.openSymbol(k); } } });
     const renderStrip = () => {
@@ -260,13 +298,39 @@ class App {
       followBtn.classList.toggle('on', this.follow);
     };
     this.renderSideStrip = renderStrip;
-    const strip = el('div', { class: 'side-strip' }, el('span', { class: 'brand-mini' }, 'KAIROS'), symBtn, el('span', { class: 'flex1' }), followBtn);
-    this.side.prepend(strip);
-    this.openPanel(id, true);
-    sl.head.querySelector('.x')?.remove();
+    // maniglia per rimettere il pannello nella finestra principale trascinandolo sopra di essa
+    const back = el('button', { class: 'tb-btn dock-back', title: 'Trascina sopra la finestra principale di Kairos e rilascia dove vuoi agganciarlo (il fantasma ti mostra la posizione). Un clic lo rimette a destra.' }, '⇱ Rimetti in Kairos');
+    back.addEventListener('pointerdown', e => {
+      back.setPointerCapture(e.pointerId);
+      const sx0 = e.screenX, sy0 = e.screenY; let moved = false;
+      const mv = (ev: PointerEvent) => { if (!moved && Math.hypot(ev.screenX - sx0, ev.screenY - sy0) < 5) return; moved = true; document.body.classList.add('dk-dragging'); this.post({ t: 'dock-drag', id, sx: ev.screenX, sy: ev.screenY }); };
+      const up = (ev: PointerEvent) => {
+        back.removeEventListener('pointermove', mv); back.removeEventListener('pointerup', up);
+        document.body.classList.remove('dk-dragging');
+        this.post(moved ? { t: 'dock-drop', id, sx: ev.screenX, sy: ev.screenY } : { t: 'dock-back', id });
+      };
+      back.addEventListener('pointermove', mv); back.addEventListener('pointerup', up);
+    });
+    const strip = el('div', { class: 'side-strip' }, el('img', { src: '/logo-k.png', class: 'brand-k' }), symBtn, el('span', { class: 'flex1' }), followBtn, back);
+    this.dock.root.prepend(strip);
     renderStrip();
   }
   renderSideStrip: () => void = () => {};
+
+  /** Sorgenti di book per la heatmap a partire dal simbolo del grafico attivo. */
+  hmSources(key = this.active?.sym?.key || ''): string[] {
+    const [src, name0 = ''] = key.split(':'), name = name0.toUpperCase();
+    if (name.startsWith('XAU') || src === 'demo' || src === 'spot') return ['bf:XAUUSDT', 'by:XAUUSDT'];
+    if (src === 'bperp' || src === 'binance') return [`bf:${name}`];
+    if (src === 'bspot') return [`bs:${name}`];
+    if (src === 'bybit') return [`by:${name}`];
+    return ['bf:XAUUSDT', 'by:XAUUSDT'];
+  }
+  /** Heatmap della liquidita': finestra flottante grande, poi agganciabile dove si vuole o staccabile. */
+  openHeatmap(toggle = false) {
+    if (this.dock.has('heatmap')) { if (toggle) this.dock.close('heatmap'); else this.dock.open('heatmap'); return; }
+    this.dock.openFloat('heatmap', Math.round(innerWidth * 0.82), Math.round(innerHeight * 0.78));
+  }
 
   /** Scheda informativa dell'indicatore: esempio sul grafico attivo e spiegazione tecnica. */
   indInfoFor(c: Chart, u: string) {
@@ -279,32 +343,15 @@ class App {
     indInfo({ def, sym: c?.sym || null, tf: c?.tf || 300, theme: this.state.theme, onAdd: () => c?.addIndicator(id) });
   }
 
-  slotOf(id: string): 'top' | 'bottom' { return id === 'dom' || id === 'tape' || id === 'trade' ? 'bottom' : 'top'; }
-  get openPanels(): Panel[] { return (['top', 'bottom'] as const).map(k => this.slots[k].panel).filter(Boolean) as Panel[]; }
+  get openPanels(): Panel[] { return this.dock ? this.dock.mounted() : []; }
 
-  /** Apre il pannello nel suo slot; se è già aperto lo chiude. */
+  /** Apre o chiude un pannello del dock (force = apri sempre). */
   openPanel(id: string, force = false) {
-    const k = this.slotOf(id), sl = this.slots[k];
-    const closing = !force && sl.panel?.id === id;
-    sl.panel?.unmount(); sl.panel = null;
-    if (!closing) {
-      const p = this.panels.find(x => x.id === id)!;
-      sl.head.replaceChildren(el('span', {}, p.title), el('span', { class: 'sp' }));
-      sl.body.replaceChildren(); sl.body.className = 'panel-b';
-      p.mount(sl.body, sl.head);
-      if (!this.sideOnly) sl.head.append(el('button', { class: 'x dt', title: 'Stacca in una finestra (altro monitor)', onclick: () => this.detachSide(id) }, '⧉'));
-      sl.head.append(el('button', { class: 'x', title: 'Chiudi', onclick: () => this.openPanel(id) }, '✕'));
-      sl.panel = p;
-    }
-    this.state.side[k] = sl.panel?.id || null;
-    this.syncSide(); this.save();
+    if (force) this.dock.open(id, 'right'); else this.dock.toggle(id, 'right');
   }
   syncSide() {
-    const ids = this.openPanels.map(p => p.id);
+    const ids = this.dock.ids();
     this.sideTabs.querySelectorAll('.tool').forEach(b => b.classList.toggle('on', ids.includes((b as HTMLElement).dataset.id!)));
-    for (const k of ['top', 'bottom'] as const) this.slots[k].el.classList.toggle('hidden', !this.slots[k].panel);
-    this.side.classList.toggle('collapsed', !ids.length);
-    this.charts.forEach(c => c.resize());
   }
 
   layoutCharts() {
@@ -420,6 +467,7 @@ class App {
       { label: 'COT CFTC', hint: 'posizionamento settimanale', run: () => this.openDataPanel('cot') },
       { label: 'Derivati perpetual', hint: 'funding, OI, long/short, taker', run: () => this.openDataPanel('derivs') },
       { label: 'Liquidazioni', hint: 'eventi reali e mappa stimata', run: () => this.openDataPanel('liq') },
+      { label: 'Heatmap della liquidità', hint: 'book completo stile Bookmap, bolle 3D', run: () => this.openHeatmap() },
       '-',
       { label: 'Calendario economico', hint: 'pannello laterale', run: () => this.openDataPanel('calendar') },
       { label: 'Correlazioni', hint: 'pannello laterale', run: () => this.openDataPanel('corr') },
@@ -428,6 +476,7 @@ class App {
       { label: '⧉ Nuova finestra: COT', hint: 'altro monitor', run: () => detachPanel('cot', 'COT') },
       { label: '⧉ Nuova finestra: Derivati', hint: 'altro monitor', run: () => detachPanel('derivs', 'Derivati') },
       { label: '⧉ Nuova finestra: Liquidazioni', hint: 'altro monitor', run: () => detachPanel('liq', 'Liquidazioni') },
+      { label: '⧉ Nuova finestra: Heatmap della liquidità', hint: 'altro monitor', run: () => this.detachSide('heatmap') },
       { label: '⧉ Nuova finestra: grafico attivo', hint: 'altro monitor', run: () => this.detach() },
       ...this.panels.map(p => ({ label: `⧉ Nuova finestra: ${p.title}`, hint: 'altro monitor', run: () => this.detachSide(p.id) })),
     ]);
@@ -641,6 +690,11 @@ class App {
     for (const t of TOOLS) items.push({ label: `Disegna: ${t.name}`, cat: 'Strumenti', hint: t.key, run: () => this.setTool(t.id) });
     for (const p of this.panels) items.push({ label: `Pannello: ${p.title}`, cat: 'Pannelli', run: () => this.openPanel(p.id) });
     for (const p of this.panels) items.push({ label: `Stacca in una nuova finestra: ${p.title}`, cat: 'Finestre', run: () => this.detachSide(p.id) });
+    for (const p of this.panels) items.push({ label: `Finestra flottante: ${p.title}`, cat: 'Finestre', run: () => { if (!this.dock.has(p.id)) this.dock.open(p.id); this.dock.toFloat(p.id); } });
+    items.push({ label: 'Ripristina la disposizione dei pannelli (watchlist e DOM a destra)', cat: 'Finestre', run: () => {
+      for (const id of this.dock.ids()) this.dock.close(id);
+      this.dock.open('watch', 'right'); this.dock.open('dom', 'right');
+    } });
     for (const [id, t] of [['options', 'Volatilità e opzioni'], ['cot', 'COT'], ['derivs', 'Derivati'], ['liq', 'Liquidazioni'], ['journal', 'Journal']] as const) items.push({ label: `Stacca in una nuova finestra: ${t}`, cat: 'Finestre', run: () => detachPanel(id, t) });
     items.push(
       { label: 'Cambia tema: Neutro / Terminal / Graphite', cat: 'Vista', run: () => this.toggleTheme() },
@@ -660,6 +714,7 @@ class App {
       { label: 'COT CFTC: posizionamento sull\'oro per categoria', cat: 'Analisi', run: () => this.openDataPanel('cot') },
       { label: 'Derivati: funding, open interest, long/short, flusso taker', cat: 'Analisi', run: () => this.openDataPanel('derivs') },
       { label: 'Liquidazioni: eventi reali e mappa stimata', cat: 'Analisi', run: () => this.openDataPanel('liq') },
+      { label: 'Heatmap della liquidità (book completo, bolle 3D, iceberg)', cat: 'Analisi', run: () => this.openHeatmap() },
       { label: 'Journal dei trade', cat: 'Trading', run: () => journalModal() },
       { label: 'Pannello trading OANDA', cat: 'Trading', run: () => this.openPanel('trade', true) },
       { label: 'Calendario economico', cat: 'Pannelli', run: () => this.openPanel('cal', true) },
@@ -901,6 +956,14 @@ if (panelQ && !panelQ.startsWith('side:')) {
     document.documentElement.dataset.theme = st?.theme || 'neutro'; setTz(st?.tz || 'local');
     const titles: Record<string, string> = { options: 'Volatilità e opzioni', cot: 'COT', derivs: 'Derivati', liq: 'Liquidazioni' };
     document.title = 'Kairos · ' + (titles[panelQ] || panelQ);
+    if (panelQ === 'heatmap') {
+      document.title = 'Kairos · Heatmap della liquidità';
+      const host = el('div', { style: 'position:fixed;inset:0;display:flex' }); document.body.append(host);
+      const k = localStorage.getItem('kairos.activeSym') || '';
+      const n = k.split(':')[1]?.toUpperCase() || '';
+      mountHeatmap(host, { sources: k.startsWith('bperp:') || k.startsWith('binance:') ? [`bf:${n}`] : k.startsWith('bspot:') ? [`bs:${n}`] : undefined });
+      return;
+    }
     if (panelQ === 'journal') { document.title = 'Kairos · Journal'; journalModal(); return; }
     if (panelQ === 'stats') { const k = new URLSearchParams(location.search).get('sym') || 'spot:XAUUSD'; api.symbol(k).then(si => { document.title = 'Kairos · Statistiche ' + si.name; statsModal({ ...si, flow: si.flow || [] }); }); return; }
     if (panelQ === 'options') volatilityWindow(() => null); else if (panelQ === 'cot') cotPanel(); else if (panelQ === 'derivs') derivPanel(); else if (panelQ === 'liq') liqPanel();

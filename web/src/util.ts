@@ -134,6 +134,7 @@ export function beep(freq = 880, ms = 180) {
 }
 
 export const ICON: Record<string, string> = {
+  heat: '<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 9h7M13 9h8M3 14h4M10 14h11" stroke-width="2.2"/><circle cx="15" cy="17.5" r="1.4" fill="currentColor"/>',
   cursor: '<path d="M5 3l14 7-6 2-2 6z"/>',
   cross: '<path d="M12 3v18M3 12h18"/>',
   trend: '<path d="M4 19L20 5"/><circle cx="4" cy="19" r="1.6"/><circle cx="20" cy="5" r="1.6"/>',

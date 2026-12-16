@@ -72,21 +72,51 @@ class Api:
     def __init__(self, url: str = ""):
         self.url = url
 
-    def open_window(self, query: str, title: str = "Kairos") -> bool:
+    def open_window(self, query: str, title: str = "Kairos", x=None, y=None) -> bool:
         """Finestra aggiuntiva (es. un grafico staccato da spostare su un altro monitor)."""
         import webview
 
         q = re.sub(r"[^\w=&:.%\-]", "", query or "")
         # dimensioni iniziali per tipo: pannelli laterali stretti, finestre di analisi larghe, grafici medi
-        if q.startswith("panel=side:"):
+        if q.startswith("panel=side:heatmap"):
+            w, h, mn = 1500, 900, (640, 420)
+        elif q.startswith("panel=side:"):
             w, h, mn = 420, 820, (300, 300)
         elif q.startswith("panel="):
             w, h, mn = 1320, 860, (640, 420)
         else:
             w, h, mn = 1100, 720, (480, 320)
-        webview.create_window(title[:80] or "Kairos", f"{self.url}/?{q}", js_api=self, width=w, height=h,
-                              min_size=mn, background_color="#000000")
+        pos = {}
+        try:
+            if x is not None and y is not None:
+                pos = {"x": int(float(x)) - 40, "y": int(float(y)) - 16}
+        except (TypeError, ValueError):
+            pos = {}
+        win = webview.create_window(title[:80] or "Kairos", f"{self.url}/?{q}", js_api=self, width=w, height=h,
+                                    min_size=mn, background_color="#000000", **pos)
+
+        def shown():
+            _dark_titlebar(win)
+            _window_icon(win)
+        win.events.shown += shown
         return True
+
+    def close_window(self, query: str) -> bool:
+        """Chiude la finestra separata con questo indirizzo (pannello riagganciato alla finestra principale)."""
+        import webview
+
+        q = re.sub(r"[^\w=&:.%\-]", "", query or "")
+        if not q:
+            return False
+        for w in list(webview.windows):
+            try:
+                url = w.get_current_url() or ""
+            except Exception:
+                url = getattr(w, "real_url", "") or ""
+            if url.endswith("?" + q) or ("?" + q) in url:
+                w.destroy()
+                return True
+        return False
 
     def save_text(self, name: str, content: str) -> str | None:
         """Salva un file di testo (CSV) chiedendo dove, con la finestra di salvataggio di Windows."""
@@ -139,6 +169,37 @@ def _windows_identity() -> None:
         import ctypes
 
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_ID)
+    except Exception:
+        pass
+
+
+def _window_icon(window) -> None:
+    """Logo di Kairos sulla finestra e nella barra delle applicazioni (WinForms userebbe quello di Python)."""
+    if sys.platform != "win32" or not ICON.exists():
+        return
+    try:
+        import ctypes
+
+        u = ctypes.windll.user32
+        u.LoadImageW.restype = ctypes.c_void_p
+        u.LoadImageW.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p, ctypes.c_uint, ctypes.c_int, ctypes.c_int, ctypes.c_uint]
+        u.SendMessageW.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_void_p, ctypes.c_void_p]
+        hwnd = ctypes.c_void_p(int(window.native.Handle.ToInt64()))
+        big = u.LoadImageW(None, str(ICON), 1, u.GetSystemMetrics(11), u.GetSystemMetrics(12), 0x10)
+        small = u.LoadImageW(None, str(ICON), 1, u.GetSystemMetrics(49), u.GetSystemMetrics(50), 0x10)
+        if big:
+            u.SendMessageW(hwnd, 0x80, ctypes.c_void_p(1), ctypes.c_void_p(big))      # WM_SETICON, ICON_BIG
+        if small:
+            u.SendMessageW(hwnd, 0x80, ctypes.c_void_p(0), ctypes.c_void_p(small))    # ICON_SMALL
+        try:
+            setcl = u.SetClassLongPtrW
+            setcl.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p]
+            if big:
+                setcl(hwnd, -14, ctypes.c_void_p(big))      # GCLP_HICON
+            if small:
+                setcl(hwnd, -34, ctypes.c_void_p(small))    # GCLP_HICONSM
+        except Exception:
+            pass
     except Exception:
         pass
 
@@ -225,6 +286,7 @@ def main() -> None:
 
     def on_shown():
         _dark_titlebar(window)
+        _window_icon(window)
 
     def on_maximized():
         st["maximized"] = True

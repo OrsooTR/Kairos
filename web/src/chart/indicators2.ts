@@ -45,14 +45,50 @@ function sessionKey(t: number, mode: string): { key: number; name: string } {
 }
 
 /** Profili di volume: nodi ad alto e basso volume (picchi e valli locali). */
-function nodes(rows: { p: number; v: number }[]) {
-  const n = rows.length, sm = rows.map((_, i) => { let s = 0, c = 0; for (let k = Math.max(0, i - 2); k <= Math.min(n - 1, i + 2); k++) { s += rows[k].v; c++; } return s / c; });
-  const mean = sm.reduce((a, b) => a + b, 0) / Math.max(1, n), hvn: number[] = [], lvn: number[] = [];
-  for (let i = 2; i < n - 2; i++) {
-    if (sm[i] >= sm[i - 1] && sm[i] >= sm[i + 1] && sm[i] >= sm[i - 2] && sm[i] >= sm[i + 2] && sm[i] > mean * 1.3) hvn.push(rows[i].p);
-    if (sm[i] <= sm[i - 1] && sm[i] <= sm[i + 1] && sm[i] <= sm[i - 2] && sm[i] <= sm[i + 2] && sm[i] < mean * 0.55) lvn.push(rows[i].p);
+/**
+ * Nodi del profilo per prominenza, non per semplice minimo locale.
+ * HVN = picchi che emergono davvero dal profilo; LVN = la valle tra due HVN significativi, profonda almeno il 45%
+ * rispetto al picco piu' basso dei due. Le code del profilo (dove il prezzo si e' appena esteso con poco volume)
+ * non hanno un nodo sul lato esterno, quindi non producono LVN.
+ */
+function nodes(rows: { p: number; v: number }[], maxEach = 6) {
+  const n = rows.length; if (n < 7) return { hvn: [] as number[], lvn: [] as number[] };
+  // lisciatura gaussiana adattata al numero di righe
+  const sig = Math.max(1.2, n / 60), rad = Math.ceil(sig * 2.5);
+  const w = Array.from({ length: 2 * rad + 1 }, (_, k) => Math.exp(-((k - rad) ** 2) / (2 * sig * sig)));
+  const sm = rows.map((_, i) => { let s = 0, c = 0; for (let k = -rad; k <= rad; k++) { const j = i + k; if (j < 0 || j >= n) continue; s += rows[j].v * w[k + rad]; c += w[k + rad]; } return s / c; });
+  const top = Math.max(...sm) || 1;
+  const minSep = Math.max(3, Math.round(n * 0.04));
+  // picchi con la loro prominenza topografica
+  const peaks: { i: number; prom: number }[] = [];
+  for (let i = 1; i < n - 1; i++) {
+    if (!(sm[i] >= sm[i - 1] && sm[i] > sm[i + 1])) continue;
+    let l = sm[i], r = sm[i];
+    for (let j = i - 1; j >= 0 && sm[j] <= sm[i]; j--) l = Math.min(l, sm[j]);
+    for (let j = i + 1; j < n && sm[j] <= sm[i]; j++) r = Math.min(r, sm[j]);
+    const prom = sm[i] - Math.max(l, r);
+    if (prom >= top * 0.12 && sm[i] >= top * 0.25) peaks.push({ i, prom });
   }
-  return { hvn, lvn };
+  // il POC e' sempre un nodo
+  const poc = sm.indexOf(top);
+  if (!peaks.some(p => p.i === poc)) peaks.push({ i: poc, prom: top });
+  peaks.sort((a, b) => b.prom - a.prom);
+  const hv: number[] = [];
+  for (const p of peaks) if (hv.every(j => Math.abs(j - p.i) >= minSep)) hv.push(p.i);
+  hv.sort((a, b) => a - b);
+  // valli tra HVN consecutivi
+  const valleys: { i: number; depth: number }[] = [];
+  for (let k = 0; k + 1 < hv.length; k++) {
+    const a = hv[k], b = hv[k + 1];
+    let m = a; for (let j = a; j <= b; j++) if (sm[j] < sm[m]) m = j;
+    const ref = Math.min(sm[a], sm[b]);
+    const depth = 1 - sm[m] / ref;
+    if (depth >= 0.45 && m - a >= 2 && b - m >= 2) valleys.push({ i: m, depth });
+  }
+  valleys.sort((a, b) => b.depth - a.depth);
+  const lv = valleys.slice(0, maxEach).map(v => v.i).sort((a, b) => a - b);
+  const hvTop = hv.map(i => ({ i, v: sm[i] })).sort((a, b) => b.v - a.v).slice(0, maxEach).map(x => x.i).sort((a, b) => a - b);
+  return { hvn: hvTop.map(i => rows[i].p), lvn: lv.map(i => rows[i].p) };
 }
 
 // ------------------------------------------------------------------ ABS Zones su CVD 1m

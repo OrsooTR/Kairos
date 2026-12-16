@@ -41,6 +41,8 @@ export interface AppState {
   drawings: Record<string, Drawing[]>;
   watch: string[];
   side: { top: string | null; bottom: string | null };
+  /** disposizione dei pannelli: zone a sinistra, destra, sotto e finestre flottanti */
+  dock?: import('./ui/dock').DockState;
   tz: 'local' | 'utc';
   magnet: boolean;
   bigTradeMin: number;

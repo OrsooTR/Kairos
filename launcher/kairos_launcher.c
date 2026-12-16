@@ -25,7 +25,7 @@
 #define NOTES_URL L"https://raw.githubusercontent.com/" REPO L"/" BRANCH L"/CHANGELOG.md"
 #define ZIP_URL L"https://github.com/" REPO L"/archive/refs/heads/" BRANCH L".zip"
 #define REPO_URL L"https://github.com/" REPO
-#define LAUNCHER_VERSION L"1.2.0"
+#define LAUNCHER_VERSION L"1.3.0"
 #define NEW_LAUNCHER L"launcher\\KairosLauncher.exe"
 
 #define WM_APP_REDRAW (WM_APP + 1)

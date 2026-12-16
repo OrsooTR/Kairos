@@ -497,32 +497,6 @@ export const INDICATORS: IndDef[] = [
       }
     },
   },
-  {
-    id: 'heatmap', name: 'Heatmap della liquidità del book', short: 'Heatmap', cat: 'Volume e order flow', pane: 'main', needsBook: true, drawBehind: true,
-    desc: 'Registra il book dal momento in cui la attivi. Sul grafico XAUUSD spot usa il book del perpetual spostato della basis.',
-    inputs: [{ key: 'clip', label: 'Saturazione (percentile)', type: 'int', def: 97, min: 50, max: 100 }, { key: 'log', label: 'Scala logaritmica (più leggibile)', type: 'bool', def: true }, { key: 'floor', label: 'Nascondi sotto % del massimo', type: 'int', def: 4, min: 0, max: 50 }],
-    compute: () => ({ s: {}, plots: [] }),
-    draw: (d: DrawCtx, _o, inp) => {
-      const c = d.chart, snaps = c.bookSnaps as { t: number; bids: [number, number][]; asks: [number, number][] }[];
-      if (!snaps.length) return;
-      const shift = c.sym?.book ? 0 : c.basis || 0, row = c.autoRow(), t0 = c.tIdx(d.from - 1), g = d.g;
-      const qs: number[] = []; for (let k = Math.max(0, snaps.length - 300); k < snaps.length; k++) for (const [, q] of snaps[k].bids.concat(snaps[k].asks)) qs.push(q);
-      qs.sort((a, b) => a - b); const cap = qs[Math.floor((qs.length - 1) * inp.clip / 100)] || 1;
-      let lastX = -1;
-      for (let k = 0; k < snaps.length; k++) {
-        const s = snaps[k]; if (s.t < t0) continue;
-        const x = Math.round(c.xt(s.t)); if (x === lastX) continue;
-        const nx = k + 1 < snaps.length ? Math.round(c.xt(snaps[k + 1].t)) : Math.round(c.xt(Date.now()));
-        const w = Math.max(1, Math.min(nx, d.plotW) - x); lastX = x;
-        const agg = new Map<number, number>();
-        for (const [p, q] of s.bids.concat(s.asks)) { const r = Math.floor((p + shift) / row + 1e-7); agg.set(r, (agg.get(r) || 0) + q); }
-        agg.forEach((q, r) => {
-          const k = inp.log ? Math.log1p(q) / Math.log1p(cap) : q / cap; if (k * 100 < inp.floor) return;
-          const yT = d.y((r + 1) * row), yB = d.y(r * row); g.fillStyle = heat(k); g.fillRect(x, yT, w, Math.max(1, yB - yT));
-        });
-      }
-    },
-  },
   // ------------------------------------------------------------ riquadri inferiori
   {
     id: 'volume', name: 'Volume', short: 'Vol', cat: 'Volume e order flow', pane: 'sub',

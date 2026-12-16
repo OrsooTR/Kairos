@@ -5,15 +5,18 @@ import argparse
 import asyncio
 import json
 import os
+import struct
 import subprocess
 import sys
+import time
 import webbrowser
+import zlib
 from contextlib import asynccontextmanager
 
 import httpx
 import numpy as np
 from fastapi import Body, FastAPI, HTTPException, WebSocket
-from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from .alerts import Alerts
@@ -40,6 +43,7 @@ from .feeds.crypto import BinancePerpAll, BinanceSpotAll
 from .feeds.stocks import StocksFeed
 from .trading import Trading
 from .mapping import FlowMapper
+from .heatmap import HeatmapService, Col
 from .store import TickStore, now_ms
 
 FEEDS = {"spot": SpotFeed, "binance": BinanceFeed, "bybit": BybitFeed, "ctx": ContextFeed, "demo": DemoFeed,
@@ -80,6 +84,7 @@ class App:
         self.trading = Trading(self, cfg.get("trading", {}))
         self.shutdown_hooks: list = []
         self.options = Options(self)
+        self.heatmap = HeatmapService(DATA_DIR, cfg.get("heatmap", {}))
         self.hub.status_providers.append(lambda: {"feeds": {n: f.status() for n, f in self.feeds.items()}})
 
     def symbols(self) -> list[dict]:
@@ -213,7 +218,8 @@ def create_app(cfg: dict, demo: bool) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_app):
         tasks = [asyncio.create_task(core.hub.run()), asyncio.create_task(core.alerts.run()),
-                 asyncio.create_task(core.insights.run()), asyncio.create_task(core.trading.run())]
+                 asyncio.create_task(core.insights.run()), asyncio.create_task(core.trading.run()),
+                 asyncio.create_task(core.heatmap.run())]
         for f in core.feeds.values():
             tasks.append(asyncio.create_task(f.start()))
         yield
@@ -569,6 +575,107 @@ def create_app(cfg: dict, demo: bool) -> FastAPI:
         if a is None:
             raise HTTPException(404)
         return a
+
+    # ------------------------------------------------------------ heatmap della liquidita'
+    def hm_sources_for(key: str) -> list[str]:
+        """Sorgenti di book adatte al simbolo di un grafico (l'oro usa Binance e Bybit insieme)."""
+        src, _, name = key.partition(":")
+        name = name.upper()
+        if name.startswith("XAU") or src == "demo":
+            return ["bf:XAUUSDT", "by:XAUUSDT"]
+        if src in ("bperp", "binance"):
+            return [f"bf:{name}"]
+        if src == "bspot":
+            return [f"bs:{name}"]
+        if src == "bybit":
+            return [f"by:{name}"]
+        return ["bf:XAUUSDT", "by:XAUUSDT"]
+
+    @app.get("/api/heatmap/sources")
+    async def hm_sources(q: str = "", sym: str = ""):
+        out = {"active": core.heatmap.status(), "default": hm_sources_for(sym) if sym else ["bf:XAUUSDT", "by:XAUUSDT"], "list": []}
+        res = core.catalog.search(q, "", 40) if q else core.catalog.search("", "perp", 30)
+        seen = set()
+        for it in res.get("items", []):
+            src, _, name = it["key"].partition(":")
+            keys = {"bperp": [f"bf:{name}", f"by:{name}"], "binance": [f"bf:{name}"], "bybit": [f"by:{name}"], "bspot": [f"bs:{name}"]}.get(src, [])
+            for k in keys:
+                if k in seen:
+                    continue
+                seen.add(k)
+                out["list"].append({"src": k, "sym": name, "name": it.get("name", name), "icon": it.get("icon")})
+        return out
+
+    @app.get("/api/heatmap/meta")
+    async def hm_meta(src: str):
+        try:
+            return [core.heatmap.get(s).meta() for s in src.split(",") if s]
+        except ValueError as exc:
+            raise HTTPException(400, str(exc))
+
+    @app.get("/api/heatmap/history")
+    async def hm_history(src: str, start: float, end: float, res: float = 500, lo: float = 0, hi: float = 0):
+        """Colonne registrate nell'intervallo (binario compresso): intestazione JSON + colonne."""
+        try:
+            e = core.heatmap.get(src)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc))
+        res = max(500.0, min(res, 3600_000.0))
+        end = min(end, time.time() * 1000 + 1000)
+        if end - start > 8 * 86400_000:
+            start = end - 8 * 86400_000
+        ilo = ihi = None
+        if lo > 0 and hi > lo and e.bucket:
+            ilo, ihi = int(lo / e.bucket), int(hi / e.bucket) + 1
+        cols = await asyncio.to_thread(e.history, start, end, res, ilo, ihi)
+        head = json.dumps({**e.meta(), "res": res, "n": len(cols)}).encode()
+        body = struct.pack("<I", len(head)) + head + b"".join(c.encode() for c in cols)
+        return Response(zlib.compress(body, 3), media_type="application/octet-stream")
+
+    @app.websocket("/ws/heatmap")
+    async def ws_heatmap(socket: WebSocket):
+        """Colonne in tempo reale (un byte con l'indice della sorgente + colonna) e stato delle sorgenti ogni 2 s."""
+        await socket.accept()
+        srcs = [s for s in socket.query_params.get("src", "").split(",") if s][:6]
+        try:
+            engines = [core.heatmap.get(s) for s in srcs]
+        except ValueError:
+            await socket.close()
+            return
+        q: asyncio.Queue = asyncio.Queue(maxsize=600)
+        queues = []
+        for i, e in enumerate(engines):
+            qi: asyncio.Queue = asyncio.Queue(maxsize=600)
+            e.subs.add(qi)
+            queues.append(qi)
+
+        async def pump(i, qi):
+            while True:
+                raw = await qi.get()
+                await q.put(bytes([i]) + raw)
+
+        pumps = [asyncio.create_task(pump(i, qi)) for i, qi in enumerate(queues)]
+        try:
+            await socket.send_text(json.dumps({"t": "meta", "src": [e.meta() for e in engines]}))
+            last_meta = time.time()
+            while True:
+                try:
+                    raw = await asyncio.wait_for(q.get(), timeout=2)
+                    await socket.send_bytes(raw)
+                except asyncio.TimeoutError:
+                    pass
+                if time.time() - last_meta > 2:
+                    last_meta = time.time()
+                    for e in engines:
+                        e.used = time.time()
+                    await socket.send_text(json.dumps({"t": "meta", "src": [e.meta() for e in engines]}))
+        except Exception:
+            pass
+        finally:
+            for p_ in pumps:
+                p_.cancel()
+            for e, qi in zip(engines, queues):
+                e.subs.discard(qi)
 
     @app.websocket("/ws")
     async def ws(socket: WebSocket):

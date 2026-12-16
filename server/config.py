@@ -14,6 +14,8 @@ DEFAULTS: dict = {
     "host": "127.0.0.1",
     "port": 8765,
     "open_window": True,
+    # Heatmap della liquidita': sorgenti registrate sempre (anche a pannello chiuso) e giorni di storia su disco
+    "heatmap": {"record": ["bf:XAUUSDT", "by:XAUUSDT"], "keep_days": 3, "bybit_depth": 200},
     "sources": {
         # Oro spot (e cambi) con fonti gratuite. Senza token OANDA: quotazioni Swissquote + storico Dukascopy.
         "spot": {

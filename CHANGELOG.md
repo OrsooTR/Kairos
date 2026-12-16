@@ -1,5 +1,19 @@
 # Novità di Kairos
 
+## 0.10.0
+- Heatmap della liquidità come pannello dedicato in stile Bookmap (pulsante Heatmap in alto): book completo ricostruito dagli aggiornamenti differenziali (fino a 1000 livelli su Binance, 200 su Bybit), non più solo i 20 migliori
+- Binance e Bybit sommati sullo stesso grafico (o una venue alla volta), qualsiasi perpetual o coppia spot di Binance
+- Bolle dei volumi in 3D con anello acquisti/vendite, best bid e ask, book attuale e profilo dei volumi a destra, volume aggressivo con CVD, imbalance del book e liquidità ritirata sotto
+- Iceberg, liquidazioni, muri ritirati (possibile spoofing) e muri nuovi segnati sulla heatmap, con elenco degli eventi cliccabile
+- Vista 3D della liquidità: rilievo tempo × prezzo × quantità con le sfere dei volumi, da ruotare col mouse
+- L'oro (Binance e Bybit) viene registrato sempre, anche a pannello chiuso: aprendo la heatmap c'è già la storia (3 giorni su disco)
+- Palette Bookmap, Termica, Ghiaccio, Oro e Monocromatica; contrasto, saturazione, soglia, filtro delle bolle; prezzi in XAUUSD spot con la basis
+- Pannelli liberi: trascina l'intestazione di un pannello dove vuoi (a sinistra, a destra, sotto i grafici, sopra o sotto un altro pannello, oppure come finestra flottante); un fantasma semitrasparente mostra dove finirà
+- Trascinato fuori dalla finestra diventa una finestra separata; dalla finestra separata «⇱ Rimetti in Kairos» si trascina sopra Kairos e rientra dove indica il fantasma
+- Zone e pannelli ridimensionabili, disposizione salvata
+- HVN e LVN del profilo composito: solo i nodi significativi (LVN solo tra due HVN veri), niente più LVN a raffica nella coda del profilo
+- Nuovo logo: finestre, barra delle applicazioni, area di notifica e launcher (il launcher si aggiorna da solo alla 1.3.0)
+
 ## 0.9.0
 - Tutti gli asset gratuiti in un solo catalogo: forex, metalli, indici, materie prime, obbligazioni (OANDA o Swissquote/Dukascopy), crypto spot e perpetual (Binance), azioni ed ETF USA (Alpaca IEX), oltre ai mercati di contesto
 - Nuova ricerca simboli: filtri per categoria con il conteggio, icone per ogni tipo di asset, preferiti ★, recenti, tastiera completa (Invio apre, Ctrl+Invio in watchlist, Maiusc+Invio in una nuova finestra, Tab cambia categoria)

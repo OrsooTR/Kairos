@@ -70,7 +70,7 @@ Limiti da sapere:
 - **Medie e trend:** SMA, EMA, WMA, HMA, VWMA, DEMA, TEMA, ribbon, incrocio con segnali, Supertrend, Parabolic SAR, Ichimoku con nuvola proiettata, Zig Zag.
 - **Bande:** Bollinger, Keltner, Donchian, Envelope.
 - **Livelli:** VWAP con bande σ, pivot classici/Fibonacci/Camarilla, PDH/PDL/PDC e PWH/PWL, sessioni Asia/Londra/New York, opening range.
-- **Order flow:** volume profile del visibile, profilo di sessione con POC/VAH/VAL e naked POC, big trades, zone di assorbimento con punteggio e numero di test, heatmap della liquidità del book.
+- **Order flow:** volume profile del visibile, profilo di sessione con POC/VAH/VAL e naked POC, big trades, zone di assorbimento con punteggio e numero di test.
 - **Riquadri:** volume colorato per delta, delta, CVD a candele, velocità del nastro, RSI, stocastico, StochRSI, MACD, CCI, ADX/DMI, ATR, %B/ampiezza Bollinger, Choppiness, OBV, MFI, Williams %R, ROC, Z-score sul VWAP, pendenza della regressione.
 
 **Disegni:** trendline, raggio, linea orizzontale/verticale, raggio orizzontale, rettangolo, Fibonacci, posizione long/short con R:R, intervallo di prezzo e di date, VWAP ancorato, volume profile a intervallo fisso, testo. Magnete su OHLC, spostamento con le maniglie, salvataggio per simbolo.
@@ -78,6 +78,12 @@ Limiti da sapere:
 **Pannelli:** watchlist, DOM a 5 colonne con cumulato e squilibrio del book (sul grafico spot usa il book del perpetual spostato della basis), time & sales con lato e trade grandi evidenziati, alert, stato dei feed con ritardo in ms, download dello storico Dukascopy.
 
 **Alert:** illimitati. Quelli di prezzo e sulle trendline li calcola il server sui tick; quelli sugli indicatori (incroci col prezzo o con un valore, segnali ABS) vengono controllati a barra chiusa ogni 15 secondi. Arrivano come notifica di Windows (anche con Kairos ridotto nell'area di notifica), suono e Telegram opzionale. Alt + clic sul grafico crea un alert di prezzo; col tasto destro su una trendline selezionata, uno sulla linea.
+
+### Heatmap della liquidità e pannelli liberi (0.10)
+
+- **Heatmap stile Bookmap** (pulsante *Heatmap*): book completo ricostruito da snapshot + aggiornamenti differenziali di Binance (fino a 1000 livelli) e Bybit (200), sommabili. Campioni ogni 0,5 s, conservati a 0,5 s per alcune ore e a 5 s / 30 s su disco per 3 giorni (`heatmap.keep_days`). Le sorgenti in `heatmap.record` (di default l'oro su Binance e Bybit) vengono registrate sempre.
+- Bolle 3D dei volumi aggressivi, best bid/ask, DOM e profilo dei volumi, sottopannelli di volume/CVD, imbalance del book e liquidità ritirata, iceberg, liquidazioni, muri comparsi e ritirati, elenco eventi, vista 3D ruotabile.
+- **Pannelli liberi:** trascina l'intestazione di qualsiasi pannello: il fantasma mostra se finirà a sinistra, a destra, sotto i grafici, sopra/sotto un altro pannello o in una finestra flottante. Fuori dalla finestra diventa una finestra separata; da lì *⇱ Rimetti in Kairos* si trascina sopra la finestra principale.
 
 ### Asset, finestre multiple e guide agli indicatori (0.9)
 
@@ -165,6 +171,7 @@ Al primo avvio si crea `config.json`. Le voci utili:
 - `telegram.bot_token` e `telegram.chat_id`: per ricevere gli alert sul telefono.
 - `trading.allow_live`: lascialo `false` per operare solo sul conto demo OANDA. Con `true` Kairos accetta ordini anche sul conto reale.
 - `app.close_to_tray`: con `true` (predefinito) chiudere la finestra lascia Kairos nell'area di notifica; con `false` la chiusura lo spegne.
+- `heatmap.record`: sorgenti della heatmap registrate sempre (`bf:` Binance Futures, `bs:` Binance Spot, `by:` Bybit), `heatmap.keep_days` i giorni di storia su disco.
 - `sources.ctx`: mercati di contesto. `history_days` indica quanti giorni di storico a 1 minuto scaricare da Dukascopy, `poll_s` ogni quanti secondi aggiornare senza OANDA.
 
 I tick ricevuti vengono salvati in `data/ticks` (pochi MB al giorno). Layout, disegni e alert stanno in `data/state.json` e `data/alerts.json`.

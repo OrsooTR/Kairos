@@ -1,5 +1,23 @@
 # Novità di Kairos
 
+## 0.11.0
+- **Kairos Futures**: una modalità a parte (pulsante «Futures» in alto o Ctrl+Maiusc+F) con interfaccia, colori, watchlist e disposizione propri; si entra solo con un data feed collegato
+- Feed e prop supportati: Rithmic (Apex, MyFundedFutures, Bulenox, Take Profit Trader, Earn2Trade e le altre prop su Rithmic), Tradovate / NinjaTrader, ProjectX (Topstep e le prop su ProjectX), Interactive Brokers (TWS o IB Gateway), Sierra Chart e qualsiasi server DTC. CQG in arrivo (richiede l'autorizzazione di CQG; intanto funziona tramite Sierra Chart)
+- Credenziali solo nei campi di Kairos, salvate cifrate su questo PC con Windows (DPAPI); ricollegamento automatico all'avvio
+- Ordini diretti alla piattaforma su connessioni sempre aperte: mercato, limite, stop, stop limite, MIT, LIT, trailing stop, iceberg, OCO, validità DAY/GTC/IOC/FOK
+- Template ATM: stop, fino a 6 target con quote, breakeven automatico e trailing dello stop; lo stop si riduce quando un target viene eseguito; niente bracket sugli ordini che chiudono una posizione
+- Gli ordini che la piattaforma non ha (MIT, LIT, trailing, iceberg, OCO, bracket) li gestisce Kairos sui prezzi del feed
+- SuperDOM a scala di prezzi con click trading: limite o stop secondo il lato, Ctrl per stop limite, Alt per MIT, ordini trascinabili, eseguiti degli ultimi secondi per prezzo, profilo dei volumi, posizione con P&L in dollari e tick, Flatten, Reverse, Annulla
+- Ticket ordini completo, pannello Posizioni / Ordini / Eseguiti / Storico / Conti, linee di ordini, stop, target e posizione sul grafico (trascinabili), menu del grafico con ordini al prezzo
+- Conto simulato Kairos Sim sui dati veri del feed (code dei limiti stimate, commissioni)
+- Protezioni: gli ordini sui conti reali e funded restano bloccati finché non attivi l'interruttore nelle impostazioni (con conferma scritta); massimo contratti per ordine e limite di perdita giornaliera
+- Heatmap della liquidità costruita sul book L2 del feed futures, un livello per tick
+- Indicatori futures: sessioni CME (RTH, overnight, Initial Balance con estensioni, livelli di ieri e settlement stimato), squilibrio del DOM, iceberg rilevati da trade e book, delta per barra
+- **Impostazioni** (rotella in alto o Ctrl+,): colori di accento, rialzo e ribasso, candele, sfondo e griglia, croce del mouse, densità, carattere dei numeri, animazioni; nuovi grafici; conferme degli ordini, click trading, scorciatoie di trading; suoni e avvisi; feed e broker; scorciatoie; esporta, importa e ripristina
+- **Broker della modalità mercati**: OANDA oppure Interactive Brokers (forex, oro e argento, azioni USA) con lo stesso pannello e le stesse linee sul grafico
+- Ticket di esecuzione istantanea (pulsante «Trading»): un clic, quantità rapide, stop e target a prezzo o a distanza, chiudi tutto sul simbolo
+- Kairos si riapre nella modalità in cui l'hai lasciato
+
 ## 0.10.1
 - Calendario economico con analisi direzionale per il simbolo del grafico (oro, cambi, indici, azioni, crypto)
 - Prima dell'uscita: per ogni notizia dice cosa fare se il dato esce sopra o sotto le attese (▲ LONG / ▼ SHORT) e se il consenso rispetto al dato precedente è già a favore o contro

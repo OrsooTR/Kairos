@@ -26,6 +26,19 @@ import { mountHeatmap, type HeatPanel } from './heatmap/panel';
 import { Dock, emptyDock, type DockState } from './ui/dock';
 import { detachPanel } from './ui/panelkit';
 import { beep, debounce, el, fmtNum, fmtPrice, fmtVol, icon, parseTf, QUICK_TFS, setTz, tfLabel, TFS, uid } from './util';
+import { applyPrefs, openSettings } from './ui/settings';
+import { prefs, tone } from './ui/prefs';
+import { trade } from './ui/trading';
+import { currentAccount, fsel, fstore, fut, KIND_LABEL, LIVE_KINDS, setFillHook } from './futures/store';
+import { flattenActive, futuresLines, futuresMenu, orderTicket, positionsPanel, sendOrder, superDom, type FutCtx } from './futures/panels';
+import { futuresGate } from './futures/gate';
+import type { CatRes } from './ui/symsearch';
+
+/** Modalita' dell'app: mercati (predefinita) o Kairos Futures, con stato, pannelli e aspetto separati. */
+const QS = new URLSearchParams(location.search);
+const FUT = QS.get('mode') === 'futures';
+const NS = FUT ? 'futures' : '';
+const MODE_Q = FUT ? '&mode=futures' : '';
 
 const TYPES: { id: ChartType; name: string }[] = [
   { id: 'candles', name: 'Candele' }, { id: 'hollow', name: 'Candele vuote' }, { id: 'bars', name: 'Barre OHLC' },
@@ -34,9 +47,8 @@ const TYPES: { id: ChartType; name: string }[] = [
 
 const DEFAULT_INDS = (sym: SymbolInfo | undefined) => [
   { uid: uid(), id: 'vwap', inputs: {}, pane: 'main' },
-  { uid: uid(), id: 'sessions', inputs: {}, pane: 'main' },
-  { uid: uid(), id: 'volume', inputs: {}, pane: '' },
-  ...(sym?.trades ? [{ uid: uid(), id: 'cvd', inputs: {}, pane: '' }] : []),
+  FUT ? { uid: uid(), id: 'cmesess', inputs: {}, pane: 'main' } : { uid: uid(), id: 'sessions', inputs: {}, pane: 'main' },
+  ...(prefs.get().volumeOnNew ? [{ uid: uid(), id: 'volume', inputs: {}, pane: '' }, ...(sym?.trades ? [{ uid: uid(), id: 'cvd', inputs: {}, pane: '' }] : [])] : []),
 ];
 
 class App {
@@ -59,16 +71,24 @@ class App {
   follow = true;
   bus: BroadcastChannel | null = (() => { try { return new BroadcastChannel('kairos'); } catch { return null; } })();
   lastSent = '';
-  save = debounce(() => { if (this.detached || this.sideOnly) return; this.collect(); api.saveState(this.state).catch(() => {}); }, 700);
+  save = debounce(() => { if (this.detached || this.sideOnly) return; this.collect(); api.saveState(this.state, NS).catch(() => {}); }, 700);
 
   async init() {
     const root = document.getElementById('app')!;
-    try { this.symbols = await api.symbols(); } catch { root.innerHTML = '<div style="padding:40px">Server Kairos non raggiungibile. Avvialo con Kairos.bat.</div>'; return; }
-    const saved = await api.state().catch(() => ({}));
+    if (FUT) document.body.classList.add('fut-mode');
+    applyPrefs(prefs.get(), FUT);
+    try { this.symbols = FUT ? [] : await api.symbols(); } catch { root.innerHTML = '<div style="padding:40px">Server Kairos non raggiungibile. Avvialo con Kairos.bat.</div>'; return; }
+    if (FUT && !this.detached && !this.sideOnly) {
+      document.title = 'Kairos Futures';
+      await futuresGate(root, () => this.switchMode(false));
+      root.replaceChildren();
+    } else if (FUT) await fstore.load().catch(() => {});
+    const saved = await api.state(NS).catch(() => ({}));
     this.alerts = await api.alerts().catch(() => []);
     // indicatori scritti dall'utente: vanno registrati prima di ripristinare i grafici
     registerScripts(await api.scripts().catch(() => []) as Script[], THEMES_PALETTE);
     this.state = this.defaults(saved);
+    if (FUT) await this.seedFutures();
     // simboli del catalogo (crypto, azioni, indici...) usati nei grafici, in watchlist o nelle finestre staccate
     const need = new Set<string>([...(this.state.charts || []).map(c => c.sym), ...(this.state.watch || [])]);
     if (this.detached) { try { const d = JSON.parse(localStorage.getItem('kairos.detach.' + this.detached) || 'null'); if (d?.sym) need.add(d.sym); } catch { /* */ } }
@@ -101,24 +121,28 @@ class App {
     setInterval(() => this.renderQuote(), 250);
     setInterval(() => this.renderStatus(), 1000);
     onData(() => this.charts.forEach(c => c.invalidate(true)));
-    stream.tradingL.add(x => { this.tsnap = x; this.pushTradeLines(); this.openPanels.find(p => p.id === 'trade')?.refresh?.(); });
+    if (!FUT) stream.tradingL.add(x => { this.tsnap = x; this.pushTradeLines(); this.openPanels.find(p => p.id === 'trade')?.refresh?.(); });
     stream.journalL.add(e => this.journalShot(e));
     if (!this.detached && !this.sideOnly) setInterval(() => this.checkIndAlerts(), 15_000);
     this.bindBus();
     if (this.sideOnly) this.openSidePanel(this.sideOnly);
     if (!this.detached && !this.sideOnly) setInterval(() => this.checkNews(), 20_000);
+    this.bindPrefs();
+    if (FUT) this.bindFutures();
     (window as any).pywebview === undefined && addEventListener('pywebviewready', () => this.renderStatus());
   }
 
   defaults(saved: any): AppState {
     const pref = ['spot:XAUUSD', 'binance:XAUUSDT', 'bybit:XAUUSDT', 'demo:XAUUSD'];
     const first = pref.map(k => this.symbols.find(s => s.key === k)).find(Boolean) || this.symbols[0];
+    const P = prefs.get();
     const st: AppState = {
       theme: 'neutro', grid: 1, active: 0, drawings: {}, watch: this.symbols.map(s => s.key),
       side: { top: 'watch', bottom: 'dom' }, tz: 'local', magnet: true, bigTradeMin: 0,
-      charts: [{ sym: first?.key || '', tf: 300, type: 'candles', inds: DEFAULT_INDS(first) }],
+      charts: [{ sym: first?.key || '', tf: P.defaultTf, type: P.defaultType as ChartType, inds: DEFAULT_INDS(first) }],
       ...saved,
     };
+    if (FUT && !saved?.dock) st.dock = this.futDock();
     const v0 = st.v || 0;
     // migrazione dalla 0.1: dock a due pannelli
     if (v0 < 2) st.side = { top: 'watch', bottom: 'dom' };
@@ -127,7 +151,7 @@ class App {
     if (v0 < 4) st.theme = 'neutro';
     if (!['neutro', 'terminal', 'graphite'].includes(st.theme)) st.theme = 'neutro';
     for (const s of this.symbols) if (!st.watch.includes(s.key) && !saved?.watch) st.watch.push(s.key);
-    if (!st.charts?.length) st.charts = [{ sym: first?.key || '', tf: 300, type: 'candles', inds: DEFAULT_INDS(first) }];
+    if (!st.charts?.length) st.charts = [{ sym: first?.key || '', tf: P.defaultTf, type: P.defaultType as ChartType, inds: DEFAULT_INDS(first) }];
     // 0.5: mercati di contesto in watchlist, sincronizzazione e template
     if (v0 < 3) for (const k of ['ctx:DXY', 'ctx:XAGUSD', 'ctx:US10Y_REAL']) if (this.sym(k) && !st.watch.includes(k)) st.watch.push(k);
     st.sync ??= { cross: true, symbol: false, tf: false };
@@ -141,11 +165,124 @@ class App {
       dk.right.items.forEach(i => { i.r = 1 / dk.right.items.length; });
       st.dock = dk;
     }
-    const known = new Set(['watch', 'dom', 'tape', 'alerts', 'trade', 'cal', 'corr', 'data', 'heatmap']);
+    const known = new Set(FUT ? ['watch', 'superdom', 'fticket', 'fpos', 'tape', 'alerts', 'cal', 'heatmap'] : ['watch', 'dom', 'tape', 'alerts', 'trade', 'cal', 'corr', 'data', 'heatmap']);
     for (const r of ['left', 'right', 'bottom'] as const) st.dock[r].items = st.dock[r].items.filter(i => known.has(i.id));
     st.dock.float = st.dock.float.filter(f => known.has(f.id));
     st.v = 4;
     return st;
+  }
+
+  // ================================================================ Kairos Futures
+  futChip: HTMLElement | null = null;
+  /** Passa da Kairos a Kairos Futures (o ritorno): stessa finestra, interfaccia e stato separati. */
+  switchMode(futures: boolean) {
+    try { localStorage.setItem('kairos.mode', futures ? 'futures' : 'markets'); } catch { /* */ }
+    if (this.state && this.charts.length) { this.collect(); api.saveState(this.state, NS).catch(() => {}); }
+    location.href = futures ? '/?mode=futures' : '/?mode=markets';
+  }
+  /** Disposizione iniziale dei pannelli in Kairos Futures: watchlist a sinistra, SuperDOM e ticket a destra, posizioni sotto. */
+  futDock(): DockState {
+    const dk = emptyDock();
+    dk.left.items = [{ id: 'watch', r: 0.42 }, { id: 'fticket', r: 0.58 }];
+    dk.right.items = [{ id: 'superdom', r: 1 }];
+    dk.bottom.items = [{ id: 'fpos', r: 1 }];
+    return dk;
+  }
+  /** Prima apertura di Kairos Futures: watchlist con i contratti principali del feed collegato. */
+  async seedFutures() {
+    const st = this.state;
+    if (!st.watch.length) {
+      const roots = ['ES', 'NQ', 'MES', 'MNQ', 'GC', 'CL'];
+      const res = await Promise.all(roots.map(r => fut.search(r).catch(() => [] as any[])));
+      st.watch = res.map(r => r.find((c: any) => c.root === roots[res.indexOf(r)]) || r[0]).filter(Boolean).map((c: any) => c.key);
+    }
+    await Promise.all(st.watch.map(k => this.ensureSym(k)));
+    st.watch = st.watch.filter(k => this.sym(k));
+    for (const c of st.charts) if (!this.sym(c.sym)) c.sym = st.watch[0] || '';
+    if (!st.charts[0].sym) toast('Nessun contratto', 'Cerca un contratto con le lettere della tastiera (es. NQ) o dalla watchlist.', 'warn', 6000);
+  }
+  async futSource(q: string): Promise<CatRes> {
+    const qs = q.trim() ? [q.trim()] : ['ES', 'NQ', 'YM', 'RTY', 'GC', 'CL', 'ZN', '6E'];
+    const res = (await Promise.all(qs.map(x => fut.search(x).catch(() => [] as any[])))).flat();
+    const seen = new Set<string>();
+    const items = res.filter(c => !seen.has(c.key) && seen.add(c.key)).map(c => ({ key: c.key, sym: c.name, name: c.desc, cat: 'future', venue: c.venue, sub: c.src, icon: c.icon, live: true }));
+    return { items, counts: {}, total: items.length, cats: [] };
+  }
+  bindFutures() {
+    let pend = false;
+    fstore.on(() => {
+      if (pend) return; pend = true;
+      requestAnimationFrame(() => { pend = false; this.pushTradeLines(); this.renderFutChip(); });
+    });
+    setFillHook(f => {
+      const p = prefs.get();
+      if (p.soundFills) { tone(f.side > 0 ? 880 : 660, 90); setTimeout(() => tone(f.side > 0 ? 1175 : 523, 110), 95); }
+      if (p.toastFills) toast(`${f.side > 0 ? 'Comprati' : 'Venduti'} ${f.qty} ${f.key.replace('fut:', '')}`, `a ${f.price}${f.pnl != null ? ` · P&L ${f.pnl >= 0 ? '+' : ''}${f.pnl.toFixed(2)} $` : ''}`, f.side > 0 ? 'ok' : 'warn', 2600);
+    });
+    this.renderFutChip();
+    setInterval(() => this.renderFutChip(), 2000);
+  }
+  renderFutChip() {
+    if (!this.futChip) return;
+    const s = fstore.snap, live = s.conns.filter(c => c.state === 'live'), acc = currentAccount();
+    const lat = live.map(c => c.latency_ms).filter((x): x is number => x != null);
+    const err = s.conns.some(c => c.state === 'error');
+    this.futChip.className = 'fut-chip' + (err ? ' err' : live.length ? '' : ' off') + (acc && LIVE_KINDS.includes(acc.kind) ? ' live' : '');
+    this.futChip.replaceChildren(el('span', { class: 'dot ' + (live.length ? (err ? 'error' : 'live') : 'error') }),
+      el('span', {}, live.length ? live.map(c => c.label).join(' · ') : 'Nessun feed'), el('span', { class: 'num muted' }, lat.length ? ` ${Math.round(Math.min(...lat))} ms` : ''),
+      el('span', { class: 'fut-acc' }, acc ? `${acc.name} · ${KIND_LABEL[acc.kind] || acc.kind}` : 'nessun conto'));
+  }
+  futMenu(e: MouseEvent) {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect(), s = fstore.snap;
+    menu(r.left, r.bottom + 4, [
+      ...s.accounts.map(a => ({ label: `${currentAccount()?.id === a.id ? '● ' : ''}${a.name}`, hint: `${KIND_LABEL[a.kind] || a.kind}${LIVE_KINDS.includes(a.kind) && !s.allow_live ? ' · bloccato' : ''}`, run: () => { fsel.account = a.id; } })),
+      '-',
+      ...s.conns.map(c => ({ label: `${c.state === 'live' ? '✓' : '✕'} ${c.label}`, hint: c.state === 'live' ? `${c.latency_ms != null ? Math.round(c.latency_ms) + ' ms' : ''}${c.depth ? ' · L2' : ''}` : c.message.slice(0, 40), run: () => fut.reconnect(c.id) })),
+      { label: 'Feed e prop: collega, ricollega, rimuovi…', run: () => this.settings('feeds') },
+      { label: 'Template ATM…', run: () => import('./futures/panels').then(m => m.atmEditor()) },
+      { label: 'Chiudi TUTTE le posizioni e annulla tutti gli ordini', run: () => { if (confirm('Chiudere tutte le posizioni a mercato e annullare tutti gli ordini su tutti i conti?')) fut.flattenAll(); } },
+    ]);
+  }
+  /** Ticket di esecuzione istantanea della modalita' mercati: finestra flottante sopra i grafici. */
+  openTicket() {
+    if (this.dock.has('trade')) { this.dock.close('trade'); return; }
+    this.dock.openFloat('trade', 340, 560);
+  }
+  settings(section = 'look') {
+    openSettings({
+      futures: FUT, theme: () => this.state.theme, setTheme: t => { this.state.theme = t; document.documentElement.dataset.theme = t; applyPrefs(prefs.get(), FUT); this.charts.forEach(c => c.setTheme(t)); this.save(); },
+      magnet: () => this.state.magnet, setMagnet: v => { this.state.magnet = v; this.magnetBtn.classList.toggle('on', v); this.save(); },
+      tz: () => this.state.tz, toggleTz: () => this.toggleTz(),
+      sync: () => ({ ...this.state.sync! }), setSync: sy => { this.state.sync = sy; this.save(); },
+      resetLayout: () => { for (const id of this.dock.ids()) this.dock.close(id); const dk = FUT ? this.futDock() : null; if (dk) { for (const z of ['left', 'right', 'bottom'] as const) for (const it of dk[z].items) this.dock.open(it.id, z); } else { this.dock.open('watch', 'right'); this.dock.open('dom', 'right'); } closeModals(); },
+      openOanda: () => { closeModals(); if (FUT) toast('OANDA', 'Si collega dalla modalità mercati, pannello Feed e dati.', 'warn'); else this.openPanel('data', true); },
+      version: this.status.version || '',
+    }, section);
+  }
+  bindPrefs() {
+    let prev = JSON.stringify(prefs.get());
+    prefs.on(p => {
+      applyPrefs(p, FUT);
+      this.charts.forEach(c => c.setTheme(this.state.theme));
+      const now = JSON.stringify(p); if (now !== prev) { prev = now; this.pushTradeLines(); }
+    });
+  }
+  /** Scorciatoie di trading (solo se attive nelle impostazioni). */
+  tradeKey(e: KeyboardEvent): boolean {
+    if (!prefs.get().hotkeys || !e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return false;
+    const k = e.key.toLowerCase(), s = this.active?.sym; if (!s || !['b', 's', 'f', 'x'].includes(k)) return false;
+    if (FUT) {
+      if (k === 'b') sendOrder(s, 1, 'market'); else if (k === 's') sendOrder(s, -1, 'market');
+      else if (k === 'f') flattenActive(s); else { const a = currentAccount(); if (a) fut.cancelAll(a.id, s.key); }
+      return true;
+    }
+    const snap = this.tsnap; if (!snap.connected) return false;
+    const sym = s.key.startsWith('spot:') ? s.name : null; if (!sym && snap.broker !== 'ibkr') return false;
+    const name = sym || s.name, u = this.state.ticket?.units || 1;
+    if (k === 'b') trade.market(name, 'buy', u); else if (k === 's') trade.market(name, 'sell', u);
+    else if (k === 'f') (snap.trades || []).filter(t => t.sym === name).forEach(t => trade.close(t.id));
+    else (snap.orders || []).filter(o => o.sym === name).forEach(o => trade.cancel(o.id));
+    return true;
   }
 
   sym(key: string) { return this.symbols.find(s => s.key === key) || null; }
@@ -169,9 +306,9 @@ class App {
     // barra superiore
     this.topSym = el('button', { class: 'tb-btn sym-btn', title: 'Cambia simbolo (digita lettere)', onclick: () => this.symbolSearch() });
     this.tfGroup = el('div', { class: 'tf-group' });
-    this.typeBtn = el('button', { class: 'tb-btn', title: 'Tipo di grafico', onclick: (e: MouseEvent) => this.typeMenu(e) });
+    this.typeBtn = el('button', { class: 'tb-btn type-btn', title: 'Tipo di grafico', onclick: (e: MouseEvent) => this.typeMenu(e) });
     const top = el('div', { class: 'topbar' },
-      el('div', { class: 'brand', html: `<img src="/logo-k.png" alt="" class="brand-k">KAIROS` }),
+      el('div', { class: 'brand', html: `<img src="/logo-k.png" alt="" class="brand-k">KAIROS${FUT ? '<span class="brand-fut">FUTURES</span>' : ''}` }),
       this.topSym, el('div', { class: 'tb-sep' }), this.tfGroup,
       el('button', { class: 'tb-btn', title: 'Altri timeframe', html: '▾', onclick: (e: MouseEvent) => this.tfMenu(e) }),
       el('div', { class: 'tb-sep' }), this.typeBtn,
@@ -185,12 +322,16 @@ class App {
       el('button', { class: 'tb-btn', title: 'Editor di script e backtest', html: icon('code'), onclick: () => this.openEditor() }),
       el('button', { class: 'tb-btn', title: 'Journal dei trade', html: icon('journal'), onclick: () => journalModal() }),
       el('button', { class: 'tb-btn', title: 'Statistiche di sessione', html: icon('stats'), onclick: () => statsModal(this.active.sym) }),
-      el('button', { class: 'tb-btn', title: 'Volatilità e opzioni: livelli, catena, esposizioni greche, flussi, superficie IV 3D', html: `${icon('cube')}Opzioni`, onclick: () => this.openVol() }),
+      FUT ? null : el('button', { class: 'tb-btn', title: 'Volatilità e opzioni: livelli, catena, esposizioni greche, flussi, superficie IV 3D', html: `${icon('cube')}Opzioni`, onclick: () => this.openVol() }),
       el('button', { class: 'tb-btn hm-btn', title: 'Heatmap della liquidità: book completo, bolle dei volumi, iceberg, vista 3D', html: '<span class="hm-ico"></span>Heatmap', onclick: () => this.openHeatmap() }),
       el('button', { class: 'tb-btn', title: 'Pannelli di analisi: opzioni, COT, derivati, liquidazioni', html: `${icon('layout')}Pannelli ▾`, onclick: (e: MouseEvent) => this.panelsMenu(e) }),
+      FUT ? null : el('button', { class: 'tb-btn', title: 'Ticket di esecuzione istantanea (OANDA o Interactive Brokers)', html: `${icon('trade')}Trading`, onclick: () => this.openTicket() }),
       el('div', { class: 'flex1' }),
+      FUT ? (this.futChip = el('div', { class: 'fut-chip', title: 'Feed collegati e conto degli ordini', onclick: (e: MouseEvent) => this.futMenu(e) })) : null,
       el('button', { class: 'tb-btn cmd-btn', title: 'Comandi (Ctrl+K)', html: `${icon('search')}<span>Comando, simbolo, indicatore…</span><kbd>CTRL K</kbd>`, onclick: () => this.palette() }),
       el('div', { class: 'tb-sep' }),
+      el('button', { class: 'tb-btn mode-btn', title: FUT ? 'Torna a Kairos (mercati) · Ctrl+Shift+F' : 'Passa a Kairos Futures: feed della prop o del broker, DOM e ordini · Ctrl+Shift+F', html: FUT ? '← Mercati' : `${icon('trade')}Futures`, onclick: () => this.switchMode(!FUT) }),
+      el('button', { class: 'tb-btn', title: 'Impostazioni (Ctrl+,)', html: icon('gear'), onclick: () => this.settings() }),
       el('button', { class: 'tb-btn', title: 'Tema: Neutro / Terminal / Graphite', html: icon('moon'), onclick: () => this.toggleTheme() }),
       el('button', { class: 'tb-btn', title: 'Spegni Kairos (ferma server, feed e alert)', html: icon('power'), onclick: () => this.shutdown() }),
     );
@@ -225,7 +366,7 @@ class App {
     };
     const tctx = {
       snap: () => this.tsnap, sym: () => this.active?.sym || null, quote: () => ({ bid: this.active?.bid ?? NaN, ask: this.active?.ask ?? NaN }),
-      ticket: () => this.state.ticket!, setTicket: (t: any) => { this.state.ticket = t; this.save(); }, openData: () => this.openPanel('data', true),
+      ticket: () => this.state.ticket!, setTicket: (t: any) => { this.state.ticket = t; this.save(); }, openData: () => (this.tsnap.broker === 'ibkr' ? this.settings('feeds') : this.openPanel('data', true)),
     };
     let hp: HeatPanel | null = null;
     const heatPanel: Panel = {
@@ -233,14 +374,20 @@ class App {
       mount: b => { b.classList.add('hm-dock'); hp = mountHeatmap(b, { sources: this.hmSources() }); },
       unmount: () => { hp?.destroy(); hp = null; },
     };
-    this.panels = [watchlist(ctx), domPanel(ctx), tapePanel(ctx), alertsPanel(ctx), tradingPanel(tctx), calendarPanel(ctx), correlPanel(ctx), dataPanel(ctx), heatPanel];
+    const fctx: FutCtx = {
+      sym: () => this.active?.sym || null,
+      quote: () => { const c = this.active, L = c?.sym ? fstore.snap.last[c.sym.key] : null; return { bid: L?.[0] ?? c?.bid ?? NaN, ask: L?.[1] ?? c?.ask ?? NaN, last: L?.[2] ?? c?.bars[c.bars.length - 1]?.c ?? NaN }; },
+      open: k => this.openSymbol(k), connect: () => this.settings('feeds'),
+    };
+    this.panels = FUT ? [watchlist(ctx), superDom(fctx), orderTicket(fctx), positionsPanel(fctx), tapePanel(ctx), alertsPanel(ctx), calendarPanel(ctx), heatPanel]
+      : [watchlist(ctx), domPanel(ctx), tapePanel(ctx), alertsPanel(ctx), tradingPanel(tctx), calendarPanel(ctx), correlPanel(ctx), dataPanel(ctx), heatPanel];
     for (const p of this.panels) this.sideTabs.append(el('button', { class: 'tool', 'data-id': p.id, title: p.title + ' · clic: apri/chiudi · trascina l\'intestazione del pannello per spostarlo', html: icon(p.icon), onclick: () => p.id === 'heatmap' ? this.openHeatmap(true) : this.openPanel(p.id) }));
     this.dock = new Dock(this.state.dock as DockState, this.ws, {
       panels: () => this.panels,
       save: () => this.save(),
       layout: () => requestAnimationFrame(() => this.charts.forEach(c => c.resize())),
       detach: (id, sx, sy) => this.detachSide(id, sx, sy),
-      sizeOf: id => id === 'heatmap' ? { w: Math.round(innerWidth * 0.8), h: Math.round(innerHeight * 0.76) } : { w: 380, h: 560 },
+      sizeOf: id => id === 'heatmap' ? { w: Math.round(innerWidth * 0.8), h: Math.round(innerHeight * 0.76) } : id === 'fpos' ? { w: 860, h: 320 } : id === 'trade' ? { w: 340, h: 520 } : { w: 380, h: 560 },
       solo: !!this.sideOnly,
     });
     this.dock.onChange = () => this.syncSide();
@@ -285,8 +432,8 @@ class App {
     const p = this.panels.find(x => x.id === id); if (!p) return;
     const native = (window as any).pywebview?.api;
     const big = id === 'heatmap';
-    if (native?.open_window) native.open_window(`panel=side:${id}`, 'Kairos · ' + p.title, sx ?? null, sy ?? null);
-    else window.open(`/?panel=side:${id}`, '_blank', big ? 'width=1500,height=900' : 'width=420,height=760');
+    if (native?.open_window) native.open_window(`panel=side:${id}${MODE_Q}`, 'Kairos · ' + p.title, sx ?? null, sy ?? null);
+    else window.open(`/?panel=side:${id}${MODE_Q}`, '_blank', big ? 'width=1500,height=900' : 'width=420,height=760');
     if (this.dock.has(id)) this.dock.close(id);
   }
   openSidePanel(id: string) {
@@ -340,6 +487,7 @@ class App {
   /** Sorgenti di book per la heatmap a partire dal simbolo del grafico attivo. */
   hmSources(key = this.active?.sym?.key || ''): string[] {
     const [src, name0 = ''] = key.split(':'), name = name0.toUpperCase();
+    if (src === 'fut') return [`fx:${name}`];       // heatmap sul book L2 del feed futures
     if (name.startsWith('XAU') || src === 'demo' || src === 'spot') return ['bf:XAUUSDT', 'by:XAUUSDT'];
     if (src === 'bperp' || src === 'binance') return [`bf:${name}`];
     if (src === 'bspot') return [`bs:${name}`];
@@ -416,7 +564,7 @@ class App {
       });
       c.setTheme(this.state.theme);
       // simboli non piu' disponibili (es. MT5 delle versioni precedenti) -> oro spot
-      const symInfo = this.sym(st.sym) || this.sym('spot:XAUUSD') || this.symbols[0] || null;
+      const symInfo = this.sym(st.sym) || (FUT ? null : this.sym('spot:XAUUSD')) || this.symbols[0] || null;
       if (symInfo) st.sym = symInfo.key;
       c.restore(st, symInfo);
       this.charts.push(c);
@@ -460,7 +608,7 @@ class App {
 
   // --------------------------------------------------------- trading, journal
   pushTradeLines() {
-    for (const c of this.charts) { c.ext = tradeLines(this.tsnap, c.sym, c.theme); c.invalidate(); }
+    for (const c of this.charts) { c.ext = FUT ? futuresLines(c.sym, c.theme) : tradeLines(this.tsnap, c.sym, c.theme); c.invalidate(); }
   }
   /** Alla chiusura di un trade OANDA: screenshot del grafico del simbolo nel journal. */
   journalShot(e: any) {
@@ -534,8 +682,8 @@ class App {
     localStorage.setItem('kairos.detach.' + id, JSON.stringify(st));
     const title = `Kairos · ${c.sym?.name || ''} ${tfLabel(c.tf)}`;
     const native = (window as any).pywebview?.api;
-    if (native?.open_window) native.open_window(`detached=${id}`, title);
-    else window.open(`/?detached=${id}`, '_blank', 'width=1100,height=720');
+    if (native?.open_window) native.open_window(`detached=${id}${MODE_Q}`, title);
+    else window.open(`/?detached=${id}${MODE_Q}`, '_blank', 'width=1100,height=720');
   }
 
   // --------------------------------------------------------- template
@@ -662,6 +810,7 @@ class App {
       },
       recents: () => [...(this.state.favs || []), ...(this.state.recentSyms || [])] as CatItem[],
       onPick, title,
+      ...(FUT ? { source: (q: string) => this.futSource(q), placeholder: 'Cerca un contratto: NQ, ES, MNQ, GC, CL, 6E, ZN, NQH7…' } : {}),
     }, prefill);
   }
   /** Apre un simbolo direttamente in una finestra separata (altro schermo). */
@@ -671,8 +820,8 @@ class App {
     const id = uid();
     localStorage.setItem('kairos.detach.' + id, JSON.stringify(st));
     const native = (window as any).pywebview?.api;
-    if (native?.open_window) native.open_window(`detached=${id}`, `Kairos · ${s.name} ${tfLabel(c.tf)}`);
-    else window.open(`/?detached=${id}`, '_blank', 'width=1100,height=720');
+    if (native?.open_window) native.open_window(`detached=${id}${MODE_Q}`, `Kairos · ${s.name} ${tfLabel(c.tf)}`);
+    else window.open(`/?detached=${id}${MODE_Q}`, '_blank', 'width=1100,height=720');
   }
 
   /** Pannello rapido: indicatori sul grafico con interruttore, rimossi di recente e usati spesso. */
@@ -736,7 +885,7 @@ class App {
       { label: 'Liquidazioni: eventi reali e mappa stimata', cat: 'Analisi', run: () => this.openDataPanel('liq') },
       { label: 'Heatmap della liquidità (book completo, bolle 3D, iceberg)', cat: 'Analisi', run: () => this.openHeatmap() },
       { label: 'Journal dei trade', cat: 'Trading', run: () => journalModal() },
-      { label: 'Pannello trading OANDA', cat: 'Trading', run: () => this.openPanel('trade', true) },
+      ...(FUT ? [] : [{ label: 'Pannello trading (OANDA / Interactive Brokers)', cat: 'Trading', run: () => this.openPanel('trade', true) }]),
       { label: 'Calendario economico', cat: 'Pannelli', run: () => this.openPanel('cal', true) },
       { label: 'Correlazioni con l\'oro', cat: 'Pannelli', run: () => this.openPanel('corr', true) },
       { label: 'Salva il layout come template…', cat: 'Template', run: () => this.saveLayoutTemplate() },
@@ -749,6 +898,18 @@ class App {
       { label: 'Esporta barre del grafico in CSV', cat: 'Esporta', run: () => this.exportBars() },
       { label: 'Esporta tick in CSV…', cat: 'Esporta', run: () => this.exportTicks() },
       { label: 'Scorciatoie da tastiera', cat: 'Aiuto', run: () => this.shortcuts() },
+      { label: 'Impostazioni', hint: 'Ctrl+,', cat: 'Applicazione', run: () => this.settings() },
+      { label: 'Feed e broker', cat: 'Applicazione', run: () => this.settings('feeds') },
+      { label: FUT ? 'Torna a Kairos (mercati)' : 'Passa a Kairos Futures', hint: 'Ctrl+Shift+F', cat: 'Applicazione', run: () => this.switchMode(!FUT) },
+      ...(FUT ? [
+        { label: 'SuperDOM', cat: 'Futures', run: () => this.openPanel('superdom', true) },
+        { label: 'Ticket ordini futures', cat: 'Futures', run: () => this.openPanel('fticket', true) },
+        { label: 'Posizioni, ordini, eseguiti e conti', cat: 'Futures', run: () => this.openPanel('fpos', true) },
+        { label: 'Template ATM (stop, target, breakeven, trailing)…', cat: 'Futures', run: () => import('./futures/panels').then(m => m.atmEditor()) },
+        { label: 'Chiudi posizione e ordini del contratto', hint: 'Shift+F', cat: 'Futures', run: () => flattenActive(this.active?.sym || null) },
+        { label: 'Chiudi tutte le posizioni di tutti i conti', cat: 'Futures', run: () => { if (confirm('Chiudere tutte le posizioni e annullare tutti gli ordini?')) fut.flattenAll(); } },
+        ...fstore.snap.accounts.map(a => ({ label: `Usa il conto ${a.name}`, hint: KIND_LABEL[a.kind] || a.kind, cat: 'Futures', run: () => { fsel.account = a.id; } })),
+      ] : [{ label: 'Ticket di esecuzione istantanea', cat: 'Trading', run: () => this.openTicket() }]),
       { label: 'Spegni Kairos', cat: 'Applicazione', run: () => this.shutdown() },
     );
     picker('Cosa vuoi fare?', items, { grouped: true, width: 620 });
@@ -769,7 +930,7 @@ class App {
     const last = c.bars[c.bars.length - 1]?.c ?? d.price;
     const sel = c.selected && ['trend', 'ray', 'hline', 'hray'].includes(c.selected.type) ? c.selected : null;
     const onPrice: any[] = d.pane === 0 ? [
-      ...tradeMenu(this.tsnap, c.sym, d.price, this.state.ticket?.units || 1, last),
+      ...(FUT ? futuresMenu(c.sym, d.price, last) : tradeMenu(this.tsnap, c.sym, d.price, this.state.ticket?.units || 1, last)),
       ...(sel ? [{ label: 'Alert quando il prezzo attraversa questa linea', run: () => this.drawingAlert(c, sel) }] : []),
       { label: `Alert a ${fmtPrice(d.price, dig)}`, hint: 'Alt+clic', run: () => this.quickAlert(c, d.price) },
       { label: `Linea orizzontale a ${fmtPrice(d.price, dig)}`, run: () => { c.drawings.push({ id: uid(), type: 'hline', pts: [{ t: Date.now(), p: d.price }], color: c.theme.accent, width: 1.5 }); c.invalidate(); this.save(); } },
@@ -803,6 +964,7 @@ class App {
   }
 
   shortcuts() {
+    this.settings('keys'); return;
     const rows: [string, string][] = [
       ['Ctrl+K', 'Cerca comandi'], ['lettere', 'Cerca simbolo'], ['numeri + Invio', 'Cambia timeframe (15 = 15m, 1h, 4h, 1d)'], ['Ctrl+I', 'Indicatori sul grafico: accendi, spegni, togli, rimetti'], ['/', 'Tutti gli indicatori'],
       ['Clic sul nome', 'Nella legenda: mostra/nascondi l\'indicatore (doppio clic: impostazioni)'],
@@ -819,6 +981,7 @@ class App {
     this.state.theme = order[(order.indexOf(this.state.theme) + 1) % order.length];
     toast('Tema ' + ({ neutro: 'Neutro: candele bianche e grigie', terminal: 'Terminal: candele verdi e rosse', graphite: 'Graphite' } as any)[this.state.theme], '', '', 1500);
     document.documentElement.dataset.theme = this.state.theme;
+    applyPrefs(prefs.get(), FUT);
     this.charts.forEach(c => c.setTheme(this.state.theme)); this.save();
   }
   async shutdown() {
@@ -869,7 +1032,7 @@ class App {
     stream.alertL.add(a => {
       const s = this.sym(a.s);
       const txt = `${s?.name || a.s} ha toccato ${fmtPrice(a.price, s?.digits ?? 2)}${a.msg ? ' · ' + a.msg : ''}`;
-      toast('🔔 Alert', txt, 'warn', 10000); beep(988, 160); setTimeout(() => beep(1318, 220), 180);
+      toast('🔔 Alert', txt, 'warn', 10000); if (prefs.get().soundAlerts) { tone(988, 160); setTimeout(() => tone(1318, 220), 180); }
       if ('Notification' in window && Notification.permission === 'granted') new Notification('Kairos alert', { body: txt });
       this.reloadAlerts();
     });
@@ -938,6 +1101,9 @@ class App {
       if (tgt.matches('input, select, textarea') || document.querySelector('.modal-bg')) return;
       const k = e.key;
       if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'k') { e.preventDefault(); this.palette(); return; }
+      if ((e.ctrlKey || e.metaKey) && k === ',') { e.preventDefault(); this.settings(); return; }
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && k.toLowerCase() === 'f') { e.preventDefault(); if (!this.detached && !this.sideOnly) this.switchMode(!FUT); return; }
+      if (this.tradeKey(e)) { e.preventDefault(); return; }
       if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'i') { e.preventDefault(); this.indicatorManager(); return; }
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && k.toLowerCase() === 's') { e.preventDefault(); this.screenshot(); return; }
       if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z') { e.preventDefault(); const d = this.active.drawings.pop(); if (d) { this.active.invalidate(); this.save(); } return; }
@@ -988,6 +1154,9 @@ if (panelQ && !panelQ.startsWith('side:')) {
     if (panelQ === 'stats') { const k = new URLSearchParams(location.search).get('sym') || 'spot:XAUUSD'; api.symbol(k).then(si => { document.title = 'Kairos · Statistiche ' + si.name; statsModal({ ...si, flow: si.flow || [] }); }); return; }
     if (panelQ === 'options') volatilityWindow(() => null); else if (panelQ === 'cot') cotPanel(); else if (panelQ === 'derivs') derivPanel(); else if (panelQ === 'liq') liqPanel();
   }).catch(() => { document.body.textContent = 'Server Kairos non raggiungibile.'; });
+} else if (!QS.get('mode') && !QS.get('detached') && !panelQ && (() => { try { return localStorage.getItem('kairos.mode') === 'futures'; } catch { return false; } })()) {
+  // si riapre nella modalita' in cui si era usciti
+  location.replace('/?mode=futures');
 } else {
   const app = new App(); (window as any).kairos = app; app.init();
 }

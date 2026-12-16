@@ -1006,7 +1006,7 @@ export class Chart {
     if (!this.cross || !this.bars.length) return;
     const { x, y, pane } = this.cross;
     const i = Math.round(this.ix(x)), cx = Math.round(this.xi(i)) + 0.5;
-    o.strokeStyle = th.cross; o.setLineDash([4, 4]); o.lineWidth = 1;
+    o.strokeStyle = th.cross; o.setLineDash(th.crossDash || [4, 4]); o.lineWidth = 1;
     o.beginPath(); o.moveTo(cx, 0); o.lineTo(cx, this.h - TIME_H);
     if (pane >= 0 && x < this.plotW) { const yy = Math.round(y) + 0.5; o.moveTo(0, yy); o.lineTo(this.plotW, yy); }
     o.stroke(); o.setLineDash([]);

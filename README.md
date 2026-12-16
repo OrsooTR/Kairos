@@ -53,6 +53,28 @@ Limiti da sapere:
 - Nel weekend i perpetual continuano a scambiare mentre lo spot è chiuso: in quelle ore la proiezione si ferma.
 - Footprint e big trades storici partono al massimo da 6 ore prima; da lì in avanti Kairos registra tutto in locale.
 
+## Kairos Futures
+
+Una modalità separata per i futures (pulsante **Futures** in alto o Ctrl+Maiusc+F), con interfaccia, watchlist e disposizione proprie. Si entra solo con un data feed collegato.
+
+| Piattaforma | Prop e broker tipici | Cosa serve |
+| --- | --- | --- |
+| **Rithmic** | Apex, MyFundedFutures, Bulenox, Take Profit Trader, Earn2Trade, Elite, Phidias, AMP, EdgeClear | Utente, password e sistema Rithmic (quelli di R\|Trader). Rithmic accetta solo app con un nome registrato: se rifiuta il nome «Kairos» serve quello assegnato da Rithmic |
+| **Tradovate / NinjaTrader** | Conti Tradovate e NinjaTrader, prop su Tradovate | Utente, password, CID e Secret da *API Access* (abbonamento API) |
+| **ProjectX** | Topstep (TopstepX) e le prop su ProjectX | Nome utente e API key (abbonamento API di ProjectX) |
+| **Interactive Brokers** | Conto IB personale | TWS o IB Gateway aperti con le API abilitate |
+| **Sierra Chart / DTC** | Denali, Teton, CQG o Rithmic dentro Sierra | Server DTC di Sierra attivo con codifica JSON |
+| CQG | — | In arrivo: l'API richiede l'autorizzazione di CQG. Nel frattempo si usa tramite Sierra Chart |
+
+- Le credenziali si scrivono solo nei campi di Kairos e restano cifrate su questo PC (Windows DPAPI) in `config.json`, che non viene mai inviato a nessuno.
+- Ordini: mercato, limite, stop, stop limite, MIT, LIT, trailing, iceberg, OCO, DAY/GTC/IOC/FOK, template ATM con stop, più target, breakeven e trailing. Quello che la piattaforma non offre lo gestisce Kairos sui prezzi del feed.
+- SuperDOM con click trading, ticket, posizioni/ordini/eseguiti/conti, linee trascinabili sul grafico, heatmap sul book L2, indicatori dedicati (sessioni CME, squilibrio del DOM, iceberg, delta per barra).
+- **Kairos Sim**: conto simulato sui dati veri del feed, sempre disponibile.
+- **Protezioni**: i conti reali e funded hanno gli ordini bloccati finché non attivi *Impostazioni → Trading → Ordini sui conti reali e funded*. Ci sono anche il massimo di contratti per ordine e il limite di perdita giornaliera. Il tipo di ogni conto si corregge dal pannello Conti.
+- «Zero lag» vuol dire connessioni dirette sempre aperte, senza piattaforme in mezzo: il ritardo che resta è quello della rete fino ai server della piattaforma e dell'exchange. La latenza misurata è nella barra in alto.
+
+**Broker della modalità mercati**: OANDA oppure Interactive Brokers (forex, oro e argento, azioni USA), da *Impostazioni → Feed e broker*. Il pulsante **Trading** apre il ticket a esecuzione istantanea.
+
 ## Cosa c'è in questa versione
 
 **Grafico**
@@ -160,6 +182,9 @@ Pulsante **Opzioni** in alto, oppure Ctrl+K → *Volatilità e opzioni*. I dati 
 | Canc · Esc · Ctrl+Z | Elimina disegno · annulla strumento · annulla ultimo disegno |
 | Fine | Torna all'ultima barra |
 | Ctrl+Shift+S | Screenshot |
+| Ctrl+, | Impostazioni |
+| Ctrl+Shift+F | Kairos ↔ Kairos Futures |
+| Shift+B / S / F / X | Compra, vendi, chiudi, annulla ordini (se le scorciatoie di trading sono attive) |
 
 ## Configurazione
 
@@ -169,7 +194,9 @@ Al primo avvio si crea `config.json`. Le voci utili:
 - `sources.spot.dukascopy_days`: quanti giorni di storico Dukascopy scaricare in automatico (default 10).
 - `flow_mapping`: quali perpetual proiettare su quale grafico spot.
 - `telegram.bot_token` e `telegram.chat_id`: per ricevere gli alert sul telefono.
-- `trading.allow_live`: lascialo `false` per operare solo sul conto demo OANDA. Con `true` Kairos accetta ordini anche sul conto reale.
+- `trading.allow_live`: lascialo `false` per operare solo su conti demo e paper (OANDA, Interactive Brokers). Si cambia anche da *Impostazioni → Trading*.
+- `trading.broker`: `oanda` o `ibkr`, il broker della modalità mercati.
+- `futures`: connessioni salvate (credenziali cifrate), `allow_live`, `max_qty`, `daily_loss_limit`, conto simulato e template ATM. Si gestisce dall'app.
 - `app.close_to_tray`: con `true` (predefinito) chiudere la finestra lascia Kairos nell'area di notifica; con `false` la chiusura lo spegne.
 - `heatmap.record`: sorgenti della heatmap registrate sempre (`bf:` Binance Futures, `bs:` Binance Spot, `by:` Bybit), `heatmap.keep_days` i giorni di storia su disco.
 - `sources.ctx`: mercati di contesto. `history_days` indica quanti giorni di storico a 1 minuto scaricare da Dukascopy, `poll_s` ogni quanti secondi aggiornare senza OANDA.

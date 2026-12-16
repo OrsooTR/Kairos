@@ -119,7 +119,7 @@ export class HeatView {
     if (!latest.length) { this.msg('Ricostruisco il book completo: la heatmap si riempie da adesso (le sorgenti sempre attive hanno anche la storia).'); return; }
     const bucket = this.bucket;
     const lastP = latest[0].last === latest[0].last ? latest[0].last : (latest[0].bid + latest[0].ask) / 2;
-    this.digits = Math.max(0, Math.min(8, Math.round(-Math.log10(srcs[0].meta.tick || 0.01))));
+    this.digits = Math.max(0, Math.min(8, ((String(+(srcs[0].meta.tick || 0.01).toFixed(10)).split('.')[1] || '').length)));
     if (!isFinite(this.pMid)) { this.pMid = lastP; this.ppp = Math.max(bucket / 4, lastP * 0.0035 / L.mainH); }
     if (this.follow) this.tEnd = Date.now() + 40 * this.tpp;
     if (this.autoP && this.follow) {

@@ -44,6 +44,9 @@ from .feeds.stocks import StocksFeed
 from .trading import Trading
 from .mapping import FlowMapper
 from .heatmap import HeatmapService, Col
+from .futures.base import OrderError
+from .futures.feed import FuturesFeed
+from .futures.manager import FuturesManager
 from .store import TickStore, now_ms
 
 FEEDS = {"spot": SpotFeed, "binance": BinanceFeed, "bybit": BybitFeed, "ctx": ContextFeed, "demo": DemoFeed,
@@ -85,6 +88,11 @@ class App:
         self.shutdown_hooks: list = []
         self.options = Options(self)
         self.heatmap = HeatmapService(DATA_DIR, cfg.get("heatmap", {}))
+        # Kairos Futures: connessioni ai feed/broker futures, ordini e conto simulato
+        fcfg = cfg.setdefault("futures", {})
+        self.futures = FuturesManager(self, fcfg, lambda: save_user_config(["futures"], fcfg))
+        self.feeds["fut"] = FuturesFeed(self.futures, self.hub, self.store)
+        self.heatmap.fx_hook = self.futures.fx_hook
         self.hub.status_providers.append(lambda: {"feeds": {n: f.status() for n, f in self.feeds.items()}})
 
     def symbols(self) -> list[dict]:
@@ -238,6 +246,11 @@ def create_app(cfg: dict, demo: bool) -> FastAPI:
 
     @app.get("/api/symbol")
     async def symbol_info(key: str):
+        if key.startswith("fut:"):
+            c = await core.futures.contract(key)
+            if c is None:
+                raise HTTPException(404, "contratto futures non disponibile: collega un feed")
+            return c.info()
         info = core.catalog.info(key)
         if info is None:
             src = key.split(":", 1)[0]
@@ -278,19 +291,180 @@ def create_app(cfg: dict, demo: bool) -> FastAPI:
         st["version"] = APP_VERSION
         return st
 
-    state_path = DATA_DIR / "state.json"
+    def state_file(ns: str):
+        # spazi separati: la modalita' futures ha la sua disposizione, watchlist e grafici
+        ns = "".join(ch for ch in ns if ch.isalnum())[:20]
+        return DATA_DIR / (f"state_{ns}.json" if ns else "state.json")
 
     @app.get("/api/state")
-    async def get_state():
-        if state_path.exists():
-            return json.loads(state_path.read_text(encoding="utf-8"))
+    async def get_state(ns: str = ""):
+        path = state_file(ns)
+        if path.exists():
+            try:
+                return json.loads(path.read_text(encoding="utf-8"))
+            except ValueError:
+                return {}
         return {}
 
     @app.post("/api/state")
-    async def set_state(data: dict = Body(...)):
-        tmp = state_path.with_suffix(".tmp")
+    async def set_state(data: dict = Body(...), ns: str = ""):
+        path = state_file(ns)
+        tmp = path.with_suffix(".tmp")
         tmp.write_text(json.dumps(data), encoding="utf-8")
-        os.replace(tmp, state_path)
+        os.replace(tmp, path)
+        return {"ok": True}
+
+    # ------------------------------------------------------------ Kairos Futures
+    fm = core.futures
+
+    def fut_err(exc: Exception):
+        raise HTTPException(400, str(exc) or type(exc).__name__)
+
+    @app.get("/api/futures/kinds")
+    async def fut_kinds():
+        return fm.kinds()
+
+    @app.get("/api/futures/status")
+    async def fut_status():
+        return JSONResponse(content=json.loads(dumps({**fm.snapshot(), "saved": fm.saved()})))
+
+    @app.post("/api/futures/connect")
+    async def fut_connect(data: dict = Body(...)):
+        try:
+            st = await fm.add(data.get("kind", ""), dict(data.get("params") or {}), data.get("label", ""), bool(data.get("auto", True)))
+        except OrderError as exc:
+            fut_err(exc)
+        return st
+
+    @app.post("/api/futures/disconnect")
+    async def fut_disconnect(data: dict = Body(...)):
+        await fm.remove(data.get("id", ""))
+        return {"ok": True}
+
+    @app.post("/api/futures/reconnect")
+    async def fut_reconnect(data: dict = Body(...)):
+        try:
+            return await fm.reconnect(data.get("id", ""))
+        except OrderError as exc:
+            fut_err(exc)
+
+    @app.get("/api/futures/search")
+    async def fut_search(q: str = ""):
+        return await fm.search(q)
+
+    @app.get("/api/futures/contract")
+    async def fut_contract(key: str):
+        c = await fm.contract(key if key.startswith("fut:") else f"fut:{key}")
+        if c is None:
+            raise HTTPException(404, "contratto non disponibile sulle connessioni attive")
+        fm.watch(c.key)
+        return c.info()
+
+    @app.get("/api/futures/book")
+    async def fut_book(key: str):
+        fm.watch(key)
+        b = fm.books.get(key) or {"b": {}, "a": {}, "t": 0}
+        return {"key": key, "t": b["t"], "bids": sorted(b["b"].items(), key=lambda x: -x[0])[:60], "asks": sorted(b["a"].items())[:60]}
+
+    @app.post("/api/futures/order")
+    async def fut_order(data: dict = Body(...)):
+        t0 = time.perf_counter()
+        try:
+            o = await fm.place(data)
+        except OrderError as exc:
+            fut_err(exc)
+        return {**o.to(), "ms": round((time.perf_counter() - t0) * 1000, 2)}
+
+    @app.post("/api/futures/cancel")
+    async def fut_cancel(data: dict = Body(...)):
+        try:
+            await fm.cancel(data.get("id", ""))
+        except OrderError as exc:
+            fut_err(exc)
+        return {"ok": True}
+
+    @app.post("/api/futures/modify")
+    async def fut_modify(data: dict = Body(...)):
+        try:
+            await fm.modify(data.get("id", ""), qty=int(data["qty"]) if data.get("qty") else None,
+                            price=float(data["price"]) if data.get("price") is not None else None,
+                            stop=float(data["stop"]) if data.get("stop") is not None else None)
+        except OrderError as exc:
+            fut_err(exc)
+        return {"ok": True}
+
+    @app.post("/api/futures/flatten")
+    async def fut_flatten(data: dict = Body(...)):
+        try:
+            if data.get("all"):
+                await fm.flatten_all()
+            else:
+                await fm.flatten(data.get("account", ""), data.get("key", ""))
+        except OrderError as exc:
+            fut_err(exc)
+        return {"ok": True}
+
+    @app.post("/api/futures/reverse")
+    async def fut_reverse(data: dict = Body(...)):
+        try:
+            await fm.reverse(data.get("account", ""), data.get("key", ""))
+        except OrderError as exc:
+            fut_err(exc)
+        return {"ok": True}
+
+    @app.post("/api/futures/cancelall")
+    async def fut_cancel_all(data: dict = Body(...)):
+        n = await fm.cancel_all(data.get("account") or None, data.get("key") or None)
+        return {"ok": True, "n": n}
+
+    @app.post("/api/futures/atm")
+    async def fut_atm(data: dict = Body(...)):
+        tpl = data.get("atm")
+        if not isinstance(tpl, list):
+            raise HTTPException(400, "elenco ATM non valido")
+        clean = []
+        for t in tpl[:40]:
+            try:
+                clean.append({"name": str(t.get("name", "ATM"))[:40], "stop": float(t.get("stop") or 0),
+                              "targets": [{"ticks": float(x.get("ticks") or 0), "pct": float(x.get("pct") or 0)} for x in (t.get("targets") or [])[:6]],
+                              "be": {k: float(v) for k, v in (t.get("be") or {}).items() if k in ("trigger", "offset")},
+                              "trail": {k: float(v) for k, v in (t.get("trail") or {}).items() if k in ("trigger", "distance", "step")}})
+            except (TypeError, ValueError, AttributeError):
+                raise HTTPException(400, "valori ATM non validi")
+        fm.cfg["atm"] = clean
+        fm.save_cfg()
+        fm.dirty = True
+        return {"ok": True, "atm": clean}
+
+    @app.post("/api/futures/settings")
+    async def fut_settings(data: dict = Body(...)):
+        """Rischio e protezioni. 'allow_live' sblocca gli ordini sui conti reali/funded e va confermato dall'utente nell'interfaccia."""
+        c = fm.cfg
+        if "allow_live" in data:
+            c["allow_live"] = bool(data["allow_live"])
+            fm.note("Ordini sui conti reali " + ("ATTIVATI" if c["allow_live"] else "bloccati"), "warn" if c["allow_live"] else "ok")
+        for k, lo, hi in (("max_qty", 1, 1000), ("daily_loss_limit", 0, 1e7), ("sim_balance", 1000, 1e8), ("sim_commission", 0, 100)):
+            if k in data:
+                try:
+                    c[k] = max(lo, min(hi, float(data[k])))
+                except (TypeError, ValueError):
+                    raise HTTPException(400, f"valore non valido per {k}")
+        if isinstance(data.get("account_kind"), dict):
+            ak = c.setdefault("account_kind", {})
+            for aid, kind in data["account_kind"].items():
+                if kind in ("sim", "demo", "eval", "funded", "live"):
+                    ak[aid] = kind
+                    if aid in fm.accounts:
+                        fm.accounts[aid].kind = kind
+                elif kind in ("", None):
+                    ak.pop(aid, None)
+        if data.get("sim_reset"):
+            fm.accounts.pop("sim:KAIROS-SIM", None)
+            for k in [k for k in fm.positions if k[0] == "sim:KAIROS-SIM"]:
+                fm.positions.pop(k)
+            fm.ensure_sim()
+        fm.save_cfg()
+        fm.dirty = True
         return {"ok": True}
 
     @app.get("/api/alerts")
@@ -511,9 +685,56 @@ def create_app(cfg: dict, demo: bool) -> FastAPI:
     # ------------------------------------------------------------- trading OANDA
     @app.get("/api/trade/state")
     async def trade_state():
-        if core.trading.client() is None:
-            return {"connected": False}
+        if core.trading.broker == "oanda" and core.trading.client() is None:
+            return {"connected": False, "broker": "oanda"}
         return await core.trading.refresh()
+
+    # ------------------------------------------------------------- broker della modalita' mercati
+    @app.get("/api/broker")
+    async def broker_state():
+        tr = core.trading
+        cli = tr.client()
+        ibp = dict(tr.cfg.get("ibkr") or {})
+        return {"broker": tr.broker, "allow_live": bool(tr.cfg.get("allow_live")),
+                "oanda": {"connected": cli is not None, "env": getattr(cli, "env", None), "account": getattr(cli, "account_id", None)},
+                "ibkr": {"connected": tr.ib.connected(), "state": tr.ib.state, "message": tr.ib.message, "paper": tr.ib.paper(),
+                         "accounts": tr.ib.ib.managedAccounts() if tr.ib.connected() else [], "account": tr.ib.account if tr.ib.connected() else "",
+                         "host": ibp.get("host", "127.0.0.1"), "port": ibp.get("port", 7497), "client_id": ibp.get("client_id", 27), "auto": ibp.get("auto", True)}}
+
+    @app.post("/api/broker/select")
+    async def broker_select(data: dict = Body(...)):
+        b = "ibkr" if data.get("broker") == "ibkr" else "oanda"
+        core.trading.cfg["broker"] = b
+        save_user_config(["trading", "broker"], b)
+        core.trading.snapshot = await core.trading.refresh() if (b == "ibkr" or core.trading.client()) else {"connected": False, "broker": b}
+        core.hub.broadcast(["x", core.trading.snapshot])
+        return {"ok": True, "broker": b}
+
+    @app.post("/api/broker/ibkr")
+    async def broker_ibkr(data: dict = Body(...)):
+        host = str(data.get("host") or "127.0.0.1")
+        port, cid = int(data.get("port") or 7497), int(data.get("client_id") or 27)
+        res = await core.trading.ib.connect(host, port, cid)
+        val = {"host": host, "port": port, "client_id": cid, "auto": bool(data.get("auto", True)), "account": data.get("account", "")}
+        core.trading.cfg["ibkr"] = val
+        save_user_config(["trading", "ibkr"], val)
+        return res
+
+    @app.delete("/api/broker/ibkr")
+    async def broker_ibkr_off():
+        await core.trading.ib.close()
+        val = {**(core.trading.cfg.get("ibkr") or {}), "auto": False}
+        core.trading.cfg["ibkr"] = val
+        save_user_config(["trading", "ibkr"], val)
+        return {"ok": True}
+
+    @app.post("/api/broker/live")
+    async def broker_live(data: dict = Body(...)):
+        """Interruttore dei conti reali per la modalita' mercati (OANDA live, IB live). Va confermato nell'interfaccia."""
+        on = bool(data.get("allow_live"))
+        core.trading.cfg["allow_live"] = on
+        save_user_config(["trading", "allow_live"], on)
+        return {"ok": True, "allow_live": on}
 
     @app.post("/api/trade/order")
     async def trade_order(data: dict = Body(...)):
@@ -581,6 +802,8 @@ def create_app(cfg: dict, demo: bool) -> FastAPI:
         """Sorgenti di book adatte al simbolo di un grafico (l'oro usa Binance e Bybit insieme)."""
         src, _, name = key.partition(":")
         name = name.upper()
+        if src == "fut":
+            return [f"fx:{name}"]
         if name.startswith("XAU") or src == "demo":
             return ["bf:XAUUSDT", "by:XAUUSDT"]
         if src in ("bperp", "binance"):

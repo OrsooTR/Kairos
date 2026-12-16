@@ -8,6 +8,8 @@ export interface ChartTheme {
   mono?: boolean;
   /** colori delle sole candele (se diversi da up/down, che restano per indicatori e order flow) */
   candleUp?: string; candleDown?: string;
+  /** tratteggio della croce del mouse ([] = linea continua) */
+  crossDash?: number[];
 }
 
 export const THEMES: Record<string, ChartTheme> = {

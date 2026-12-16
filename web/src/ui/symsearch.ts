@@ -5,7 +5,7 @@ import { closeModals, modal, toast } from './overlays';
 import { catIcon, symIcon } from './symicon';
 
 export interface CatItem { key: string; sym: string; name: string; cat: string; sub?: string; venue?: string; icon?: any; live?: boolean; needs?: string }
-interface CatRes { items: CatItem[]; counts: Record<string, number>; total: number; cats: { k: string; label: string }[] }
+export interface CatRes { items: CatItem[]; counts: Record<string, number>; total: number; cats: { k: string; label: string }[] }
 
 export interface SearchCtx {
   open(key: string): void;
@@ -15,14 +15,17 @@ export interface SearchCtx {
   recents(): CatItem[];
   title?: string;
   onPick?: (it: CatItem) => void;   // modalita' "scegli" (es. aggiungi alla watchlist)
+  /** sorgente alternativa dei risultati (Kairos Futures: contratti delle connessioni attive) */
+  source?: (q: string, cat: string) => Promise<CatRes>;
+  placeholder?: string;
 }
 
-const CAT_LABEL: Record<string, string> = { fx: 'Forex', metal: 'Metalli', index: 'Indici', commodity: 'Materie prime', bond: 'Obbligazioni', crypto: 'Crypto', perp: 'Perpetual', stock: 'Azioni', etf: 'ETF', macro: 'Macro' };
+const CAT_LABEL: Record<string, string> = { future: 'Futures', fx: 'Forex', metal: 'Metalli', index: 'Indici', commodity: 'Materie prime', bond: 'Obbligazioni', crypto: 'Crypto', perp: 'Perpetual', stock: 'Azioni', etf: 'ETF', macro: 'Macro' };
 const NEEDS: Record<string, string> = { oanda: 'Serve OANDA (conto demo gratuito): collegalo nel pannello Fonti dati.', alpaca: 'Serve Alpaca (conto paper gratuito): collegalo nel pannello Fonti dati.' };
 
 export function symbolSearch(ctx: SearchCtx, prefill = '') {
   let cat = '', q = prefill, sel = 0, seq = 0, res: CatRes | null = null, rows: CatItem[] = [];
-  const inp = el('input', { class: 'ss-inp', placeholder: 'Cerca: XAUUSD, EURUSD, BTC, Apple, S&P 500, petrolio…', value: prefill, spellcheck: 'false', autocomplete: 'off' }) as HTMLInputElement;
+  const inp = el('input', { class: 'ss-inp', placeholder: ctx.placeholder || 'Cerca: XAUUSD, EURUSD, BTC, Apple, S&P 500, petrolio…', value: prefill, spellcheck: 'false', autocomplete: 'off' }) as HTMLInputElement;
   const chips = el('div', { class: 'ss-chips' });
   const list = el('div', { class: 'ss-list' });
   const foot = el('div', { class: 'ss-foot' });
@@ -80,7 +83,7 @@ export function symbolSearch(ctx: SearchCtx, prefill = '') {
   const load = async () => {
     const my = ++seq;
     try {
-      const r = await getJSON<CatRes>(`/api/catalog?q=${encodeURIComponent(q)}&cat=${cat}&limit=${q || cat ? 120 : 60}`);
+      const r = ctx.source ? await ctx.source(q, cat) : await getJSON<CatRes>(`/api/catalog?q=${encodeURIComponent(q)}&cat=${cat}&limit=${q || cat ? 120 : 60}`);
       if (my !== seq) return;
       res = r; sel = 0; draw();
     } catch { if (my === seq) { list.replaceChildren(el('div', { class: 'ss-empty' }, 'Catalogo non raggiungibile.')); } }

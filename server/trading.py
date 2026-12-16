@@ -1,7 +1,7 @@
 """Trading dal grafico sul conto OANDA collegato.
 
 Per sicurezza Kairos opera solo sui conti demo (practice): il conto reale resta bloccato
-finche' in config.json non si imposta "trading": {"allow_live": true}.
+finche' non si attiva 'Ordini sui conti reali' in Impostazioni → Broker ("trading": {"allow_live": true}).
 Ogni 2 secondi conto, posizioni e ordini vengono inviati all'app; i trade chiusi finiscono nel journal.
 """
 from __future__ import annotations
@@ -13,6 +13,7 @@ import httpx
 from fastapi import HTTPException
 
 from .feeds.oanda import REST, instrument
+from .ibmarkets import MarketsIB
 
 
 class Trading:
@@ -23,6 +24,12 @@ class Trading:
         self.known: set[str] = set()
         self.precision: dict[str, int] = {}
         self._synced_for: str | None = None
+        self.ib = MarketsIB(core, self.cfg)
+
+    @property
+    def broker(self) -> str:
+        """Broker della modalita' mercati scelto nelle impostazioni: 'oanda' (predefinito) o 'ibkr'."""
+        return "ibkr" if self.cfg.get("broker") == "ibkr" else "oanda"
 
     # -------------------------------------------------------------- accesso
     def client(self):
@@ -34,7 +41,7 @@ class Trading:
         if cli is None:
             raise HTTPException(400, "Collega prima un conto OANDA dal pannello Feed e dati")
         if write and cli.env != "practice" and not self.cfg.get("allow_live"):
-            raise HTTPException(403, "Kairos fa trading solo sul conto demo OANDA. Per il conto reale serve trading.allow_live in config.json")
+            raise HTTPException(403, "Conto OANDA reale: per sicurezza Kairos opera solo sul demo finche' non attivi 'Ordini sui conti reali' in Impostazioni → Broker")
         return cli
 
     async def _req(self, method: str, path: str, body: dict | None = None, write: bool = False) -> dict:
@@ -70,6 +77,8 @@ class Trading:
     # ------------------------------------------------------------- comandi
     async def order(self, d: dict) -> dict:
         """d: sym, side (buy|sell), units, type (market|limit|stop), price, sl, tp"""
+        if self.broker == "ibkr":
+            return await self.ib.order(d)
         sym = d.get("sym", "XAUUSD")
         units = abs(float(d.get("units") or 0))
         if units <= 0:
@@ -96,6 +105,8 @@ class Trading:
         return res
 
     async def modify_trade(self, tid: str, d: dict) -> dict:
+        if self.broker == "ibkr":
+            return await self.ib.modify_trade(tid, d)
         sym = d.get("sym", "XAUUSD")
         body: dict = {}
         for k, name in (("sl", "stopLoss"), ("tp", "takeProfit")):
@@ -106,16 +117,22 @@ class Trading:
         return res
 
     async def close_trade(self, tid: str, units: str = "ALL") -> dict:
+        if self.broker == "ibkr":
+            return await self.ib.close_trade(tid, units)
         res = await self._req("PUT", f"/trades/{tid}/close", {"units": units}, write=True)
         asyncio.create_task(self.refresh())
         return res
 
     async def cancel_order(self, oid: str) -> dict:
+        if self.broker == "ibkr":
+            return await self.ib.cancel_order(oid)
         res = await self._req("PUT", f"/orders/{oid}/cancel", None, write=True)
         asyncio.create_task(self.refresh())
         return res
 
     async def replace_order(self, oid: str, d: dict) -> dict:
+        if self.broker == "ibkr":
+            return await self.ib.replace_order(oid, d)
         cur = (await self._req("GET", f"/orders/{oid}")).get("order", {})
         if cur.get("type") not in ("LIMIT", "STOP", "MARKET_IF_TOUCHED"):
             raise HTTPException(400, "si possono spostare solo ordini limit e stop")
@@ -139,6 +156,9 @@ class Trading:
 
     # --------------------------------------------------------- sincronizzazione
     async def refresh(self) -> dict:
+        if self.broker == "ibkr":
+            self.snapshot = await self.ib.refresh()
+            return self.snapshot
         cli = self.client()
         if cli is None:
             self.snapshot = {"connected": False}
@@ -165,7 +185,7 @@ class Trading:
                 "tp": float(o["takeProfitOnFill"]["price"]) if o.get("takeProfitOnFill") else None,
             })
         self.snapshot = {
-            "connected": True, "env": cli.env, "account": cli.account_id, "currency": acc.get("currency"),
+            "connected": True, "broker": "oanda", "env": cli.env, "account": cli.account_id, "currency": acc.get("currency"),
             "balance": float(acc.get("balance", 0)), "nav": float(acc.get("NAV", 0)), "upl": float(acc.get("unrealizedPL", 0)),
             "margin_used": float(acc.get("marginUsed", 0)), "margin_avail": float(acc.get("marginAvailable", 0)),
             "trades": tr, "orders": od, "live_allowed": bool(self.cfg.get("allow_live")), "t": int(time.time() * 1000),
@@ -197,7 +217,23 @@ class Trading:
             self.core.journal.add_oanda(t)
 
     async def run(self) -> None:
+        ib = self.cfg.get("ibkr") or {}
+        if ib.get("auto") and self.broker == "ibkr":
+            try:
+                await self.ib.connect(ib.get("host", "127.0.0.1"), int(ib.get("port", 7497)), int(ib.get("client_id", 27)))
+            except Exception as exc:
+                self.ib.message = str(getattr(exc, "detail", exc))
         while True:
+            if self.broker == "ibkr":
+                try:
+                    snap = await self.ib.refresh()
+                except Exception as exc:
+                    snap = {"connected": self.ib.connected(), "broker": "ibkr", "error": str(getattr(exc, "detail", exc))}
+                if snap.get("connected") or self.snapshot.get("connected") or snap.get("error"):
+                    self.snapshot = snap
+                    self.core.hub.broadcast(["x", self.snapshot])
+                await asyncio.sleep(1)
+                continue
             cli = self.client()
             if cli is not None:
                 try:

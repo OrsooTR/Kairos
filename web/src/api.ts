@@ -20,8 +20,13 @@ export const api = {
     getJSON<{ bars: Bar[]; pending?: boolean }>(`/api/bars?s=${encodeURIComponent(s)}&tf=${tf}&limit=${limit}`),
   trades: (s: string, start: number, end: number) =>
     getJSON<{ trades: Trade[] }>(`/api/trades?s=${encodeURIComponent(s)}&start=${Math.floor(start)}&end=${Math.floor(end)}`).then(r => r.trades),
-  state: () => getJSON('/api/state'),
-  saveState: (s: any) => sendJSON('/api/state', 'POST', s),
+  state: (ns = '') => getJSON(`/api/state${ns ? '?ns=' + ns : ''}`),
+  saveState: (s: any, ns = '') => sendJSON(`/api/state${ns ? '?ns=' + ns : ''}`, 'POST', s),
+  broker: () => getJSON('/api/broker'),
+  brokerSelect: (broker: string) => sendJSON('/api/broker/select', 'POST', { broker }),
+  brokerIb: (d: any) => sendJSON('/api/broker/ibkr', 'POST', d),
+  brokerIbOff: () => sendJSON('/api/broker/ibkr', 'DELETE'),
+  brokerLive: (allow_live: boolean) => sendJSON('/api/broker/live', 'POST', { allow_live }),
   alerts: () => getJSON<Alert[]>('/api/alerts'),
   addAlert: (a: Partial<Alert>) => sendJSON<Alert>('/api/alerts', 'POST', a),
   updAlert: (id: string, a: Partial<Alert>) => sendJSON<Alert>(`/api/alerts/${id}`, 'PATCH', a),
@@ -68,6 +73,7 @@ export class Stream {
   bookL = new Map<string, Set<BookFn>>();
   liqL = new Map<string, Set<LiqFn>>();
   tradingL = new Set<(x: any) => void>();
+  futuresL = new Set<(x: any) => void>();
   journalL = new Set<(e: any) => void>();
   watchL = new Set<(w: Record<string, [number, number, number]>) => void>();
   alertL = new Set<(a: Alert) => void>();
@@ -101,6 +107,7 @@ export class Stream {
           case 's': this.statusL.forEach(f => f(m[1])); break;
           case 'l': this.liqL.get(m[1])?.forEach(f => f(m[2], m[3], m[4], m[5])); break;
           case 'x': this.tradingL.forEach(f => f(m[1])); break;
+          case 'f': this.futuresL.forEach(f => f(m[1])); break;
           case 'j': this.journalL.forEach(f => f(m[1])); break;
         }
       }

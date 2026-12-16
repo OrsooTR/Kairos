@@ -3,6 +3,7 @@ import type { Bar } from '../types';
 import { fmtVol, hexA } from '../util';
 import type { DrawCtx, IndDef, Input, Out } from './plugin';
 import { EXTRA_INDICATORS } from './indicators2';
+import { FUT_INDICATORS } from './indicators_fut';
 import * as T from './ta';
 
 const color = (def: string, label = 'Colore'): Input => ({ key: 'color', label, type: 'color', def });
@@ -643,7 +644,7 @@ export const INDICATORS: IndDef[] = [
   },
 ];
 
-INDICATORS.push(...EXTRA_INDICATORS);
+INDICATORS.push(...EXTRA_INDICATORS, ...FUT_INDICATORS);
 
 /** Categorie in ordine di apparizione (dinamiche: gli indicatori scritti dall'utente si aggiungono a runtime). */
 export const categories = () => [...new Set(INDICATORS.map(i => i.cat))];

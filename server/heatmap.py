@@ -40,6 +40,7 @@ VENUES = {
     "bf": ("Binance Futures", "perpetual"),
     "bs": ("Binance Spot", "spot"),
     "by": ("Bybit", "perpetual"),
+    "fx": ("Futures L2", "futures"),      # book del feed futures collegato (alimentato da Kairos Futures, nessuna connessione propria)
 }
 
 
@@ -269,6 +270,8 @@ class Engine:
 
     # ---------------------------------------------------------- avvio
     def start(self) -> None:
+        if self.venue == "fx":
+            return
         if self.task is None or self.task.done():
             runner = {"bf": self._binance_fut, "bs": self._binance_spot, "by": self._bybit}[self.venue]
             self.task = asyncio.create_task(runner())
@@ -284,7 +287,7 @@ class Engine:
         name, kind = VENUES[self.venue]
         return {"src": self.key, "venue": name, "kind": kind, "sym": self.sym, "tick": self.tick, "bucket": self.bucket,
                 "state": self.state, "message": self.message, "synced": self.synced, "levels": len(self.bids) + len(self.asks),
-                "from": min((t.mem_start() for t in self.tiers), default=None), "always": self.always,
+                "from": (lambda v: v if v != float("inf") else None)(min((t.mem_start() for t in self.tiers), default=float("inf"))), "always": self.always,
                 "last": self.last if self.last == self.last else None, "stats": self.stats}
 
     # ---------------------------------------------------------- aggiornamenti del book
@@ -356,7 +359,10 @@ class Engine:
             self.tick = _tick_of([p for p, _ in list(bids)[:50]] + [p for p, _ in list(asks)[:50]])
         if self.bids and self.asks and not self.bucket:
             mid = (max(self.bids) + min(self.asks)) / 2
-            self.bucket = self.svc.bucket_for(self.sym, mid, self.tick)
+            # futures: un livello della heatmap = un tick del contratto (come nei DOM professionali)
+            self.bucket = self.tick if self.venue == "fx" and self.tick else self.svc.bucket_for(self.sym, mid, self.tick)
+        if self.venue == "fx":
+            self.state = "live"
         self.synced = True
         self.ice.clear()
 
@@ -643,6 +649,7 @@ class HeatmapService:
         self.engines: dict[str, Engine] = {}
         self.buckets: dict[str, float] = {}
         self.keep_days = float(self.cfg.get("keep_days", 3))
+        self.fx_hook = None        # impostato da Kairos Futures
 
     def bucket_for(self, sym: str, mid: float, tick: float) -> float:
         base = sym.upper()
@@ -656,12 +663,30 @@ class HeatmapService:
         if venue not in VENUES or not sym or not sym.replace("_", "").isalnum():
             raise ValueError(f"sorgente non valida: {key}")
         key = f"{venue}:{sym.upper()}"
+        if venue == "fx":
+            e = self.external(sym, 0.0)
+            if self.fx_hook is not None:
+                self.fx_hook(sym.upper())      # Kairos Futures sottoscrive il contratto e collega il book
+            return e
         e = self.engines.get(key)
         if e is None:
             e = Engine(self, key)
             self.engines[key] = e
         e.used = time.time()
         e.start()
+        return e
+
+    def external(self, sym: str, tick: float) -> Engine:
+        """Motore senza connessione propria: lo alimenta il book L2 di Kairos Futures (chiave fx:SIMBOLO)."""
+        key = f"fx:{sym.upper()}"
+        e = self.engines.get(key)
+        if e is None:
+            e = Engine(self, key)
+            e.state, e.message = "connecting", "in attesa del book dal feed futures"
+            self.engines[key] = e
+        if tick and not e.tick:
+            e.tick = float(tick)
+        e.used = time.time()
         return e
 
     async def run(self) -> None:

@@ -53,6 +53,8 @@ DEFAULTS: dict = {
     "telegram": {"bot_token": "", "chat_id": ""},
     # Trading dal grafico: solo conto demo OANDA, a meno di attivare esplicitamente il conto reale.
     "trading": {"allow_live": False},
+    # Kairos Futures: ordini sui conti reali/funded bloccati finche' non li sblocchi nelle impostazioni; limiti di rischio
+    "futures": {"allow_live": False, "max_qty": 20, "daily_loss_limit": 0, "sim_balance": 50000, "sim_commission": 0.62, "connections": []},
     # Chiudendo la finestra Kairos resta nell'area di notifica (alert e registrazione continuano).
     "app": {"close_to_tray": True},
 }

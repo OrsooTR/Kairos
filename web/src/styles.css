@@ -607,3 +607,5 @@ body.dk-dragging, body.dk-dragging * { cursor: grabbing !important; user-select:
 .panel-h > span:not(.sp):not(.dp-own):not(.dp-grip) { overflow: hidden; text-overflow: ellipsis; }
 .dp-title { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .dp-own { flex: none; }
+.cal-bias { font-size: 10.5px; color: var(--text-3); margin-top: 2px; }
+.cal-bias .up { color: var(--up); } .cal-bias .down { color: var(--down); }

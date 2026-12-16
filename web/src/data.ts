@@ -28,7 +28,7 @@ export function cached<T>(key: string, ttlMs: number, load: () => Promise<T>): T
 export function dataError(key: string) { return store.get(key)?.err; }
 export function invalidateData(prefix: string) { for (const [k, e] of store) if (k.startsWith(prefix)) e.t = 0; }
 
-export interface CalEvent { t: number; title: string; country: string; impact: string; forecast: string; previous: string; actual?: string; }
+export interface CalEvent { t: number; title: string; country: string; impact: string; forecast: string; previous: string; actual?: string; actual_src?: string; }
 export interface CotRow {
   t: number; oi: number; prod_long: number; prod_short: number; swap_long: number; swap_short: number; swap_spread?: number;
   mm_long: number; mm_short: number; mm_spread?: number; other_long?: number; other_short?: number; other_spread?: number; nr_long?: number; nr_short?: number;
@@ -38,7 +38,12 @@ export interface CotRow {
 export interface DerivTicker { venue: string; sym: string; last: number | null; mark: number | null; index: number | null; funding: number | null; next_funding: number | null; oi: number | null; oi_value: number | null; vol24: number | null; turnover24: number | null; chg24: number | null; high24: number | null; low24: number | null; }
 export interface Derivs { oi: [number, number][]; funding: [number, number][]; ls: [number, number][]; taker: [number, number, number][]; }
 
-export const calendar = () => cached<{ events: CalEvent[] }>('cal', 10 * 60_000, () => getJSON('/api/calendar'))?.events;
+export const calendar = () => {
+  // vicino alle uscite importanti si ricarica ogni 30 secondi, per avere subito il dato effettivo
+  const cur = (store.get('cal')?.v as { events: CalEvent[] } | undefined)?.events, now = Date.now();
+  const hot = !!cur?.some(e => (e.impact === 'High' || e.impact === 'Medium') && !e.actual && now - e.t > -5 * 60_000 && now - e.t < 3 * 3600_000);
+  return cached<{ events: CalEvent[] }>('cal', hot ? 30_000 : 10 * 60_000, () => getJSON('/api/calendar'))?.events;
+};
 export const cot = () => cached<{ rows: CotRow[] }>('cot', 3600_000, () => getJSON('/api/cot'))?.rows;
 export const derivs = (venue: string, sym: string, period: string) =>
   cached<Derivs>(`der:${venue}:${sym}:${period}`, 60_000, () => getJSON(`/api/derivs?venue=${venue}&sym=${sym}&period=${period}`));

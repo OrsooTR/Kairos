@@ -5,6 +5,7 @@ import type { Bar, SymbolInfo } from '../types';
 import { el, fmtNum, fmtPrice } from '../util';
 import type { Panel, PanelCtx } from './panels';
 import { detachHead, modal } from './overlays';
+import * as NB from '../chart/newsbias';
 
 const IMPACT: Record<string, string> = { High: 'Alto', Medium: 'Medio', Low: 'Basso', Holiday: 'Festivo' };
 
@@ -20,7 +21,7 @@ export function countdown(ms: number): string {
 }
 
 // ------------------------------------------------------------------ calendario
-export function calendarPanel(_ctx: PanelCtx): Panel {
+export function calendarPanel(ctx: PanelCtx): Panel {
   let body: HTMLElement, timer: any, filter = 'USD', minImp = 'High';
   const rank: Record<string, number> = { High: 3, Medium: 2, Low: 1, Holiday: 0 };
   const draw = () => {
@@ -37,11 +38,17 @@ export function calendarPanel(_ctx: PanelCtx): Panel {
       const d = new Date(e.t), dk = d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
       if (dk !== day) { day = dk; rows.push(el('div', { class: 'list-cat' }, dk)); }
       const past = e.t < now;
+      const sym = ctx.active()?.name || 'XAUUSD', a = NB.analyze(e, sym);
+      let bias: HTMLElement | null = null;
+      if (a.rule) {
+        if (!past) bias = el('div', { class: 'cal-bias' }, el('span', { class: a.ifAbove > 0 ? 'up' : 'down' }, `sopra le attese ${NB.dirArrow(a.ifAbove)} ${NB.dirWord(a.ifAbove)}`), ' · ', el('span', { class: a.ifBelow > 0 ? 'up' : 'down' }, `sotto ${NB.dirArrow(a.ifBelow)} ${NB.dirWord(a.ifBelow)}`), ` ${sym}`);
+        else if (a.a !== null) bias = el('div', { class: 'cal-bias' }, el('b', { class: a.score > 0 ? 'up' : a.score < 0 ? 'down' : '' }, `${NB.dirArrow(Math.sign(a.score))} ${Math.abs(a.score) < 0.6 ? 'in linea' : NB.dirWord(Math.sign(a.score))}`), ` ${sym} · sorpresa ${a.surprise >= 0 ? '+' : ''}${a.surprise.toFixed(1)}${e.actual_src ? ' · dato ' + e.actual_src : ''}`);
+      }
       rows.push(el('div', { class: 'cal-row' + (past ? ' past' : '') },
         el('span', { class: 'num' }, d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })),
         el('span', { class: 'imp ' + e.impact }),
         el('div', {}, el('div', {}, el('b', {}, e.country), ' ', e.title),
-          el('div', { class: 'meta num' }, e.actual ? `effettivo ${e.actual} · ` : '', e.forecast ? `atteso ${e.forecast} · ` : '', e.previous ? `prec. ${e.previous}` : '', !past ? ` · tra ${countdown(e.t - now)}` : ''))));
+          el('div', { class: 'meta num' }, e.actual ? `effettivo ${e.actual} · ` : '', e.forecast ? `atteso ${e.forecast} · ` : '', e.previous ? `prec. ${e.previous}` : '', !past ? ` · tra ${countdown(e.t - now)}` : ''), bias)));
     }
     if (!rows.length) rows.push(el('div', { class: 'form muted' }, 'Nessun evento con questi filtri.'));
     body.replaceChildren(head, ...rows, el('div', { class: 'form muted', style: 'font-size:10.5px' }, 'Fonte: calendario pubblico di ForexFactory. Orari nel fuso del tuo PC. Per vederli sul grafico aggiungi l\'indicatore "Calendario economico".'));

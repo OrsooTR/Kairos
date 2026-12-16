@@ -7,6 +7,7 @@ import { COT_CATS, cotIndex, net, nextCotRelease, oiRegime, valueAt, zScore } fr
 import { big, bigS, countdown, num, pct, sc } from './hud';
 import type { Cell, DrawCtx, IndDef, Input, Out, PlotSpec, TableSpec } from './plugin';
 import * as T from './ta';
+import * as NB from './newsbias';
 
 const H = 3600_000, DAY = 86_400_000;
 const sel = (key: string, label: string, def: string, options: string[], group?: string, hint?: string): Input => ({ key, label, type: 'select', def, options, group, hint });
@@ -298,45 +299,113 @@ const ctxLineDef: IndDef = {
 // ======================================================================= CALENDARIO
 const calDef: IndDef = {
   id: 'calendar', name: 'Calendario economico sul grafico', short: 'Calendario', cat: 'Contesto oro', pane: 'main', panel: 'calendar', tableDefault: 'bl',
-  desc: 'Eventi macro (CPI, NFP, FOMC…) dal calendario gratuito di ForexFactory: linee verticali, zona di rischio attorno alle uscite importanti e tabella con le prossime uscite e il conto alla rovescia.',
+  desc: 'Eventi macro (CPI, NFP, FOMC…) dal calendario gratuito di ForexFactory con analisi direzionale: prima dell\'uscita dice cosa fare se il dato esce sopra o sotto le attese, dopo l\'uscita misura la sorpresa, la somma agli eventi usciti insieme e la confronta con la reazione del prezzo.',
   inputs: [sel('cur', 'Valute', 'USD', ['USD', 'USD+EUR', 'USD+EUR+GBP', 'Tutte'], 'Eventi'), sel('impact', 'Impatto minimo', 'Alto', ['Alto', 'Medio', 'Basso'], 'Eventi'),
     bool('labels', 'Mostra titoli', true, 'Aspetto'), bool('past', 'Mostra eventi passati', true, 'Aspetto'), nm('zone', 'Zona di rischio attorno agli eventi ad alto impatto (minuti, 0 = no)', 15, 0, 240, 5, 'int', 'Aspetto'),
+    bool('bias', 'Analisi direzionale (long/short) per il simbolo del grafico', true, 'Analisi'),
+    bool('proj', 'Freccia della direzione dopo l\'uscita', true, 'Analisi'),
+    nm('react', 'Minuti di reazione del prezzo da controllare', 15, 1, 120, 1, 'int', 'Analisi', 'Dopo l\'uscita il verdetto viene confrontato con il movimento del prezzo in questi minuti'),
     nm('rows', 'Righe nella tabella', 6, 2, 15, 1, 'int', 'Tabella')],
-  compute: ({ inp }) => {
+  compute: ({ inp, bars, chart }) => {
     const ev = data.calendar() || [];
     const curs = inp.cur === 'Tutte' ? null : inp.cur.split('+');
     const rank: Record<string, number> = { High: 3, Medium: 2, Low: 1, Holiday: 0 };
     const min = inp.impact === 'Alto' ? 3 : inp.impact === 'Medio' ? 2 : 1;
-    return { s: {}, plots: [], extra: ev.filter(e => (!curs || curs.includes(e.country)) && (rank[e.impact] ?? 0) >= min) };
+    const list = ev.filter(e => (!curs || curs.includes(e.country)) && (rank[e.impact] ?? 0) >= min);
+    const sym = chart?.sym?.name || 'XAUUSD';
+    const an = list.map(e => NB.analyze(e, sym));
+    const ver = inp.bias ? NB.verdicts(an, bars, inp.react) : [];
+    return { s: {}, plots: [], extra: { list, an, ver, sym } };
   },
   draw: (d: DrawCtx, out, inp) => {
-    const g = d.g, c = d.chart, now = Date.now();
+    const g = d.g, c = d.chart, now = Date.now(), th = d.theme;
+    const { list, an, ver } = out.extra as { list: data.CalEvent[]; an: NB.Analysis[]; ver: NB.Verdict[] };
     const t0 = c.tIdx(d.from - 1), t1 = c.tIdx(d.to + 40);
     let lastX = -1e9, row = 0;
-    for (const e of out.extra as data.CalEvent[]) {
-      if (e.t < t0 || e.t > t1 || (!inp.past && e.t < now)) continue;
-      const x = Math.round(c.xt(e.t)) + 0.5; if (x < 0 || x > d.plotW) continue;
-      const colr = e.impact === 'High' ? d.theme.down : e.impact === 'Medium' ? d.theme.warn : d.theme.text3;
+    const dirCol = (v: number) => (v > 0 ? th.up : v < 0 ? th.down : th.text3);
+    list.forEach((e, k) => {
+      if (e.t < t0 || e.t > t1 || (!inp.past && e.t < now)) return;
+      const x = Math.round(c.xt(e.t)) + 0.5; if (x < 0 || x > d.plotW) return;
+      const colr = e.impact === 'High' ? th.down : e.impact === 'Medium' ? th.warn : th.text3;
       const future = e.t > now;
       if (inp.zone > 0 && e.impact === 'High') { const xa = c.xt(e.t - inp.zone * 60_000), xb = c.xt(e.t + inp.zone * 60_000); g.fillStyle = hexA(colr, future ? 0.07 : 0.04); g.fillRect(xa, d.top, Math.max(1, xb - xa), d.height); }
       g.strokeStyle = hexA(colr, future ? 0.9 : 0.45); g.lineWidth = 1; g.setLineDash(future ? [4, 3] : [2, 4]);
       g.beginPath(); g.moveTo(x, d.top); g.lineTo(x, d.top + d.height); g.stroke(); g.setLineDash([]);
-      row = x - lastX < 120 ? (row + 1) % 4 : 0; lastX = x;
+      row = x - lastX < 150 ? (row + 1) % 4 : 0; lastX = x;
       if (inp.labels) {
-        const y = d.top + 12 + row * 17;
+        const y = d.top + 12 + row * 34;
         const txt = `${e.country} ${e.title}${e.actual ? ' · ' + e.actual : e.forecast ? ' · att. ' + e.forecast : ''}`;
         pill(g, txt.length > 40 ? txt.slice(0, 39) + '…' : txt, x + 3, y, hexA(colr, future ? 0.9 : 0.5), '#000', false);
+        // scenari prima dell'uscita
+        const a = an[k];
+        if (inp.bias && future && a.rule && a.ifAbove) {
+          const ref = e.forecast || e.previous || '';
+          const sTxt = `> ${ref} ${NB.dirArrow(a.ifAbove)} ${NB.dirWord(a.ifAbove)} · < ${ref} ${NB.dirArrow(a.ifBelow)} ${NB.dirWord(a.ifBelow)}`;
+          g.font = '600 10px Inter, sans-serif'; const w = g.measureText(sTxt).width + 10;
+          g.fillStyle = 'rgba(0,0,0,0.72)'; g.fillRect(x + 3, y + 9, w, 15);
+          g.textBaseline = 'middle'; g.textAlign = 'left';
+          const half = sTxt.indexOf(' · ');
+          g.fillStyle = dirCol(a.ifAbove); g.fillText(sTxt.slice(0, half), x + 8, y + 17);
+          const w1 = g.measureText(sTxt.slice(0, half) + ' · ').width;
+          g.fillStyle = dirCol(a.ifBelow); g.fillText(sTxt.slice(half + 3), x + 8 + w1, y + 17);
+        }
       }
+    });
+    if (!inp.bias) return;
+    // verdetto dopo l'uscita: badge e freccia di direzione
+    const bars = c.bars as Bar[];
+    const atr = (() => { let s = 0, n = 0; for (let i = Math.max(1, bars.length - 120); i < bars.length; i++) { s += bars[i].h - bars[i].l; n++; } return n ? s / n : 0; })();
+    for (const v of ver) {
+      if (v.t < t0 || v.t > t1) continue;
+      const x = c.xt(v.t); if (x < -50 || x > d.plotW + 50) continue;
+      const fd = v.finalDir, col = fd > 0 ? th.up : fd < 0 ? th.down : th.text3;
+      const i0 = bars.findIndex(b => b.t + c.tfMs > v.t);
+      if (i0 < 0) continue;
+      const p0 = bars[i0].o, y0 = d.y(p0);
+      if (inp.proj && fd !== 0 && atr > 0) {
+        const mag = (v.strength === 'forte' ? 3 : v.strength === 'moderato' ? 2 : 1.2) * atr * Math.max(1, Math.sqrt(30 * 60_000 / c.tfMs) / 3);
+        const x1 = c.xt(v.t + Math.max(30 * 60_000, 6 * c.tfMs)), y1 = d.y(p0 + fd * mag);
+        g.strokeStyle = hexA(col, 0.9); g.lineWidth = 2; g.setLineDash([6, 4]);
+        g.beginPath(); g.moveTo(x, y0); g.lineTo(x1, y1); g.stroke(); g.setLineDash([]);
+        const ang = Math.atan2(y1 - y0, x1 - x);
+        g.fillStyle = col; g.beginPath(); g.moveTo(x1, y1);
+        g.lineTo(x1 - 11 * Math.cos(ang - 0.45), y1 - 11 * Math.sin(ang - 0.45)); g.lineTo(x1 - 11 * Math.cos(ang + 0.45), y1 - 11 * Math.sin(ang + 0.45)); g.closePath(); g.fill();
+        g.fillStyle = hexA(col, 0.12); g.beginPath(); g.arc(x, y0, 5, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = col; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y0, 5, 0, Math.PI * 2); g.stroke();
+      }
+      const label = `${NB.dirArrow(fd)} ${NB.dirWord(fd)}${v.strength !== 'in linea' ? ' ' + v.strength : ''}${v.confirmed === true ? ' ✓' : v.confirmed === false ? ' ⚠' : ''}`;
+      g.font = '700 11px Inter, sans-serif'; const w = g.measureText(label).width + 14;
+      const by = Math.max(d.top + 4, Math.min(d.top + d.height - 22, fd >= 0 ? y0 + 14 : y0 - 34));
+      g.fillStyle = col; g.fillRect(x + 6, by, w, 20);
+      g.fillStyle = fd === 0 ? '#000' : fgFor(col); g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(label, x + 13, by + 10.5);
     }
   },
   table: (out, inp, chart) => {
     const th = chart.theme, now = Date.now();
-    const next = (out.extra as data.CalEvent[]).filter(e => e.t > now - 30 * 60_000).slice(0, inp.rows);
-    if (!next.length) return { title: 'Calendario', color: th.down, rows: [[{ t: 'Nessun evento in arrivo con questi filtri', dim: true }]] };
-    return { title: 'Prossimi eventi', color: th.down, head: ['Quando', '', 'Evento', 'Prev.', 'Prec.', 'Tra'], rows: next.map(e => {
+    const { list, an, ver, sym } = out.extra as { list: data.CalEvent[]; an: NB.Analysis[]; ver: NB.Verdict[]; sym: string };
+    const idx = list.map((e, i) => i).filter(i => list[i].t > now - 6 * 3600_000).slice(0, inp.rows);
+    const dirC = (v: number) => (v > 0 ? th.up : v < 0 ? th.down : th.text3);
+    let title = 'Prossimi eventi', foot: string | undefined;
+    if (inp.bias) {
+      const last = [...ver].reverse().find(v => v.t > now - 12 * 3600_000);
+      title = last ? `Notizie ${sym} · ultima: ${NB.dirArrow(last.finalDir)} ${NB.dirWord(last.finalDir)}${last.strength !== 'in linea' ? ' ' + last.strength : ''}${last.confirmed === true ? ' ✓' : last.confirmed === false ? ' ⚠' : ''}` : `Notizie · direzione per ${sym}`;
+      const nx = an.find(a => a.ev.t > now && a.rule && a.ev.impact === 'High') || an.find(a => a.ev.t > now && a.rule);
+      foot = nx ? `Prossima ${nx.ev.title} tra ${countdown(nx.ev.t - now)}: sopra ${nx.ev.forecast || 'le attese'} ${NB.dirArrow(nx.ifAbove)} ${NB.dirWord(nx.ifAbove)}, sotto ${NB.dirArrow(nx.ifBelow)} ${NB.dirWord(nx.ifBelow)}${nx.expDir ? ` · consenso ${nx.expDir > 0 ? 'a favore' : 'contro'}` : ''}` : '↑ sopra le attese · ↓ sotto · ✓ confermato dal prezzo';
+    }
+    if (!idx.length) return { title, color: th.down, rows: [[{ t: 'Nessun evento in arrivo con questi filtri', dim: true }]], foot };
+    const rows: Cell[][] = idx.map(i => {
+      const e = list[i], a = an[i];
       const colr = e.impact === 'High' ? th.down : e.impact === 'Medium' ? th.warn : th.text3;
-      return [new Date(e.t).toLocaleString('it-IT', { weekday: 'short', hour: '2-digit', minute: '2-digit' }), { t: e.country, c: colr, b: true }, { t: e.title, a: 'l' as const }, e.actual ? { t: e.actual, b: true } : e.forecast || '—', e.previous || '—', { t: e.t > now ? countdown(e.t - now) : 'uscito', c: e.t - now < 3600_000 && e.t > now ? th.warn : undefined }];
-    }) };
+      let bias: Cell = '—';
+      if (inp.bias && a.rule) {
+        if (e.t > now) bias = { t: `↑${NB.dirArrow(a.ifAbove)} ↓${NB.dirArrow(a.ifBelow)}`, c: dirC(a.ifAbove) };
+        else { const v = ver.find(x => x.events.includes(a)); bias = v ? { t: `${NB.dirArrow(v.finalDir)} ${NB.dirWord(v.finalDir)}`, c: dirC(v.finalDir), b: true } : '—'; }
+      }
+      return [new Date(e.t).toLocaleString('it-IT', { weekday: 'short', hour: '2-digit', minute: '2-digit' }), { t: e.country, c: colr, b: true }, { t: e.title, a: 'l' as const },
+        e.actual ? { t: e.actual, b: true } : e.forecast ? { t: e.forecast, dim: true } : '—', bias,
+        { t: e.t > now ? countdown(e.t - now) : 'uscito', c: e.t - now < 3600_000 && e.t > now ? th.warn : undefined }];
+    });
+    return { title, color: th.down, head: ['Quando', '', 'Evento', 'Dato', 'Bias', 'Tra'], rows, foot };
   },
 };
 

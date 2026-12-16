@@ -20,6 +20,8 @@ import { liqPanel } from './ui/liqpanel';
 import { symbolSearch as symSearchDlg, type CatItem } from './ui/symsearch';
 import { symIcon } from './ui/symicon';
 import { indInfo } from './ui/indinfo';
+import * as NB from './chart/newsbias';
+import { calendar as calData } from './data';
 import { mountHeatmap, type HeatPanel } from './heatmap/panel';
 import { Dock, emptyDock, type DockState } from './ui/dock';
 import { detachPanel } from './ui/panelkit';
@@ -104,6 +106,7 @@ class App {
     if (!this.detached && !this.sideOnly) setInterval(() => this.checkIndAlerts(), 15_000);
     this.bindBus();
     if (this.sideOnly) this.openSidePanel(this.sideOnly);
+    if (!this.detached && !this.sideOnly) setInterval(() => this.checkNews(), 20_000);
     (window as any).pywebview === undefined && addEventListener('pywebviewready', () => this.renderStatus());
   }
 
@@ -316,6 +319,23 @@ class App {
     renderStrip();
   }
   renderSideStrip: () => void = () => {};
+
+  /** Quando esce il dato di una notizia importante: verdetto long/short per il simbolo del grafico attivo. */
+  checkNews() {
+    const evs = calData(); if (!evs) return;
+    const c = this.active, sym = c?.sym?.name || 'XAUUSD', now = Date.now();
+    let seen: string[] = []; try { seen = JSON.parse(localStorage.getItem('kairos.newsSeen') || '[]'); } catch { /* */ }
+    const fresh = evs.filter(e => e.impact === 'High' && e.actual && e.t <= now && now - e.t < 2 * 3600_000 && !seen.includes(`${e.country}|${e.title}|${e.t}`) && NB.ruleFor(e.title));
+    if (!fresh.length) return;
+    const an = evs.filter(e => Math.abs(e.t - fresh[0].t) <= 5 * 60_000 && e.country === fresh[0].country).map(e => NB.analyze(e, sym));
+    const v = NB.verdicts(an, c?.bars || [], 15)[0];
+    for (const e of fresh) seen.push(`${e.country}|${e.title}|${e.t}`);
+    try { localStorage.setItem('kairos.newsSeen', JSON.stringify(seen.slice(-200))); } catch { /* */ }
+    if (!v) return;
+    const head = `${fresh[0].country} ${v.events.map(x => x.ev.title).join(', ')}`;
+    const verdict = `${NB.dirArrow(v.finalDir)} ${NB.dirWord(v.finalDir)} ${sym}${v.strength !== 'in linea' ? ' · ' + v.strength : ''}`;
+    toast(verdict, `${head}: ${v.text}`, v.finalDir > 0 ? 'ok' : v.finalDir < 0 ? 'err' : '', 14000);
+  }
 
   /** Sorgenti di book per la heatmap a partire dal simbolo del grafico attivo. */
   hmSources(key = this.active?.sym?.key || ''): string[] {

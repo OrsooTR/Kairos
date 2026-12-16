@@ -8,7 +8,10 @@
 from __future__ import annotations
 
 import asyncio
+import csv
+import io
 import json
+import re
 import time
 from collections import deque
 from datetime import datetime
@@ -20,6 +23,31 @@ FF_URLS = ["https://nfs.faireconomy.media/ff_calendar_thisweek.json", "https://n
 CFTC_URL = "https://publicreporting.cftc.gov/resource/72hh-3qpy.json"
 GOLD_CODE = "088691"  # oro COMEX
 UA = {"User-Agent": "Mozilla/5.0 Kairos"}
+
+# Dati effettivi delle principali uscite USA dalle serie ufficiali FRED (gratuite, senza chiave), nel formato del calendario.
+# (regex sul titolo, serie, trasformazione, decimali, unita', massimo distacco tra osservazione e uscita in giorni)
+FRED_ACT = [
+    (r"^core cpi m/m", "CPILFESL", "mm", 1, "%", 50),
+    (r"^cpi m/m", "CPIAUCSL", "mm", 1, "%", 50),
+    (r"^core cpi y/y", "CPILFESL", "yy", 1, "%", 50),
+    (r"^cpi y/y", "CPIAUCSL", "yy", 1, "%", 50),
+    (r"^core ppi m/m", "PPIFES", "mm", 1, "%", 50),
+    (r"^ppi m/m", "PPIFIS", "mm", 1, "%", 50),
+    (r"^non-farm employment change", "PAYEMS", "diff", 0, "K", 40),
+    (r"^unemployment rate", "UNRATE", "lvl", 1, "%", 40),
+    (r"^average hourly earnings m/m", "CES0500000003", "mm", 1, "%", 40),
+    (r"^unemployment claims", "ICSA", "lvlK", 0, "K", 9),
+    (r"^core retail sales m/m", "RSFSXMV", "mm", 1, "%", 50),
+    (r"^retail sales m/m", "RSAFS", "mm", 1, "%", 50),
+    (r"^core pce price index m/m", "PCEPILFE", "mm", 1, "%", 65),
+    (r"^pce price index m/m", "PCEPI", "mm", 1, "%", 65),
+    (r"gdp q/q", "A191RL1Q225SBEA", "lvl", 1, "%", 125),
+    (r"^jolts job openings", "JTSJOL", "lvlM", 2, "M", 70),
+    (r"^federal funds rate", "DFEDTARU", "lvl", 2, "%", 2),
+    (r"^durable goods orders m/m", "DGORDER", "mm", 1, "%", 50),
+    (r"^housing starts", "HOUST", "lvlM", 2, "M", 50),
+    (r"^building permits", "PERMIT", "lvlM", 2, "M", 50),
+]
 
 
 def _ts(s: str) -> int | None:
@@ -43,6 +71,7 @@ class Insights:
         self.cfg = cfg
         self.calendar: dict[str, dict] = {}
         self.cal_updated = 0
+        self.fred_cache: dict[str, tuple[float, list]] = {}
         self.cot: list[dict] = []
         self.cot_updated = 0
         self.derivs_cache: dict[tuple, tuple[float, dict]] = {}
@@ -81,10 +110,12 @@ class Insights:
                     if t is None:
                         continue
                     key = f"{ev.get('country')}|{ev.get('title')}|{t}"
+                    old = self.calendar.get(key, {})
                     self.calendar[key] = {
                         "t": t, "title": ev.get("title", ""), "country": ev.get("country", ""),
                         "impact": ev.get("impact", ""), "forecast": ev.get("forecast", ""),
-                        "previous": ev.get("previous", ""), "actual": ev.get("actual", ""),
+                        "previous": ev.get("previous", ""), "actual": ev.get("actual", "") or old.get("actual", ""),
+                        **({"actual_src": old["actual_src"]} if old.get("actual_src") and not ev.get("actual") else {}),
                     }
                     got += 1
             except Exception as exc:
@@ -94,6 +125,68 @@ class Insights:
             self.calendar = {k: v for k, v in self.calendar.items() if v["t"] >= cutoff}
             self.cal_updated = int(time.time() * 1000)
             self._save("calendar.json", self.calendar)
+
+    async def _fred_series(self, http: httpx.AsyncClient, sid: str) -> list[tuple[int, float]]:
+        hit = self.fred_cache.get(sid)
+        if hit and time.time() - hit[0] < 90:
+            return hit[1]
+        r = await http.get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}")
+        r.raise_for_status()
+        out = []
+        for row in list(csv.reader(io.StringIO(r.text)))[1:]:
+            if len(row) < 2 or row[1] in (".", ""):
+                continue
+            try:
+                out.append((int(datetime.strptime(row[0], "%Y-%m-%d").timestamp() * 1000), float(row[1])))
+            except ValueError:
+                continue
+        self.fred_cache[sid] = (time.time(), out)
+        return out
+
+    async def fill_actuals(self, http: httpx.AsyncClient) -> None:
+        """Dopo un'uscita USA senza dato effettivo nel calendario, lo prende dalla serie ufficiale appena aggiornata."""
+        now = time.time() * 1000
+        changed = False
+        for ev in self.calendar.values():
+            if ev.get("actual") or ev.get("country") != "USD" or ev["t"] > now or now - ev["t"] > 8 * 3600_000:
+                continue
+            title = ev.get("title", "").lower()
+            rule = next((r for r in FRED_ACT if re.search(r[0], title)), None)
+            if rule is None:
+                continue
+            _, sid, tr, dec, unit, lag = rule
+            try:
+                obs = await self._fred_series(http, sid)
+            except Exception:
+                continue
+            if len(obs) < 13:
+                continue
+            t_last, v = obs[-1]
+            # l'ultima osservazione deve essere quella appena pubblicata (periodo di riferimento recente)
+            if ev["t"] - t_last > lag * 86400_000:
+                continue
+            if tr == "mm":
+                val = (v / obs[-2][1] - 1) * 100
+            elif tr == "yy":
+                val = (v / obs[-13][1] - 1) * 100
+            elif tr == "diff":
+                val = v - obs[-2][1]
+            elif tr == "lvlK":
+                val = v / 1000
+            elif tr == "lvlM":
+                val = v / 1000
+            else:
+                val = v
+            ev["actual"] = f"{val:.{dec}f}{unit}"
+            ev["actual_src"] = "FRED"
+            changed = True
+        if changed:
+            self._save("calendar.json", self.calendar)
+
+    def _release_window(self) -> bool:
+        """C'e' un evento importante uscito da poco (o in arrivo a minuti) senza dato effettivo?"""
+        now = time.time() * 1000
+        return any(e.get("impact") in ("High", "Medium") and -5 * 60_000 < now - e["t"] < 3 * 3600_000 and not e.get("actual") for e in self.calendar.values())
 
     def calendar_list(self) -> dict:
         return {"events": sorted(self.calendar.values(), key=lambda e: e["t"]), "updated": self.cal_updated}
@@ -355,9 +448,16 @@ class Insights:
             last_cal = last_cot = 0.0
             while True:
                 now = time.time()
-                if now - last_cal > 1800:
+                # intorno alle uscite importanti il calendario si aggiorna ogni 2 minuti e il dato effettivo arriva dalle fonti ufficiali
+                hot = self._release_window()
+                if now - last_cal > (120 if hot else 1800):
                     last_cal = now
                     await self.refresh_calendar(http)
+                if hot:
+                    try:
+                        await self.fill_actuals(http)
+                    except Exception as exc:
+                        print(f"[calendario] dati effettivi: {type(exc).__name__}: {exc}")
                 if now - last_cot > 6 * 3600:
                     last_cot = now
                     await self.refresh_cot(http)

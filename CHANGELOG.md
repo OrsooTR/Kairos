@@ -1,5 +1,13 @@
 # Novità di Kairos
 
+## 0.10.1
+- Calendario economico con analisi direzionale per il simbolo del grafico (oro, cambi, indici, azioni, crypto)
+- Prima dell'uscita: per ogni notizia dice cosa fare se il dato esce sopra o sotto le attese (▲ LONG / ▼ SHORT) e se il consenso rispetto al dato precedente è già a favore o contro
+- All'uscita: misura la sorpresa rispetto al consenso, somma gli eventi usciti insieme (es. NFP, disoccupazione e salari) e dà il verdetto LONG o SHORT con la forza, una freccia sul grafico e una notifica
+- Nei minuti successivi confronta il verdetto con la reazione reale del prezzo: ✓ confermato, ⚠ contrario; se il prezzo va con forza dall'altra parte conta il prezzo
+- Dato effettivo delle principali uscite USA (CPI, PPI, NFP, disoccupazione, salari, sussidi, vendite al dettaglio, PCE, PIL, JOLTS, tassi Fed…) dalle serie ufficiali FRED, con aggiornamento ogni minuto vicino alle uscite
+- Scenari e verdetti anche nel pannello del calendario
+
 ## 0.10.0
 - Heatmap della liquidità come pannello dedicato in stile Bookmap (pulsante Heatmap in alto): book completo ricostruito dagli aggiornamenti differenziali (fino a 1000 livelli su Binance, 200 su Bybit), non più solo i 20 migliori
 - Binance e Bybit sommati sullo stesso grafico (o una venue alla volta), qualsiasi perpetual o coppia spot di Binance

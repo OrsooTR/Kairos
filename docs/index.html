@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kairos · charting, order flow e futures per Windows, gratis e open source</title>
+<meta name="description" content="Kairos è un'app gratuita e open source per Windows: grafici con 69 indicatori, order flow, heatmap della liquidità e Kairos Futures con ordini diretti su Rithmic, Tradovate, ProjectX, Interactive Brokers e Sierra Chart.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="assets/img/icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Kairos: grafici, order flow e futures sul tuo PC">
+<meta property="og:description" content="App gratuita e open source per Windows. Dati gratuiti, heatmap della liquidità, SuperDOM e ordini futures diretti verso la tua prop o il tuo broker.">
+<meta property="og:image" content="https://orsootr.github.io/Kairos/assets/img/og.png">
+<meta property="og:url" content="https://orsootr.github.io/Kairos/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="assets/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<a class="skip" href="#contenuto">Vai al contenuto</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="assets/img/logo-k.png" alt="" width="26" height="25">Kairos</a>
+    <nav aria-label="Sezioni">
+      <a href="#funzioni">Funzioni</a>
+      <a href="#futures">Futures</a>
+      <a href="#installazione">Installazione</a>
+      <a href="#domande">Domande</a>
+      <a href="https://github.com/OrsooTR/Kairos">GitHub</a>
+    </nav>
+    <a class="btn small primary" href="https://github.com/OrsooTR/Kairos/raw/main/launcher/KairosLauncher.exe" download>Scarica</a>
+  </div>
+</header>
+
+<main id="contenuto">
+  <section class="hero" aria-labelledby="titolo">
+    <canvas id="hm" aria-hidden="true"></canvas>
+    <div class="wrap">
+      <h1 id="titolo">Il tuo terminale di trading, sul tuo PC.</h1>
+      <p class="lede">Kairos è un'app per Windows con grafici, order flow, heatmap della liquidità e ordini futures diretti verso la tua prop o il tuo broker. Usa dati gratuiti, non ha abbonamenti e il codice è pubblico.</p>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/OrsooTR/Kairos/raw/main/launcher/KairosLauncher.exe" download>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Scarica per Windows</a>
+        <a class="btn ghost" href="https://github.com/OrsooTR/Kairos">Codice su GitHub</a>
+      </div>
+      <p class="facts">Versione <b data-version>0.11.0</b>, per Windows 10 e 11 a 64 bit. Il launcher pesa 123 KB e installa il resto da solo.</p>
+    </div>
+  </section>
+
+  <section class="modes wrap" aria-labelledby="modi">
+    <div class="modes-head">
+      <h2 id="modi">Due app in una finestra</h2>
+      <div class="seg" role="tablist" aria-label="Modalità">
+        <button role="tab" aria-selected="true" data-k="markets" data-alt="Kairos in modalità mercati: grafico di XAUUSDT con VWAP, volume e CVD, watchlist, depth of market e time and sales">Mercati</button>
+        <button role="tab" aria-selected="false" data-k="futures" data-alt="Kairos Futures: grafico di ES con stop e target del bracket ATM, SuperDOM con click trading, ticket ordini e posizioni">Futures</button>
+        <button role="tab" aria-selected="false" data-k="heatmap" data-alt="Heatmap della liquidità costruita sul book di livello 2 del feed futures, con bolle dei volumi e profilo del book">Heatmap</button>
+      </div>
+    </div>
+    <figure class="shot" style="margin:0">
+      <img id="shot-img" src="assets/img/markets.webp" width="2400" height="1410" alt="Kairos in modalità mercati: grafico di XAUUSDT con VWAP, volume e CVD, watchlist, depth of market e time and sales">
+    </figure>
+    <div class="shot-cap" data-cap="markets">
+      <p><strong>Mercati.</strong> Forex, metalli, indici, crypto e azioni USA con dati gratuiti. Sull'oro spot arriva il flusso dei trade dei perpetual XAUUSDT, spostato della basis, così hai volume, delta e footprint anche dove lo spot non ne ha.</p>
+      <p>Ordini dal grafico e dal ticket a un clic su OANDA o Interactive Brokers, con stop e target trascinabili. I conti reali restano bloccati finché non li sblocchi tu.</p>
+    </div>
+    <div class="shot-cap" data-cap="futures" hidden>
+      <p><strong>Kairos Futures.</strong> Una modalità separata, con colori, watchlist e disposizione proprie. Si apre solo con un data feed collegato: book di livello 2 e trade con il lato dell'aggressore arrivano dalla tua piattaforma.</p>
+      <p>SuperDOM con click trading, ticket con tutti i tipi di ordine e bracket ATM con più target, breakeven e trailing. Nello screenshot il feed è quello dimostrativo incluso nell'app.</p>
+    </div>
+    <div class="shot-cap" data-cap="heatmap" hidden>
+      <p><strong>Heatmap della liquidità.</strong> Il book completo nel tempo, un livello per tick, con le bolle dei volumi eseguiti, il profilo del book e la vista 3D.</p>
+      <p>Segna muri, ordini ritirati e iceberg. Sui futures si costruisce sul book del tuo feed, sulle crypto sui book di Binance e Bybit.</p>
+    </div>
+  </section>
+
+  <section class="block" id="funzioni" aria-labelledby="t-funzioni">
+    <div class="wrap cols">
+      <header>
+        <h2 id="t-funzioni">Cosa c'è dentro</h2>
+        <p>Tutto gira in locale. Niente limiti al numero di grafici, indicatori o alert.</p>
+      </header>
+      <div class="groups">
+        <div class="group">
+          <h3>Grafico</h3>
+          <ul>
+            <li>Candele, barre, Heikin Ashi, linea, area e footprint bid per ask con imbalance e POC per barra</li>
+            <li>Timeframe da 1 secondo a 1 settimana, anche personalizzati</li>
+            <li>69 indicatori, ognuno con una scheda che spiega come funziona e come si usa</li>
+            <li>14 strumenti di disegno, replay di mercato, griglie da 1, 2 o 4 grafici</li>
+            <li>Editor di indicatori e strategie in JavaScript con backtest</li>
+          </ul>
+        </div>
+        <div class="group">
+          <h3>Order flow e liquidità</h3>
+          <ul>
+            <li>Volume, delta, CVD, big trades e time and sales con il lato dell'aggressore</li>
+            <li>Heatmap della liquidità in stile Bookmap con vista 3D</li>
+            <li>Profili di volume e TPO, VWAP ancorati, livelli di sessione</li>
+            <li>Muri nel book, iceberg e liquidazioni dei perpetual</li>
+          </ul>
+        </div>
+        <div class="group">
+          <h3>Contesto</h3>
+          <ul>
+            <li>Calendario economico con lo scenario long o short previsto prima di ogni uscita e il verdetto quando esce il dato</li>
+            <li>Dati effettivi delle principali uscite USA dalle serie ufficiali FRED</li>
+            <li>Opzioni, COT della CFTC, derivati e correlazioni</li>
+          </ul>
+        </div>
+        <div class="group">
+          <h3>Lavoro di tutti i giorni</h3>
+          <ul>
+            <li>Pannelli che si agganciano dove li trascini, o si staccano su un altro monitor</li>
+            <li>Alert su prezzo, trendline e indicatori, anche su Telegram</li>
+            <li>Journal dei trade con screenshot automatico e statistiche</li>
+            <li>Impostazioni per colori, densità, conferme degli ordini, suoni e scorciatoie</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block futures" id="futures" aria-labelledby="t-futures">
+    <div class="wrap cols">
+      <header>
+        <h2 id="t-futures">Kairos Futures</h2>
+        <p>Colleghi la piattaforma che ti ha dato la prop o il broker. Kairos parla direttamente con lei, senza altri programmi aperti in mezzo.</p>
+      </header>
+      <div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Piattaforma</th><th scope="col">Prop e broker tipici</th><th scope="col">Cosa ti serve</th></tr></thead>
+            <tbody>
+              <tr><td>Rithmic</td><td>Apex, MyFundedFutures, Bulenox, Take Profit Trader, Earn2Trade, Elite, AMP, EdgeClear</td><td>Utente, password e sistema Rithmic, gli stessi di R|Trader</td></tr>
+              <tr><td>Tradovate</td><td>Conti Tradovate e NinjaTrader, prop su Tradovate</td><td>Credenziali e chiavi API Access del conto</td></tr>
+              <tr><td>ProjectX</td><td>Topstep (TopstepX) e le prop su ProjectX</td><td>Nome utente e API key di ProjectX</td></tr>
+              <tr><td>Interactive Brokers</td><td>Conto IB personale</td><td>TWS o IB Gateway aperti, con le API abilitate</td></tr>
+              <tr><td>Sierra Chart</td><td>Denali, Teton, CQG o Rithmic dentro Sierra</td><td>Il server DTC di Sierra attivo</td></tr>
+              <tr class="soon"><td>CQG diretto</td><td>Broker su CQG</td><td>In arrivo: l'API richiede l'autorizzazione di CQG. Intanto funziona attraverso Sierra Chart</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="groups" style="margin-top:48px">
+          <div class="group">
+            <h3>Ordini</h3>
+            <ul>
+              <li>Mercato, limite, stop, stop limite, MIT, LIT, trailing, iceberg, OCO</li>
+              <li>Validità giornaliera, fino a revoca, IOC e FOK</li>
+              <li>Template ATM con stop, fino a sei target, breakeven e trailing dello stop</li>
+              <li>Quello che la piattaforma non offre lo gestisce Kairos sui prezzi del feed</li>
+            </ul>
+          </div>
+          <div class="group">
+            <h3>Protezioni</h3>
+            <ul>
+              <li>Ordini sui conti reali e funded bloccati finché non li sblocchi, con conferma scritta</li>
+              <li>Massimo di contratti per ordine e limite di perdita giornaliera</li>
+              <li>Conto simulato Kairos Sim sui dati veri del feed, sempre disponibile</li>
+              <li>Credenziali cifrate su questo PC con Windows (DPAPI)</li>
+            </ul>
+          </div>
+        </div>
+        <div class="note">
+          <p>Le connessioni restano sempre aperte, quindi ogni ordine parte subito dal tuo PC verso la piattaforma. Il ritardo che rimane è quello della rete fino ai server della piattaforma e dell'exchange; Kairos te lo mostra in tempo reale nella barra in alto.</p>
+          <p>Prima di usarlo su un conto di valutazione o funded controlla che le regole della tua prop permettano software di terze parti e l'accesso via API.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="dati" aria-labelledby="t-dati">
+    <div class="wrap cols">
+      <header>
+        <h2 id="t-dati">Dati gratuiti</h2>
+        <p>La modalità mercati non chiede abbonamenti. Per alcuni mercati basta un conto demo o paper gratuito.</p>
+      </header>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Mercati</th><th scope="col">Fonte</th><th scope="col">Account</th></tr></thead>
+          <tbody>
+            <tr><td>Forex, metalli, indici, materie prime, obbligazioni</td><td>OANDA, oppure Swissquote e Dukascopy</td><td>Conto demo OANDA gratuito per tick e storico completi; senza conto bastano Swissquote e Dukascopy</td></tr>
+            <tr><td>Crypto spot e perpetual</td><td>Binance e Bybit</td><td>Nessuno</td></tr>
+            <tr><td>Azioni ed ETF USA</td><td>Alpaca (IEX)</td><td>Conto paper gratuito</td></tr>
+            <tr><td>Order flow sull'oro</td><td>Perpetual XAUUSDT di Binance e Bybit</td><td>Nessuno</td></tr>
+            <tr><td>Calendario e dati macro</td><td>Calendario economico pubblico, FRED, CFTC</td><td>Nessuno</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="installazione" aria-labelledby="t-inst">
+    <div class="wrap cols">
+      <header>
+        <h2 id="t-inst">Installazione</h2>
+        <p>Servono due o quattro minuti e una connessione a internet. Non servono permessi di amministratore.</p>
+        <a class="btn primary" href="https://github.com/OrsooTR/Kairos/raw/main/launcher/KairosLauncher.exe" download>Scarica il launcher</a>
+      </header>
+      <ol class="steps">
+        <li><div><h3>Scarica KairosLauncher.exe</h3><p>Mettilo sul Desktop. È l'unico file da scaricare: il resto lo prende il launcher da questo repository.</p>
+          <span class="hash">SHA-256 54a8e0be92b3ad4a4201cb8ee2d890fc3a5c1f99079ec022c133e6c50ea9713a</span>
+          <p style="margin-top:8px;font-size:15px">Per controllarlo, in PowerShell: <code>Get-FileHash .\KairosLauncher.exe</code></p></div></li>
+        <li><div><h3>Aprilo e conferma l'avviso di Windows</h3><p>Il launcher non ha una firma digitale a pagamento, quindi SmartScreen può fermarlo la prima volta: clicca «Ulteriori informazioni» e poi «Esegui comunque». Il codice sorgente del launcher è pubblico nella cartella <code>launcher</code> del repository.</p></div></li>
+        <li><div><h3>Premi Installa</h3><p>Kairos si installa nella tua cartella utente. Se manca Python, il launcher installa Python 3.12 solo per il tuo utente, poi scarica i pacchetti necessari.</p></div></li>
+        <li><div><h3>Avvia e collega i tuoi dati</h3><p>Kairos parte subito con i dati gratuiti. Per i futures premi Futures in alto e collega la piattaforma della tua prop o del tuo broker. Gli aggiornamenti li propone il launcher a ogni apertura e non toccano dati e impostazioni.</p></div></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="block" id="requisiti" aria-labelledby="t-req">
+    <div class="wrap cols">
+      <header><h2 id="t-req">Requisiti</h2></header>
+      <dl class="specs">
+        <dt>Sistema</dt><dd>Windows 10 o 11 a 64 bit, con WebView2 (già presente su Windows 11 e sui Windows 10 aggiornati)</dd>
+        <dt>Spazio</dt><dd>Qualche centinaio di MB per Python e i pacchetti, più i tick che Kairos registra (pochi MB al giorno)</dd>
+        <dt>Rete</dt><dd>Connessione stabile. Per il trading futures conviene il cavo al Wi-Fi</dd>
+        <dt>Futures</dt><dd>Un conto con una delle piattaforme supportate e il suo abbonamento ai dati di borsa. Per Interactive Brokers e Sierra Chart il loro programma deve restare aperto</dd>
+        <dt>Licenza</dt><dd>MIT: puoi usarlo, modificarlo e ridistribuirlo gratis</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section class="block" id="domande" aria-labelledby="t-faq">
+    <div class="wrap cols">
+      <header><h2 id="t-faq">Domande</h2></header>
+      <div>
+        <details><summary>È davvero gratis?</summary><div><p>Sì. Kairos non ha abbonamenti, pubblicità o versioni a pagamento. Si pagano solo i servizi esterni che scegli tu, per esempio l'abbonamento ai dati di borsa del tuo broker o della tua prop.</p></div></details>
+        <details><summary>Dove finiscono le mie password e le chiavi API?</summary><div><p>Restano su questo PC. Le scrivi solo nei campi di Kairos, che le salva nel file <code>config.json</code> della tua cartella utente cifrate con Windows (DPAPI): solo il tuo utente Windows può leggerle. Kairos non ha server suoi e non invia dati a nessuno, a parte le richieste ai servizi che colleghi tu.</p></div></details>
+        <details><summary>Kairos può fare ordini sul mio conto reale per sbaglio?</summary><div><p>Sui conti reali e funded gli ordini sono bloccati di partenza. Si sbloccano solo dalle impostazioni, scrivendo una conferma. Puoi anche chiedere una conferma per ogni ordine, fissare un massimo di contratti e un limite di perdita giornaliera. All'apertura il conto selezionato è quello simulato di Kairos.</p></div></details>
+        <details><summary>La mia prop permette di usare Kairos?</summary><div><p>Dipende dalla prop. Alcune vietano software di terze parti, l'accesso via API o il trading automatico sui conti di valutazione e funded. Controlla le regole del tuo conto prima di collegarlo: la responsabilità di rispettarle è tua.</p></div></details>
+        <details><summary>Cosa vuol dire «zero lag»?</summary><div><p>Che tra Kairos e la piattaforma non c'è niente in mezzo: la connessione resta aperta e l'ordine parte appena premi il pulsante. Il tempo di rete verso i server della piattaforma e dell'exchange resta e dipende dalla tua linea. Kairos lo misura e lo mostra.</p></div></details>
+        <details><summary>Perché Rithmic chiede un nome dell'app?</summary><div><p>Rithmic accetta solo applicazioni registrate. Se rifiuta il nome «Kairos», nelle impostazioni avanzate della connessione puoi inserire il nome che Rithmic assegna dopo la sua verifica di conformità.</p></div></details>
+        <details><summary>Funziona su Mac o Linux?</summary><div><p>L'app desktop e il launcher sono per Windows. Il server è in Python e l'interfaccia è web, quindi da sviluppatore puoi avviarlo anche altrove, ma non è una configurazione supportata.</p></div></details>
+        <details><summary>Come segnalo un problema o propongo una funzione?</summary><div><p>Apri una issue su <a href="https://github.com/OrsooTR/Kairos/issues">GitHub</a>. Allega il file <code>data\kairos.log</code> (dal launcher: menu ••• e poi «Apri il log») e non includere mai password o chiavi.</p></div></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="risk" id="avvertenze" aria-labelledby="t-risk">
+    <div class="wrap">
+      <div class="box">
+        <h2 id="t-risk">Prima di fare trading</h2>
+        <p>Futures, forex, CFD e crypto con leva sono ad alto rischio. Puoi perdere rapidamente il capitale e, con i futures, anche più del capitale versato. I risultati passati e quelli ottenuti in simulazione non garantiscono risultati futuri.</p>
+        <p>Kairos è un software di analisi e di invio ordini. Non è un broker, non custodisce denaro e non dà consulenza in materia di investimenti: indicatori, segnali e verdetti sulle notizie sono calcoli automatici a scopo informativo, non raccomandazioni personalizzate. Il software è fornito così com'è, senza garanzie; prova ogni funzione sul conto simulato prima di usarla con denaro reale e verifica sempre gli ordini sulla piattaforma del tuo broker.</p>
+        <p style="margin:0"><a href="note-legali.html">Leggi le note legali complete</a>, con privacy, licenze e marchi.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Kairos è open source con licenza MIT. © <span data-year>2026</span> OrsooTR e i contributori di Kairos. I marchi citati appartengono ai rispettivi titolari e indicano solo la compatibilità: Kairos non è affiliato né approvato da loro.</p>
+    <nav aria-label="Link del sito"><a href="note-legali.html">Note legali</a><a href="note-legali.html#privacy">Privacy</a><a href="https://github.com/OrsooTR/Kairos">GitHub</a><a href="https://github.com/OrsooTR/Kairos/blob/main/CHANGELOG.md">Novità</a></nav>
+  </div>
+</footer>
+<script src="assets/site.js" defer></script>
+</body>
+</html>

@@ -1,6 +1,8 @@
 # Kairos
 
-Piattaforma di charting locale per Windows, pensata per l'oro (XAUUSD) e costruita solo su dati gratuiti. Gira sul tuo PC: niente abbonamento, niente limiti di indicatori o di alert.
+Piattaforma di charting e trading locale per Windows, nata per l'oro (XAUUSD) e costruita su dati gratuiti, con la modalità Kairos Futures per i feed delle prop e dei broker. Gira sul tuo PC: niente abbonamento, niente limiti di indicatori o di alert.
+
+**Sito e download: https://orsootr.github.io/Kairos/** · Open source con [licenza MIT](LICENSE) · Prima di fare trading leggi le [note legali](https://orsootr.github.io/Kairos/note-legali.html).
 
 ## Avvio e aggiornamenti
 
@@ -217,6 +219,7 @@ I tick ricevuti vengono salvati in `data/ticks` (pochi MB al giorno). Layout, di
 - `server/insights.py`, `server/trading.py`, `server/journal.py`, `server/feeds/context.py`: calendario, COT, derivati e liquidazioni; trading OANDA; journal; mercati di contesto.
 - `CHANGELOG.md`: le novità che il launcher mostra a ogni aggiornamento.
 - `server/`: backend Python (FastAPI). Ci sono i feed (spot OANDA/Swissquote/Dukascopy e perpetual), l'archivio tick, la mappatura della basis e gli alert.
+- `docs/`: il sito pubblicato con GitHub Pages (HTML e CSS statici, senza build).
 - `web/`: interfaccia TypeScript con il motore grafico su canvas.
   - Per svilupparla: `cd web`, poi `npm install` e `npm run dev`, con il server avviato.
   - `npm run build` aggiorna `web/dist`, la cartella servita dall'app.

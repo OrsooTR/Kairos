@@ -1,4 +1,11 @@
-"""Opzioni sull'oro: catena completa delle opzioni sull'ETF GLD dalle quotazioni pubbliche CBOE (ritardo ~15 minuti).
+"""Opzioni sull'oro: catena completa delle opzioni sull'ETF GLD.
+
+Fonti, in ordine di preferenza (tutte gratuite):
+  1. Alpaca (conto paper gratuito, chiavi in config.json): quotazioni indicative, IV e greche per contratto,
+     open interest ufficiale del giorno prima;
+  2. CBOE, quotazioni ritardate pubbliche (dal 2026 dietro protezione anti-bot: di solito non risponde);
+  3. OCC, la camera di compensazione: open interest ufficiale per strike e scadenza, senza prezzi.
+     In questo caso la volatilita' e' quella del GVZ, uguale per tutti gli strike (niente smile).
 
 Da qui Kairos ricava:
   - superficie di volatilita' implicita (moneyness x scadenza), smile e term structure;
@@ -19,6 +26,14 @@ import httpx
 import numpy as np
 
 CBOE_URL = "https://cdn.cboe.com/api/global/delayed_quotes/options/{sym}.json"
+OCC_URL = "https://marketdata.theocc.com/series-search"
+ALPACA_DATA = "https://data.alpaca.markets"
+ALPACA_TRADE = {"paper": "https://paper-api.alpaca.markets", "live": "https://api.alpaca.markets"}
+OZ_PER_SHARE = 0.0916  # once d'oro per azione GLD (circa; cala lentamente con le commissioni del fondo)
+
+
+class OptionsSourceError(Exception):
+    pass
 OPT_RE = re.compile(r"^([A-Z.]+?)(\d{6})([CP])(\d{8})$")
 UA = {"User-Agent": "Mozilla/5.0 Kairos", "Accept": "application/json"}
 R = 0.04  # tasso privo di rischio approssimato, serve solo per il gamma ipotetico del flip
@@ -37,6 +52,46 @@ def bs_gamma(s: np.ndarray, k: np.ndarray, t: np.ndarray, iv: np.ndarray) -> np.
     v = np.maximum(iv, 1e-4)
     d1 = (np.log(s / k) + (R + 0.5 * v * v) * t) / (v * np.sqrt(t))
     return np.exp(-0.5 * d1 * d1) / (np.sqrt(2 * np.pi) * s * v * np.sqrt(t))
+
+
+def _ncdf(x: float) -> float:
+    return 0.5 * (1 + math.erf(x / math.sqrt(2)))
+
+
+def bs_price(s: float, k: float, t: float, iv: float, call: bool) -> float:
+    t = max(t, 1 / 365); iv = max(iv, 1e-4)
+    d1 = (math.log(s / k) + (R + 0.5 * iv * iv) * t) / (iv * math.sqrt(t)); d2 = d1 - iv * math.sqrt(t)
+    if call:
+        return s * _ncdf(d1) - k * math.exp(-R * t) * _ncdf(d2)
+    return k * math.exp(-R * t) * _ncdf(-d2) - s * _ncdf(-d1)
+
+
+def implied_vol(price: float, s: float, k: float, t: float, call: bool) -> float | None:
+    """Volatilita' implicita per bisezione (Black-Scholes europeo: per GLD l'errore e' trascurabile)."""
+    intrinsic = max(0.0, s - k) if call else max(0.0, k - s)
+    if not (price > intrinsic + 1e-4) or s <= 0 or k <= 0:
+        return None
+    lo, hi = 0.01, 3.0
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        if bs_price(s, k, t, mid, call) > price:
+            hi = mid
+        else:
+            lo = mid
+    return (lo + hi) / 2
+
+
+def bs_point_greeks(s: float, k: float, t: float, iv: float, call: bool) -> tuple[float, float, float, float]:
+    """delta, gamma, vega (per 1 punto), theta (per giorno)."""
+    t = max(t, 1 / 365); iv = max(iv, 1e-4)
+    st = iv * math.sqrt(t)
+    d1 = (math.log(s / k) + (R + 0.5 * iv * iv) * t) / st; d2 = d1 - st
+    pdf = math.exp(-0.5 * d1 * d1) / math.sqrt(2 * math.pi)
+    delta = _ncdf(d1) if call else _ncdf(d1) - 1
+    gamma = pdf / (s * st)
+    vega = s * pdf * math.sqrt(t) / 100
+    theta = (-s * pdf * iv / (2 * math.sqrt(t)) - (R * k * math.exp(-R * t) * (_ncdf(d2) if call else -_ncdf(-d2)))) / 365
+    return delta, gamma, vega, theta
 
 
 def bs_greeks(s: np.ndarray, k: np.ndarray, t: np.ndarray, iv: np.ndarray):
@@ -124,22 +179,198 @@ class Options:
             return bars[-1]["c"]
         return None
 
-    async def get(self, sym: str = "GLD", max_dte: int = 400) -> dict:
-        sym = re.sub(r"[^A-Z_.]", "", sym.upper()) or "GLD"
-        hit = self.cache.get(sym)
-        if hit and time.time() - hit[0] < 120:
-            return hit[1]
-        async with httpx.AsyncClient(timeout=25, headers=UA) as http:
-            r = await http.get(CBOE_URL.format(sym=sym))
+    # ------------------------------------------------------------- fonti
+    def _alpaca_keys(self) -> tuple[str, str, str] | None:
+        a = (self.core.cfg.get("sources", {}) or {}).get("alpaca", {}) or {}
+        key, sec = (a.get("key") or "").strip(), (a.get("secret") or "").strip()
+        return (key, sec, a.get("env") or "paper") if key and sec else None
+
+    @staticmethod
+    async def alpaca_check(key: str, secret: str) -> str:
+        """Verifica le chiavi Alpaca: prova il conto paper, poi quello reale. Ritorna 'paper' o 'live'."""
+        h = {"APCA-API-KEY-ID": key, "APCA-API-SECRET-KEY": secret}
+        async with httpx.AsyncClient(timeout=15, headers=h) as http:
+            for env, base in ALPACA_TRADE.items():
+                try:
+                    r = await http.get(f"{base}/v2/account")
+                except httpx.HTTPError:
+                    continue
+                if r.status_code == 200:
+                    return env
+            raise OptionsSourceError("chiavi Alpaca non valide (controlla Key ID e Secret)")
+
+    async def _from_alpaca(self, sym: str, max_dte: int) -> tuple[list[dict], float, int]:
+        key, sec, env = self._alpaca_keys()  # type: ignore[misc]
+        h = {"APCA-API-KEY-ID": key, "APCA-API-SECRET-KEY": sec, "Accept": "application/json"}
+        today = datetime.now(timezone.utc)
+        last_exp = (today.timestamp() + max_dte * 86400)
+        exp_lte = datetime.fromtimestamp(last_exp, timezone.utc).strftime("%Y-%m-%d")
+        async with httpx.AsyncClient(timeout=25, headers=h) as http:
+            r = await http.get(f"{ALPACA_DATA}/v2/stocks/{sym}/snapshot", params={"feed": "iex"})
+            if r.status_code in (401, 403):
+                raise OptionsSourceError("Alpaca: chiavi rifiutate")
             r.raise_for_status()
-            raw = r.json()
-        out = await self._analyze(sym, raw, max_dte)
-        self.cache[sym] = (time.time(), out)
-        if sym == "GLD":
-            self._snapshot(out)
+            snap = r.json()
+            spot = _f((snap.get("latestTrade") or {}).get("p")) or _f((snap.get("dailyBar") or {}).get("c")) or _f((snap.get("prevDailyBar") or {}).get("c"))
+            if spot <= 0:
+                raise OptionsSourceError("Alpaca: prezzo GLD non disponibile")
+            lo_k, hi_k = round(spot * 0.7, 2), round(spot * 1.3, 2)
+            # catena: quotazioni indicative, IV e greche (pagine da 1000 contratti)
+            snaps: dict = {}
+            token = None
+            for _ in range(30):
+                q = {"feed": "indicative", "limit": 1000, "expiration_date_lte": exp_lte, "strike_price_gte": lo_k, "strike_price_lte": hi_k}
+                if token:
+                    q["page_token"] = token
+                r = await http.get(f"{ALPACA_DATA}/v1beta1/options/snapshots/{sym}", params=q)
+                r.raise_for_status()
+                js = r.json()
+                snaps.update(js.get("snapshots") or {})
+                token = js.get("next_page_token")
+                if not token:
+                    break
+            # open interest ufficiale (del giorno prima) dall'elenco dei contratti
+            oi: dict[str, float] = {}
+            token = None
+            base = ALPACA_TRADE.get(env, ALPACA_TRADE["paper"])
+            for _ in range(10):
+                q = {"underlying_symbols": sym, "expiration_date_lte": exp_lte, "strike_price_gte": lo_k, "strike_price_lte": hi_k, "limit": 10000}
+                if token:
+                    q["page_token"] = token
+                try:
+                    r = await http.get(f"{base}/v2/options/contracts", params=q)
+                except httpx.HTTPError:
+                    break
+                if r.status_code != 200:
+                    break
+                js = r.json()
+                for c in js.get("option_contracts") or []:
+                    oi[c.get("symbol", "")] = _f(c.get("open_interest"))
+                token = js.get("next_page_token")
+                if not token:
+                    break
+        if not oi:
+            try:
+                occ = await self._occ_oi(sym)
+                oi = {k: v for k, v in occ.items()}
+            except Exception:
+                pass
+        now = time.time()
+        rows = []
+        for osym, x in snaps.items():
+            m = OPT_RE.match(osym)
+            if not m:
+                continue
+            exp = datetime.strptime(m.group(2), "%y%m%d").replace(hour=21, tzinfo=timezone.utc)
+            dte = (exp.timestamp() - now) / 86400
+            if dte < -0.5 or dte > max_dte:
+                continue
+            call, k = m.group(3) == "C", int(m.group(4)) / 1000
+            qd = x.get("latestQuote") or x.get("latest_quote") or {}
+            td = x.get("latestTrade") or x.get("latest_trade") or {}
+            db = x.get("dailyBar") or x.get("daily_bar") or {}
+            pb = x.get("prevDailyBar") or x.get("prev_daily_bar") or {}
+            gk = x.get("greeks") or {}
+            bid, ask, last = _f(qd.get("bp")), _f(qd.get("ap")), _f(td.get("p"))
+            t_y = max(dte, 0.02) / 365
+            iv = _f(x.get("impliedVolatility") or x.get("implied_volatility"))
+            if not iv:
+                mid = (bid + ask) / 2 if bid > 0 and ask > 0 else last
+                iv = implied_vol(mid, spot, k, t_y, call) or 0.0
+            if gk.get("delta") is not None and gk.get("gamma") is not None:
+                delta, gamma, vega, theta = _f(gk.get("delta")), _f(gk.get("gamma")), _f(gk.get("vega")), _f(gk.get("theta"))
+            elif iv:
+                delta, gamma, vega, theta = bs_point_greeks(spot, k, t_y, iv, call)
+            else:
+                delta = gamma = vega = theta = 0.0
+            occ_key = f"{sym}{m.group(2)}{m.group(3)}{m.group(4)}"
+            rows.append({"exp": m.group(2), "dte": max(dte, 0.02), "type": m.group(3), "k": k, "iv": iv, "delta": delta, "gamma": gamma, "vega": vega, "theta": theta,
+                         "oi": oi.get(osym, oi.get(occ_key, 0.0)), "vol": _f(db.get("v")), "bid": bid, "ask": ask, "last": last,
+                         "chg": (_f(db.get("c")) - _f(pb.get("c"))) if db.get("c") and pb.get("c") else 0.0})
+        # contratti senza prezzo utile: IV mediana della stessa scadenza, greche ricalcolate
+        for e in {r["exp"] for r in rows}:
+            ivs = sorted(r["iv"] for r in rows if r["exp"] == e and r["iv"] > 0)
+            if not ivs:
+                continue
+            med = ivs[len(ivs) // 2]
+            for r in rows:
+                if r["exp"] == e and not r["iv"] > 0:
+                    r["iv"] = med
+                    r["delta"], r["gamma"], r["vega"], r["theta"] = bs_point_greeks(spot, r["k"], r["dte"] / 365, med, r["type"] == "C")
+        rows = [r for r in rows if r["iv"] > 0]
+        return rows, spot, int(now * 1000)
+
+    async def _occ_oi(self, sym: str) -> dict[str, float]:
+        """Open interest ufficiale OCC per contratto (chiave nello stesso formato OSI dei simboli opzione)."""
+        async with httpx.AsyncClient(timeout=30, headers=UA) as http:
+            r = await http.get(OCC_URL, params={"symbolType": "U", "symbol": sym})
+            r.raise_for_status()
+            text = r.content.decode("latin-1", "ignore")
+        out: dict[str, float] = {}
+        for line in text.splitlines():
+            parts = [x.strip() for x in line.split("\t")]
+            parts = [x for x in parts if x != ""]
+            # GLD  2026 12 18 300 000  C P  1234  567  25000000
+            if len(parts) < 9 or parts[0] != sym or not parts[1].isdigit():
+                continue
+            try:
+                y, mo, d, ki, kd = int(parts[1]), int(parts[2]), int(parts[3]), int(parts[4]), parts[5]
+                coi, poi = float(parts[7]), float(parts[8])
+            except ValueError:
+                continue
+            k_milli = ki * 1000 + int((kd + "000")[:3])
+            ymd = f"{y % 100:02d}{mo:02d}{d:02d}"
+            if coi:
+                out[f"{sym}{ymd}C{k_milli:08d}"] = coi
+            if poi:
+                out[f"{sym}{ymd}P{k_milli:08d}"] = poi
+        if not out:
+            raise OptionsSourceError("OCC: nessun dato per " + sym)
         return out
 
-    async def _analyze(self, sym: str, raw: dict, max_dte: int) -> dict:
+    async def _from_occ(self, sym: str, max_dte: int) -> tuple[list[dict], float, int]:
+        """Solo open interest (ufficiale, fine giornata). Prezzo GLD stimato dall'oro, volatilita' dal GVZ."""
+        oi = await self._occ_oi(sym)
+        now = time.time()
+        xau = await self._xau_at(int(now * 1000))
+        if not xau:
+            raise OptionsSourceError("OCC: prezzo dell'oro non disponibile per la conversione")
+        ratio = None
+        for r in reversed(self.history(30)):
+            if r.get("spot") and r.get("xau"):
+                ratio = r["xau"] / r["spot"]
+                break
+        spot = xau / ratio if ratio else xau * OZ_PER_SHARE
+        iv = 0.18
+        try:
+            gv = await self.core.bars("ctx:GVZ", 86400, 10, None)
+            if gv:
+                iv = gv[-1]["c"] / 100
+        except Exception:
+            pass
+        rows = []
+        for osym, v in oi.items():
+            m = OPT_RE.match(osym)
+            if not m:
+                continue
+            exp = datetime.strptime(m.group(2), "%y%m%d").replace(hour=21, tzinfo=timezone.utc)
+            dte = (exp.timestamp() - now) / 86400
+            k = int(m.group(4)) / 1000
+            if dte < -0.5 or dte > max_dte or not (0.6 * spot <= k <= 1.4 * spot):
+                continue
+            call = m.group(3) == "C"
+            delta, gamma, vega, theta = bs_point_greeks(spot, k, max(dte, 0.02) / 365, iv, call)
+            rows.append({"exp": m.group(2), "dte": max(dte, 0.02), "type": m.group(3), "k": k, "iv": iv, "delta": delta, "gamma": gamma, "vega": vega, "theta": theta,
+                         "oi": v, "vol": 0.0, "bid": 0.0, "ask": 0.0, "last": 0.0, "chg": 0.0})
+        return rows, spot, int(now * 1000)
+
+    async def _from_cboe(self, sym: str, max_dte: int) -> tuple[list[dict], float, int]:
+        async with httpx.AsyncClient(timeout=25, headers=UA, follow_redirects=True) as http:
+            r = await http.get(CBOE_URL.format(sym=sym))
+            if r.status_code == 403:
+                raise OptionsSourceError("CBOE blocca l'accesso automatico (403)")
+            r.raise_for_status()
+            raw = r.json()
         d = raw.get("data", raw)
         spot = _f(d.get("current_price")) or _f(d.get("close"))
         ts = raw.get("timestamp") or d.get("last_trade_time") or ""
@@ -166,6 +397,40 @@ class Options:
                 "oi": _f(o.get("open_interest")), "vol": _f(o.get("volume")), "bid": _f(o.get("bid")), "ask": _f(o.get("ask")),
                 "last": _f(o.get("last_trade_price")), "chg": _f(o.get("change")),
             })
+        return rows, spot, t_data
+
+    async def get(self, sym: str = "GLD", max_dte: int = 400) -> dict:
+        sym = re.sub(r"[^A-Z_.]", "", sym.upper()) or "GLD"
+        hit = self.cache.get(sym)
+        if hit and time.time() - hit[0] < (120 if hit[1].get("source") != "occ" else 900):
+            return hit[1]
+        tries = (["alpaca"] if self._alpaca_keys() else []) + ["cboe", "occ"]
+        errors = []
+        out = None
+        for src in tries:
+            try:
+                rows, spot, t_data = await getattr(self, "_from_" + src)(sym, max_dte)
+                out = await self._analyze(sym, rows, spot, t_data, max_dte)
+                if out.get("ok"):
+                    out["source"] = src
+                    out["notes"] = errors[:]
+                    break
+                errors.append(f"{src}: {out.get('error')}")
+            except Exception as exc:  # una fonte che non va non deve fermare le altre
+                msg = str(exc) if isinstance(exc, OptionsSourceError) else f"{type(exc).__name__}"
+                if isinstance(exc, httpx.HTTPStatusError):
+                    msg = f"errore {exc.response.status_code}"
+                errors.append(f"{src}: {msg}")
+                out = None
+        if out is None or not out.get("ok"):
+            out = {"sym": sym, "ok": False, "error": " · ".join(errors) or "nessuna fonte disponibile", "source": None, "has_alpaca": bool(self._alpaca_keys())}
+        self.cache[sym] = (time.time(), out)
+        if sym == "GLD" and out.get("ok"):
+            self._snapshot(out)
+        return out
+
+    async def _analyze(self, sym: str, rows: list[dict], spot: float, t_data: int, max_dte: int) -> dict:
+        now = time.time()
         if not rows or spot <= 0:
             return {"sym": sym, "ok": False, "error": "catena opzioni vuota"}
         xau = await self._xau_at(t_data)

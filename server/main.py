@@ -33,7 +33,7 @@ from .feeds.spot import SpotFeed
 from .hub import Hub, dumps
 from .insights import Insights
 from .journal import Journal
-from .options import Options
+from .options import Options, OptionsSourceError
 from .trading import Trading
 from .mapping import FlowMapper
 from .store import TickStore, now_ms
@@ -308,6 +308,37 @@ def create_app(cfg: dict, demo: bool) -> FastAPI:
         save_user_config(["sources", "spot", "oanda"], {"token": "", "env": "practice", "account_id": ""})
         return {"ok": True}
 
+    @app.get("/api/alpaca")
+    async def alpaca_status():
+        a = core.cfg.get("sources", {}).get("alpaca", {}) or {}
+        return {"configured": bool(a.get("key") and a.get("secret")), "env": a.get("env", "paper"), "key_hint": (a.get("key") or "")[:4]}
+
+    @app.post("/api/alpaca")
+    async def alpaca_connect(data: dict = Body(...)):
+        """Collega Alpaca (opzioni GLD gratuite) e salva le chiavi in config.json, solo su questo PC."""
+        key, secret = (data.get("key") or "").strip(), (data.get("secret") or "").strip()
+        if not key or not secret:
+            raise HTTPException(400, "servono Key ID e Secret")
+        try:
+            env = await Options.alpaca_check(key, secret)
+        except OptionsSourceError as exc:
+            raise HTTPException(400, str(exc))
+        except Exception as exc:
+            raise HTTPException(502, f"Alpaca non raggiungibile: {type(exc).__name__}")
+        val = {"key": key, "secret": secret, "env": env}
+        save_user_config(["sources", "alpaca"], val)
+        core.cfg.setdefault("sources", {})["alpaca"] = val
+        core.options.cache.clear()
+        return {"ok": True, "env": env}
+
+    @app.delete("/api/alpaca")
+    async def alpaca_disconnect():
+        val = {"key": "", "secret": "", "env": "paper"}
+        save_user_config(["sources", "alpaca"], val)
+        core.cfg.setdefault("sources", {})["alpaca"] = val
+        core.options.cache.clear()
+        return {"ok": True}
+
     # --------------------------------------------------------- contesto e dati extra
     @app.get("/api/calendar")
     async def calendar():
@@ -380,12 +411,7 @@ def create_app(cfg: dict, demo: bool) -> FastAPI:
     @app.get("/api/options")
     async def options(sym: str = "GLD"):
         """Catena opzioni (CBOE, ritardo ~15 min) analizzata: superficie IV, skew, GEX, max pain, expected move."""
-        try:
-            data = await core.options.get(sym)
-        except httpx.HTTPStatusError as exc:
-            raise HTTPException(502, f"CBOE: errore {exc.response.status_code}")
-        except Exception as exc:
-            raise HTTPException(502, f"CBOE non raggiungibile: {type(exc).__name__}")
+        data = await core.options.get(sym)  # gestisce da sola le fonti che non rispondono
         return JSONResponse(content=json.loads(dumps(data)))
 
     @app.get("/api/options/history")

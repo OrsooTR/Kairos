@@ -405,12 +405,12 @@ const gexDef: IndDef = {
     }
   },
   table: (out, _inp, chart) => {
-    const o = out.extra.o; if (!o) return { title: 'Opzioni GLD', rows: [[{ t: data.dataError('opt') ? 'Dati CBOE non disponibili' : 'Scarico le opzioni da CBOE…', dim: true }]] };
+    const o = out.extra.o; if (!o) { const raw = data.options(); return { title: 'Opzioni GLD', rows: [[{ t: raw && !raw.ok ? 'Opzioni non disponibili: collega Alpaca (▦ pannello)' : 'Scarico le opzioni…', dim: true }]] }; }
     const th = chart.theme, x = chart.bars[chart.bars.length - 1]?.c ?? o.xau, g = o.gex, e30 = nearestExp(o, 30);
     const rows: Cell[][] = (out.extra.lv as any[]).filter(l => l.kind !== 'pos' && l.kind !== 'neg').sort((a, b) => b.p - a.p).map(l => [l.label, num(l.p, 1), { t: (l.p >= x ? '+' : '−') + num(Math.abs(l.p - x), 1), c: sc(th, l.p - x) }, pct((100 * (l.p - x)) / x, 2, true)]);
     const regime = g.flip_x ? (x > g.flip_x ? { t: 'Gamma positivo: movimenti frenati', c: th.up } : { t: 'Gamma negativo: movimenti amplificati', c: th.down }) : { t: '—' };
     return { title: 'Livelli opzioni (XAU)', color: th.warn, head: ['Livello', 'Prezzo', 'Dist. $', 'Dist. %'], rows: [...rows, [{ ...regime, b: true } as Cell, '', '', '']],
-      foot: `IV 30g ${pct((e30?.atm_iv ?? NaN) * 100, 1)} · GEX ${bigS(g.total)} · CBOE ${new Date(o.t).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}` };
+      foot: `IV 30g ${pct((e30?.atm_iv ?? NaN) * 100, 1)}${o.source === 'occ' ? ' (GVZ)' : ''} · GEX ${bigS(g.total)} · ${String(o.source || '').toUpperCase()} ${new Date(o.t).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}` };
   },
 };
 

@@ -90,7 +90,7 @@ Lo storico delle opzioni non è disponibile gratis: Kairos lo costruisce da solo
 
 ### Volatilità e opzioni (0.7)
 
-Pulsante **3D** in alto, oppure Ctrl+K → *Volatilità e opzioni*. I dati sono le opzioni sull'ETF GLD, pubblicate gratis da CBOE con circa 15 minuti di ritardo, e il GVZ (volatilità implicita dell'oro a 30 giorni) da FRED. I prezzi GLD vengono convertiti in XAUUSD con il rapporto oro/GLD misurato allo stesso istante.
+Pulsante **Opzioni** in alto, oppure Ctrl+K → *Volatilità e opzioni*. I dati sono le opzioni sull'ETF GLD e il GVZ (volatilità implicita dell'oro a 30 giorni) da FRED. Fonti delle opzioni, tutte gratuite: **Alpaca** con un conto paper (catena completa con IV e greche; incolla Key ID e Secret nel pannello Opzioni o in Fonti dati, restano solo su questo PC) e **OCC** senza conto (solo open interest ufficiale, IV dal GVZ). CBOE dal 2026 blocca l'accesso automatico. I prezzi GLD vengono convertiti in XAUUSD con il rapporto oro/GLD misurato allo stesso istante.
 - **Superficie di volatilità implicita 3D**: IV per strike e scadenza. Si ruota trascinando, si ingrandisce con la rotella, il valore compare sotto il mouse.
 - **Gamma exposure 3D**: la gamma dei market maker per strike e scadenza. In ciano la gamma positiva (frena il prezzo), in magenta quella negativa (lo amplifica).
 - **Profilo volumi 3D**: volumi per prezzo e per giorno del grafico attivo.

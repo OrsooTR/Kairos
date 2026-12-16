@@ -6,6 +6,7 @@ import type { Bar } from '../types';
 import { el, fmtNum, fmtVol } from '../util';
 import { bigWindow, box, C, card, dataTable, gauge, grid, Plot, tabBar } from './panelkit';
 import { Surface3D } from './view3d';
+import { alpacaBox } from './alpaca';
 
 export interface OptData {
   ok: boolean; error?: string; t: number; spot: number; ratio: number | null; xau: number | null; sym: string;
@@ -75,7 +76,7 @@ export function keyLevels(o: OptData) {
 }
 
 export function volatilityWindow(chart: () => { bars: Bar[]; sym: any } | null) {
-  const w = bigWindow('options', 'Volatilità e opzioni sull\'oro', 'opzioni GLD da CBOE convertite in XAUUSD');
+  const w = bigWindow('options', 'Volatilità e opzioni sull\'oro', 'opzioni GLD convertite in XAUUSD');
   let o: OptData | null = null, tab = 'keys', s3d: Surface3D | null = null, xMode: 'pct' | 'xau' = 'xau', timer: any, plots: Plot[] = [];
   let chainExp = '', chainN = 20, flowType = 'Tutte';
 
@@ -111,7 +112,21 @@ export function volatilityWindow(chart: () => { bars: Bar[]; sym: any } | null) 
     }
     if (tab === 'hist') { drawHist(); return; }
     if (!o) { view.append(el('div', { class: 'form muted' }, 'Scarico la catena delle opzioni GLD da CBOE…')); return; }
-    if (!o.ok) { view.append(el('div', { class: 'form muted' }, 'Dati opzioni non disponibili: ' + (o.error || ''))); return; }
+    if (!o.ok) {
+      view.append(el('div', { class: 'pk-nodata' },
+        el('div', { class: 'h' }, 'Dati delle opzioni non disponibili'),
+        el('div', { class: 'muted' }, 'Fonti provate: ' + (o.error || '—')),
+        el('div', { class: 'muted' }, 'Con un conto paper Alpaca (gratuito) Kairos scarica la catena GLD completa con IV e greche. Senza, usa l\'open interest ufficiale della OCC.'),
+        el('div', { class: 'feed-card' }, el('div', { class: 't' }, 'Collega Alpaca'), alpacaBox(() => { o = null; drawView(); load(); }))));
+      return;
+    }
+    if ((o as any).source === 'occ' && (tab === 'chain' || tab === 'flow' || tab === 'smile' || tab === 'surface' || tab === 'term')) {
+      view.append(el('div', { class: 'pk-nodata' },
+        el('div', { class: 'h' }, 'Questa vista ha bisogno dei prezzi delle opzioni'),
+        el('div', { class: 'muted' }, 'Ora i dati vengono dalla OCC: solo open interest ufficiale, con la volatilità del GVZ uguale per tutti gli strike. Livelli chiave, esposizioni e gamma 3D funzionano; catena, flussi, smile e superficie no.'),
+        el('div', { class: 'feed-card' }, el('div', { class: 't' }, 'Collega Alpaca per averle'), alpacaBox(() => { o = null; drawView(); load(); }))));
+      return;
+    }
     const ratio = o.ratio || 1, sx = (m: number) => (xMode === 'xau' ? fmtNum(m * o!.spot * ratio, 0) : `${fmtNum((m - 1) * 100, 0)}%`);
     const g = o.gex, xs = g.strikes.map((k, i) => g.strikes_x[i] ?? k);
     const vlines = [o.xau ? { x: o.xau, label: 'prezzo', color: C.g } : null, g.flip_x ? { x: g.flip_x, label: 'flip', color: C.b } : null,
@@ -244,8 +259,10 @@ export function volatilityWindow(chart: () => { bars: Bar[]; sym: any } | null) 
   const load = async () => {
     try { o = await getJSON<OptData>('/api/options'); } catch (e: any) { o = { ok: false, error: String(e.message || e) } as any; }
     drawCards(); if (!s3d) drawView();
-    w.stamp.textContent = o?.ok ? `dati CBOE delle ${new Date(o.t).toLocaleTimeString('it-IT')} · prossimo aggiornamento tra ${countdown(120_000)}` : '';
-    w.foot.textContent = o?.ok ? `Opzioni sull'ETF GLD da CBOE (ritardo di circa 15 minuti), ${o.totals.n} contratti. Prezzi convertiti in XAUUSD con il rapporto oro/GLD dello stesso istante (${o.ratio ? fmtNum(o.ratio, 3) : '—'}). Esposizioni con la convenzione call + / put −. GVZ: indice CBOE da FRED.` : '';
+    const SRC: Record<string, string> = { alpaca: 'Alpaca (quotazioni indicative, IV e greche)', cboe: 'CBOE (ritardo ~15 min)', occ: 'OCC (solo open interest, IV dal GVZ)' };
+    const src = (o as any)?.source as string | undefined;
+    w.stamp.textContent = o?.ok ? `fonte ${src ? src.toUpperCase() : '—'} · ${new Date(o.t).toLocaleTimeString('it-IT')}` : '';
+    w.foot.textContent = o?.ok ? `Opzioni sull'ETF GLD · fonte: ${src ? SRC[src] || src : '—'}, ${o.totals.n} contratti. Prezzi convertiti in XAUUSD con il rapporto oro/GLD dello stesso istante (${o.ratio ? fmtNum(o.ratio, 3) : '—'}). Esposizioni con la convenzione call + / put −. GVZ: indice CBOE da FRED.` : '';
   };
   tabBar(w.tabs, [['keys', 'Livelli chiave'], ['chain', 'Catena'], ['expo', 'Esposizioni greche'], ['flow', 'Flussi insoliti'], ['term', 'Scadenze e skew'], ['smile', 'Smile'], ['surface', 'Superficie IV 3D'], ['gex3d', 'Gamma 3D'], ['vp3d', 'Profilo volumi 3D'], ['hist', 'Storico']],
     () => tab, k => { tab = k; drawView(); });

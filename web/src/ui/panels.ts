@@ -3,6 +3,7 @@ import { api, stream } from '../api';
 import type { Alert, BookSnap, SymbolInfo } from '../types';
 import { el, fmtNum, fmtPrice, fmtTime, fmtVol, icon } from '../util';
 import { picker, toast } from './overlays';
+import { alpacaBox } from './alpaca';
 
 export interface PanelCtx {
   symbols: () => SymbolInfo[];
@@ -181,6 +182,7 @@ export function dataPanel(ctx: PanelCtx): Panel {
   const env = el('select', { class: 'inp' }, el('option', { value: 'practice' }, 'Conto demo (practice)'), el('option', { value: 'live' }, 'Conto reale (live)')) as HTMLSelectElement;
   const days = el('input', { class: 'inp', type: 'number', min: '1', max: '3650', value: '90' }) as HTMLInputElement;
   const oandaBox = el('div'), dlBox = el('div');
+  const alpBox = el('div', { class: 'feed-card' }, el('div', { class: 't' }, 'Alpaca · opzioni GLD con IV e greche (gratis)'), alpacaBox());
   const connect = async () => {
     if (!token.value.trim() || busy) return;
     busy = true; draw();
@@ -221,6 +223,7 @@ export function dataPanel(ctx: PanelCtx): Panel {
     const basis = Object.entries(st.basis || {}).map(([k, v]) => el('div', { class: 'm num' }, `${k.replace('|', ' ← ')}: ${fmtNum(v as number, 3)}`));
     body.replaceChildren(
       el('div', { class: 'feed-card' + (oa.configured ? ' live' : '') }, el('div', { class: 't' }, 'OANDA · tick XAUUSD in tempo reale (gratis)'), oandaBox),
+      alpBox,
       ...cards,
       basis.length ? el('div', { class: 'feed-card' }, el('div', { class: 't' }, 'Basis spot ← perpetual'), ...basis, el('div', { class: 'm' }, 'Il flusso ordini dei perpetual viene spostato di questa differenza sul grafico spot.')) : el('span'),
       el('div', { class: 'feed-card' }, el('div', { class: 't' }, 'Storico tick Dukascopy'),

@@ -23,6 +23,8 @@ DEFAULTS: dict = {
             "swissquote_poll_ms": 1000,
             "dukascopy_days": 10,
         },
+        # Opzioni GLD: chiavi di un conto paper Alpaca (gratuito, solo email). Restano solo su questo PC.
+        "alpaca": {"key": "", "secret": "", "env": "paper"},
         # Perpetual XAUUSDT di Binance: trade con lato aggressore e book, gratis.
         "binance": {
             "enabled": True,

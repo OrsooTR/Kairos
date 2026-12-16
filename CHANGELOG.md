@@ -1,5 +1,11 @@
 # Novità di Kairos
 
+## 0.8.2
+- Opzioni di nuovo disponibili: CBOE ha chiuso l'accesso automatico, ora le fonti sono Alpaca e OCC
+- Alpaca (conto paper gratuito): catena GLD completa con IV, greche, volumi e open interest. Chiavi da incollare in Pannelli → Opzioni o nel pannello Fonti dati; restano solo sul PC
+- OCC (senza conto): open interest ufficiale per strike e scadenza, usato come riserva; livelli GEX, call/put wall e max pain con la volatilità del GVZ
+- Il pannello mostra sempre quale fonte sta usando e perché le altre non rispondono
+
 ## 0.8.1
 - Mappa stimata delle liquidazioni molto più leggera: il grafico non rallenta più (disegno circa 20 volte più veloce)
 - La mappa parte subito con almeno 5 giorni di storia: open interest e prezzi dei giorni precedenti vengono scaricati all'apertura

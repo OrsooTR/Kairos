@@ -92,8 +92,8 @@ export interface IndStyle {
   tfs?: string[];          // gruppi di timeframe su cui l'indicatore e' nascosto
 }
 export const TF_GROUPS: { k: string; label: string; test: (tfSec: number) => boolean }[] = [
-  { k: 's', label: 'Secondi', test: t => t < 60 },
-  { k: 'm1', label: '1 – 5 minuti', test: t => t >= 60 && t <= 300 },
+  { k: 's', label: 'Secondi', test: t => t > 0 && t < 60 },
+  { k: 'm1', label: '1 – 5 minuti e barre tick, volume, range', test: t => t < 0 || (t >= 60 && t <= 300) },
   { k: 'm15', label: '10 – 30 minuti', test: t => t > 300 && t <= 1800 },
   { k: 'h1', label: '1 – 4 ore', test: t => t > 1800 && t <= 14400 },
   { k: 'd1', label: 'Giornaliero e oltre', test: t => t > 14400 },

@@ -57,7 +57,9 @@ Limiti da sapere:
 
 ## Kairos Futures
 
-Una modalità separata per i futures (pulsante **Futures** in alto o Ctrl+Maiusc+F), con interfaccia, watchlist e disposizione proprie. Si entra solo con un data feed collegato.
+Una modalità separata per i futures (pulsante **Futures** in alto o Ctrl+Maiusc+F), con interfaccia, watchlist e disposizione proprie. Si entra solo con un data feed collegato. All'apertura ci sono solo il grafico e il SuperDOM: la watchlist sta nel menu del contratto in alto a sinistra, ticket e posizioni si aprono dal menu Pannelli.
+
+**Trading dal grafico**: i pulsanti B e S sul mirino (bordo destro) mostrano l'ordine e lo inviano con un clic; Ctrl+clic compra, Ctrl+Maiusc+clic vende al prezzo. Limit dalla parte favorevole, stop da quella opposta. Gli ordini sul grafico si trascinano per spostarli e si annullano con ✕.
 
 | Piattaforma | Prop e broker tipici | Cosa serve |
 | --- | --- | --- |
@@ -82,6 +84,7 @@ Una modalità separata per i futures (pulsante **Futures** in alto o Ctrl+Maiusc
 **Grafico**
 - Tipi: candele, candele vuote, barre OHLC, Heikin Ashi, linea, area, footprint bid × ask con imbalance diagonali e POC per barra.
 - Timeframe da 1 secondo a 1 settimana, anche personalizzati (digita es. `7m`, `45s`, `2h`).
+- Barre non temporali: tick, volume, range, renko e delta (digita es. `500t`, `1000v`, `8r`, `10rk`, `500dl` o scegli dal ▾). Si costruiscono dai trade delle ultime ore; più indietro range, renko e volume vengono ricostruiti dalle barre a 1 minuto.
 - Zoom con la rotella, pan, scala del prezzo trascinabile, scala logaritmica, scala automatica, riquadri ridimensionabili.
 - Crosshair con legenda OHLC, volume e delta, countdown alla chiusura della barra, linee bid/ask.
 - Interfaccia da terminale istituzionale. Temi: Neutro (predefinito: candele bianche e grigie, indicatori e interfaccia a colori), Terminal (candele verdi e rosse) o Graphite. Il pulsante con la luna li alterna.
@@ -106,7 +109,7 @@ Una modalità separata per i futures (pulsante **Futures** in alto o Ctrl+Maiusc
 ### Heatmap della liquidità e pannelli liberi (0.10)
 
 - **Heatmap stile Bookmap** (pulsante *Heatmap*): book completo ricostruito da snapshot + aggiornamenti differenziali di Binance (fino a 1000 livelli) e Bybit (200), sommabili. Campioni ogni 0,5 s, conservati a 0,5 s per alcune ore e a 5 s / 30 s su disco per 3 giorni (`heatmap.keep_days`). Le sorgenti in `heatmap.record` (di default l'oro su Binance e Bybit) vengono registrate sempre.
-- Bolle 3D dei volumi aggressivi, best bid/ask, DOM e profilo dei volumi, sottopannelli di volume/CVD, imbalance del book e liquidità ritirata, iceberg, liquidazioni, muri comparsi e ritirati, elenco eventi, vista 3D ruotabile.
+- Bolle dei volumi aggressivi (piatte o 3D), best bid/ask, DOM e profilo dei volumi, sottopannelli di volume/CVD, imbalance del book e liquidità ritirata, iceberg, liquidazioni, muri comparsi e ritirati, elenco eventi, vista 3D ruotabile.
 - **Pannelli liberi:** trascina l'intestazione di qualsiasi pannello: il fantasma mostra se finirà a sinistra, a destra, sotto i grafici, sopra/sotto un altro pannello o in una finestra flottante. Fuori dalla finestra diventa una finestra separata; da lì *⇱ Rimetti in Kairos* si trascina sopra la finestra principale.
 
 ### Asset, finestre multiple e guide agli indicatori (0.9)
@@ -186,6 +189,7 @@ Pulsante **Opzioni** in alto, oppure Ctrl+K → *Volatilità e opzioni*. I dati 
 | Ctrl+Shift+S | Screenshot |
 | Ctrl+, | Impostazioni |
 | Ctrl+Shift+F | Kairos ↔ Kairos Futures |
+| Ctrl + clic · Ctrl+Maiusc + clic | Kairos Futures: compra · vendi al prezzo (limit o stop secondo il lato) |
 | Shift+B / S / F / X | Compra, vendi, chiudi, annulla ordini (se le scorciatoie di trading sono attive) |
 
 ## Configurazione

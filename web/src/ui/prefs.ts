@@ -8,7 +8,7 @@ export interface Prefs {
   // grafico
   defaultTf: number; defaultType: string; watermark: 'theme' | 'on' | 'off'; volumeOnNew: boolean;
   // trading
-  confirmOrders: boolean; confirmLive: boolean; hotkeys: boolean; oneClick: boolean; defaultQty: number; domRows: number; domAutoCenter: boolean;
+  confirmOrders: boolean; confirmLive: boolean; hotkeys: boolean; oneClick: boolean; chartTrade: boolean; defaultQty: number; domRows: number; domAutoCenter: boolean;
   // notifiche
   soundFills: boolean; soundAlerts: boolean; toastFills: boolean; volume: number;
 }
@@ -19,7 +19,7 @@ export const PREF_DEFAULTS: Prefs = {
   density: 'normal', monoFont: 'JetBrains Mono', animations: true, crosshair: 'dashed',
   futAccent: '#00C2FF',
   defaultTf: 300, defaultType: 'candles', watermark: 'theme', volumeOnNew: true,
-  confirmOrders: false, confirmLive: true, hotkeys: false, oneClick: true, defaultQty: 1, domRows: 0, domAutoCenter: true,
+  confirmOrders: false, confirmLive: true, hotkeys: false, oneClick: true, chartTrade: true, defaultQty: 1, domRows: 0, domAutoCenter: true,
   soundFills: true, soundAlerts: true, toastFills: true, volume: 60,
 };
 

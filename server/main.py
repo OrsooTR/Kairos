@@ -169,8 +169,25 @@ class App:
         pending = bool(getattr(feed, "is_pending", lambda _n: False)(name))
         return bars, pending
 
-    async def trades(self, key: str, t0: int, t1: int) -> list[list]:
-        t0 = max(t0, t1 - 6 * 3_600_000)
+    async def ticks(self, key: str, t0: int, t1: int) -> dict:
+        """Tick per le barre non temporali (tick, volume, range, renko, delta): i trade se lo strumento li ha,
+        altrimenti i mid delle quotazioni registrate (volume = numero di tick). Colonne compatte."""
+        t0 = max(t0, t1 - 24 * 3_600_000)
+        tr = await self.trades(key, t0, t1, cap_h=24)
+        if tr:
+            return {"kind": "trades", "t": [x[0] for x in tr], "p": [x[1] for x in tr], "q": [x[2] for x in tr], "s": [x[3] for x in tr]}
+        arr = await asyncio.get_running_loop().run_in_executor(None, self.store.read, key, t0, t1)
+        mid = (arr["bid"] + arr["ask"]) / 2
+        ok = ~np.isnan(mid)
+        t, m = arr["t"][ok], mid[ok]
+        if len(m):
+            keep = np.ones(len(m), dtype=bool)
+            keep[1:] = m[1:] != m[:-1]          # solo i cambi di prezzo
+            t, m = t[keep], m[keep]
+        return {"kind": "quotes", "t": t.astype(np.int64).tolist(), "p": m.tolist(), "q": [1.0] * len(m), "s": [0] * len(m)}
+
+    async def trades(self, key: str, t0: int, t1: int, cap_h: int = 6) -> list[list]:
+        t0 = max(t0, t1 - cap_h * 3_600_000)
         arr = await asyncio.get_running_loop().run_in_executor(None, self.store.read, key, t0, t1)
         tr = arr[~np.isnan(arr["p"])]
         stored = [[int(r["t"]), float(r["p"]), float(r["q"]), int(r["side"])] for r in tr]
@@ -277,6 +294,8 @@ def create_app(cfg: dict, demo: bool) -> FastAPI:
     @app.get("/api/bars")
     async def bars(s: str, tf: int = 60, limit: int = 1500, end: int | None = None):
         limit = max(10, min(limit, 20000))
+        if tf <= 0:
+            tf = 60          # le barre non temporali si costruiscono nell'interfaccia dai tick (/api/ticks)
         data, pending = await core.bars_ex(s, tf, limit, end)
         return JSONResponse(content=json.loads(dumps({"s": s, "tf": tf, "bars": data, "pending": pending})))
 
@@ -284,6 +303,11 @@ def create_app(cfg: dict, demo: bool) -> FastAPI:
     async def trades(s: str, start: int, end: int):
         data = await core.trades(s, start, end)
         return JSONResponse(content=json.loads(dumps({"s": s, "trades": data})))
+
+    @app.get("/api/ticks")
+    async def ticks(s: str, start: int, end: int):
+        data = await core.ticks(s, start, end)
+        return JSONResponse(content=json.loads(dumps({"s": s, **data})))
 
     @app.get("/api/status")
     async def status():

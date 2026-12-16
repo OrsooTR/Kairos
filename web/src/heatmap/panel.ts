@@ -4,14 +4,19 @@
 import { el } from '../util';
 import { EV_ICE, EV_LIQ, EV_PULL, EV_WALL, HeatData, type HMeta } from './data';
 import { PALETTES, fmtQ } from './render';
-import { DEFAULT_OPTS, HeatView, type HeatEvent, type HeatOpts, type HeatStats } from './view';
+import { DEFAULT_OPTS, HM_OPTS_VERSION, HeatView, type HeatEvent, type HeatOpts, type HeatStats } from './view';
 import { Heat3D } from './view3d';
 
 const VENUE: Record<string, string> = { bf: 'Binance Futures', bs: 'Binance Spot', by: 'Bybit' };
 const EV_NAME: Record<number, string> = { [EV_ICE]: 'Iceberg', [EV_LIQ]: 'Liquidazione', [EV_PULL]: 'Muro ritirato', [EV_WALL]: 'Muro nuovo' };
 
 function loadOpts(): HeatOpts {
-  try { return { ...DEFAULT_OPTS, ...JSON.parse(localStorage.getItem('kairos.hm.opts') || '{}') }; } catch { return { ...DEFAULT_OPTS }; }
+  try {
+    const o = JSON.parse(localStorage.getItem('kairos.hm.opts') || '{}');
+    // impostazioni salvate con lo stile vecchio: riparto dai nuovi predefiniti, tengo solo lo spostamento spot dell'oro
+    if (o.v !== HM_OPTS_VERSION) return { ...DEFAULT_OPTS, spotPx: o.spotPx } as HeatOpts;
+    return { ...DEFAULT_OPTS, ...o };
+  } catch { return { ...DEFAULT_OPTS }; }
 }
 const saveOpts = (o: HeatOpts) => { try { localStorage.setItem('kairos.hm.opts', JSON.stringify(o)); } catch { /* */ } };
 
@@ -25,9 +30,9 @@ export function mountHeatmap(host: HTMLElement, po: HeatPanelOpts = {}) {
 
   const chips = el('div', { class: 'hm-chips' });
   const winBtns = el('div', { class: 'hm-seg' });
-  const liveBtn = el('button', { class: 'hm-live', title: 'Segui il tempo reale (doppio clic sulla heatmap)' }, '● LIVE');
+  const liveBtn = el('button', { class: 'hm-live', title: 'Segui il tempo reale (doppio clic sulla heatmap)' }, 'Live');
   const tabs = el('div', { class: 'hm-seg tabs' });
-  const setBtn = el('button', { class: 'hm-ic', title: 'Impostazioni della heatmap' }, '⚙');
+  const setBtn = el('button', { class: 'hm-ic', title: 'Impostazioni della heatmap' }, 'Impostazioni');
   const bar = el('div', { class: 'hm-bar' }, chips, el('span', { class: 'flex1' }), winBtns, liveBtn, tabs, setBtn);
   const statsEl = el('div', { class: 'hm-stats' });
   const viewHost = el('div', { class: 'hm-host' });
@@ -119,25 +124,21 @@ export function mountHeatmap(host: HTMLElement, po: HeatPanelOpts = {}) {
   const t3 = setInterval(() => { if (tab === '3d') { if (view.follow) view.tEnd = Date.now() + 40 * view.tpp; build3d(); } }, 1000);
 
   // ------------------------------------------------------------ statistiche
-  const cell = (k: string, v: string, cls = '', title = '') => el('div', { class: 'hm-st ' + cls, title }, el('span', { class: 'k' }, k), el('span', { class: 'v' }, v));
+  // riga di stato compatta: solo i numeri che servono mentre si legge il book
+  const cell = (k: string, v: string | Node, cls = '', title = '') => el('span', { class: 'hm-st ' + cls, title }, el('span', { class: 'k' }, k), el('span', { class: 'v' }, v));
   let lastStats = 0;
   view.onStats = (s: HeatStats, ev: HeatEvent[]) => {
     if (Date.now() - lastStats < 400) return; lastStats = Date.now();
     const d = view.digits, sh = opts.shift, pf = (p: number) => (p + sh).toFixed(d);
     const imbPct = Math.round(s.imb * 100);
-    const imbBar = el('div', { class: 'hm-imb' }, el('i', { style: `width:${50 + imbPct / 2}%` }));
     statsEl.replaceChildren(
-      cell('Bid · Ask', `${pf(s.bid)} · ${pf(s.ask)}`),
-      cell('Spread', (s.spread).toFixed(d)),
-      el('div', { class: 'hm-st wide', title: 'Quantità nel book entro ±0,25% dal prezzo' }, el('span', { class: 'k' }, `Book ±0,25% · imbalance ${imbPct > 0 ? '+' : ''}${imbPct}%`),
-        el('span', { class: 'v' }, el('span', { class: 'up' }, fmtQ(s.depB)), ' / ', el('span', { class: 'down' }, fmtQ(s.depA))), imbBar),
-      cell('CVD vista', (s.cvd >= 0 ? '+' : '') + fmtQ(s.cvd), s.cvd >= 0 ? 'up' : 'down'),
-      cell('Acquisti · Vendite', `${fmtQ(s.buy)} · ${fmtQ(s.sell)}`),
-      cell('Muro bid', s.maxBidWall ? `${fmtQ(s.maxBidWall[1])} @ ${pf(s.maxBidWall[0])}` : '—', 'up'),
-      cell('Muro ask', s.maxAskWall ? `${fmtQ(s.maxAskWall[1])} @ ${pf(s.maxAskWall[0])}` : '—', 'down'),
-      cell('Iceberg', String(s.ice), s.ice ? 'ice' : '', 'Livelli dove si è scambiato molto più di quanto il book mostrasse'),
-      cell('Liquidazioni L · S', `${fmtQ(s.liqL)} · ${fmtQ(s.liqS)}`),
-      cell('Muri ritirati · nuovi', `${s.pulls} · ${s.walls}`, '', 'Ordini grandi tolti senza essere eseguiti (possibile spoofing) e ordini grandi comparsi vicino al prezzo'),
+      cell('Bid', pf(s.bid), 'up'), cell('Ask', pf(s.ask), 'down'), cell('Spread', s.spread.toFixed(d)),
+      cell('Imb ±0,25%', `${imbPct > 0 ? '+' : ''}${imbPct}%`, imbPct >= 0 ? 'up' : 'down', `Book entro ±0,25%: ${fmtQ(s.depB)} bid / ${fmtQ(s.depA)} ask`),
+      cell('Δ vista', (s.cvd >= 0 ? '+' : '') + fmtQ(s.cvd), s.cvd >= 0 ? 'up' : 'down', `Acquisti ${fmtQ(s.buy)} · vendite ${fmtQ(s.sell)} nella finestra visibile`),
+      cell('Muro bid', s.maxBidWall ? `${fmtQ(s.maxBidWall[1])} @ ${pf(s.maxBidWall[0])}` : '—'),
+      cell('Muro ask', s.maxAskWall ? `${fmtQ(s.maxAskWall[1])} @ ${pf(s.maxAskWall[0])}` : '—'),
+      s.ice ? cell('Iceberg', String(s.ice), 'ice', 'Livelli dove si è scambiato molto più di quanto il book mostrasse') : '',
+      s.pulls ? cell('Ritirati', String(s.pulls), '', 'Ordini grandi tolti senza essere eseguiti') : '',
     );
     if (tab === 'ev') drawEvents(ev);
   };
@@ -184,30 +185,39 @@ export function mountHeatmap(host: HTMLElement, po: HeatPanelOpts = {}) {
   };
   const spotChk = el('input', { type: 'checkbox' }) as HTMLInputElement; spotChk.checked = !!(opts as any).spotPx;
   spotChk.onchange = () => { (opts as any).spotPx = spotChk.checked; saveOpts(opts); refreshBasis(); };
-  const pal = el('select', { class: 'inp' }, ...Object.entries(PALETTES).map(([k, p]) => el('option', { value: k, selected: k === opts.palette ? '' : undefined }, p.name))) as HTMLSelectElement;
-  pal.onchange = () => { opts.palette = pal.value; changed(); };
-  const cells = el('select', { class: 'inp' }, ...[1, 2, 3, 4].map(v => el('option', { value: String(v), selected: v === opts.cellW ? '' : undefined }, `${v} px`))) as HTMLSelectElement;
-  cells.onchange = () => { opts.cellW = +cells.value; changed(); };
-  setEl.append(
-    el('div', { class: 'hm-set-h' }, 'Heatmap'),
-    el('label', { class: 'hm-row' }, el('span', {}, 'Colori'), pal),
-    rng('Contrasto', 'gamma', 0.25, 1.5, 0.01, v => v.toFixed(2), 'Più basso = si vedono anche gli ordini piccoli'),
-    rng('Saturazione', 'cut', 90, 100, 0.1, v => v.toFixed(1) + '°', 'Percentile delle celle che diventa il colore massimo'),
-    rng('Soglia minima', 'floor', 0, 20, 0.5, v => v + '%', 'Nasconde la liquidità sotto questa percentuale del massimo'),
-    chk('Saturazione automatica', 'auto'), chk('Sfumata (smussa le celle)', 'smooth'),
-    el('label', { class: 'hm-row' }, el('span', {}, 'Dettaglio celle'), cells),
-    el('div', { class: 'hm-set-h' }, 'Bolle dei volumi'),
-    chk('Mostra le bolle 3D', 'bubbles'), rng('Filtro (percentile)', 'bubbleMin', 0, 99, 1, v => v + '°', 'Mostra solo le bolle sopra questo percentile di volume'),
-    rng('Dimensione', 'bubbleScale', 0.4, 2.5, 0.05, v => v.toFixed(2) + '×'), chk('Volume sulle bolle grandi', 'bubbleLabels'),
-    el('div', { class: 'hm-set-h' }, 'Sul grafico'),
-    chk('Best bid e best ask', 'bbo'), chk('Iceberg', 'ice'), chk('Liquidazioni', 'liq'), chk('Muri ritirati (spoofing)', 'spoof'), chk('Muri nuovi e muri attuali', 'walls'),
-    el('div', { class: 'hm-set-h' }, 'Colonne e riquadri'),
-    chk('Book attuale (DOM)', 'dom'), chk('Book cumulato', 'cumDom'), chk('Profilo dei volumi', 'profile'),
-    chk('Volume aggressivo e CVD', 'subVol'), chk('Imbalance del book', 'subImb'), chk('Liquidità ritirata', 'subPull'),
-    el('div', { class: 'hm-set-h' }, 'Prezzi'),
-    el('label', { class: 'hm-chk', title: 'Sposta le etichette dei prezzi della basis tra perpetual e oro spot' }, spotChk, el('span', {}, 'Oro: mostra i prezzi XAUUSD spot (basis)')),
-    el('div', { class: 'hm-set-f muted' }, 'Rotella: zoom del tempo · Maiusc+rotella o rotella sui prezzi: zoom del prezzo · Trascina: sposta · Doppio clic: torna al live'),
-  );
+  const buildSettings = () => {
+    setEl.replaceChildren();
+    const pal = el('select', { class: 'inp' }, ...Object.entries(PALETTES).map(([k, p]) => el('option', { value: k, selected: k === opts.palette ? '' : undefined }, p.name))) as HTMLSelectElement;
+    pal.onchange = () => { opts.palette = pal.value; changed(); };
+    const cells = el('select', { class: 'inp' }, ...[1, 2, 3, 4].map(v => el('option', { value: String(v), selected: v === opts.cellW ? '' : undefined }, `${v} px`))) as HTMLSelectElement;
+    cells.onchange = () => { opts.cellW = +cells.value; changed(); };
+    setEl.append(
+      el('div', { class: 'hm-set-h' }, 'Heatmap'),
+      el('label', { class: 'hm-row' }, el('span', {}, 'Colori'), pal),
+      rng('Contrasto', 'gamma', 0.25, 1.5, 0.01, v => v.toFixed(2), 'Più basso = si vedono anche gli ordini piccoli'),
+      rng('Saturazione', 'cut', 90, 100, 0.1, v => v.toFixed(1) + '°', 'Percentile delle celle che diventa il colore massimo'),
+      rng('Soglia minima', 'floor', 0, 20, 0.5, v => v + '%', 'Nasconde la liquidità sotto questa percentuale del massimo'),
+      chk('Saturazione automatica', 'auto'), chk('Sfumata (smussa le celle)', 'smooth'),
+      el('label', { class: 'hm-row' }, el('span', {}, 'Dettaglio celle'), cells),
+      el('button', { class: 'btn sm', style: 'margin-top:6px', onclick: () => { Object.assign(opts, { ...DEFAULT_OPTS, spotPx: (opts as any).spotPx, shift: opts.shift }); saveOpts(opts); changed(); buildSettings(); } }, 'Ripristina i predefiniti'),
+      el('div', { class: 'hm-set-h' }, 'Bolle dei volumi'),
+      chk('Mostra le bolle dei volumi', 'bubbles'), (() => {
+        const sel = el('select', { class: 'inp' }, el('option', { value: 'flat', selected: opts.bubbleStyle !== '3d' ? '' : undefined }, 'Piatte'), el('option', { value: '3d', selected: opts.bubbleStyle === '3d' ? '' : undefined }, 'Sfere 3D')) as HTMLSelectElement;
+        sel.onchange = () => { opts.bubbleStyle = sel.value as any; changed(); };
+        return el('label', { class: 'hm-row' }, el('span', {}, 'Stile'), sel);
+      })(), rng('Filtro (percentile)', 'bubbleMin', 0, 99, 1, v => v + '°', 'Mostra solo le bolle sopra questo percentile di volume'),
+      rng('Dimensione', 'bubbleScale', 0.4, 2.5, 0.05, v => v.toFixed(2) + '×'), chk('Volume sulle bolle grandi', 'bubbleLabels'),
+      el('div', { class: 'hm-set-h' }, 'Sul grafico'),
+      chk('Best bid e best ask', 'bbo'), chk('Iceberg', 'ice'), chk('Liquidazioni', 'liq'), chk('Muri ritirati (spoofing)', 'spoof'), chk('Muri nuovi e muri attuali', 'walls'),
+      el('div', { class: 'hm-set-h' }, 'Colonne e riquadri'),
+      chk('Book attuale (DOM)', 'dom'), chk('Book cumulato', 'cumDom'), chk('Profilo dei volumi', 'profile'),
+      chk('Volume aggressivo e CVD', 'subVol'), chk('Imbalance del book', 'subImb'), chk('Liquidità ritirata', 'subPull'),
+      el('div', { class: 'hm-set-h' }, 'Prezzi'),
+      el('label', { class: 'hm-chk', title: 'Sposta le etichette dei prezzi della basis tra perpetual e oro spot' }, spotChk, el('span', {}, 'Oro: mostra i prezzi XAUUSD spot (basis)')),
+      el('div', { class: 'hm-set-f muted' }, 'Rotella: zoom del tempo · Maiusc+rotella o rotella sui prezzi: zoom del prezzo · Trascina: sposta · Doppio clic: torna al live'),
+    );
+  };
+  buildSettings();
   setBtn.onclick = () => { setEl.classList.toggle('hidden'); setBtn.classList.toggle('on', !setEl.classList.contains('hidden')); };
 
   setTab('heat'); drawWins();

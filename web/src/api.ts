@@ -18,6 +18,7 @@ export const api = {
     getJSON<{ bars: Bar[]; pending?: boolean }>(`/api/bars?s=${encodeURIComponent(s)}&tf=${tf}&limit=${limit}${end ? `&end=${end}` : ''}`).then(r => r.bars),
   barsEx: (s: string, tf: number, limit: number) =>
     getJSON<{ bars: Bar[]; pending?: boolean }>(`/api/bars?s=${encodeURIComponent(s)}&tf=${tf}&limit=${limit}`),
+  ticks: (s: string, start: number, end: number) => getJSON<{ kind: 'trades' | 'quotes'; t: number[]; p: number[]; q: number[]; s: number[] }>(`/api/ticks?s=${encodeURIComponent(s)}&start=${Math.round(start)}&end=${Math.round(end)}`),
   trades: (s: string, start: number, end: number) =>
     getJSON<{ trades: Trade[] }>(`/api/trades?s=${encodeURIComponent(s)}&start=${Math.floor(start)}&end=${Math.floor(end)}`).then(r => r.trades),
   state: (ns = '') => getJSON(`/api/state${ns ? '?ns=' + ns : ''}`),

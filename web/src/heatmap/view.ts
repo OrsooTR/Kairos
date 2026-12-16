@@ -8,12 +8,18 @@ export interface HeatOpts {
   palette: string; gamma: number; cut: number; floor: number; auto: boolean; fixedMax: number; smooth: boolean; cellW: number;
   bubbles: boolean; bubbleMin: number; bubbleScale: number; bubbleLabels: boolean; bbo: boolean; ice: boolean; liq: boolean; spoof: boolean; walls: boolean;
   dom: boolean; profile: boolean; subVol: boolean; subImb: boolean; subPull: boolean; shift: number; cumDom: boolean;
+  bubbleStyle: 'flat' | '3d'; v: number;
 }
+/** Impostazioni predefinite: pulita, solo liquidita', bolle piatte, best bid/ask, iceberg e un sottopannello. */
+export const HM_OPTS_VERSION = 2;
 export const DEFAULT_OPTS: HeatOpts = {
-  palette: 'bookmap', gamma: 0.85, cut: 99.4, floor: 3, auto: true, fixedMax: 0, smooth: false, cellW: 2,
-  bubbles: true, bubbleMin: 55, bubbleScale: 1, bubbleLabels: true, bbo: true, ice: true, liq: true, spoof: true, walls: true,
-  dom: true, profile: true, subVol: true, subImb: true, subPull: false, shift: 0, cumDom: false,
+  palette: 'pro', gamma: 0.95, cut: 99.3, floor: 7, auto: true, fixedMax: 0, smooth: false, cellW: 2,
+  bubbles: true, bubbleMin: 80, bubbleScale: 0.85, bubbleLabels: false, bbo: true, ice: false, liq: false, spoof: false, walls: false,
+  dom: true, profile: false, subVol: true, subImb: false, subPull: false, shift: 0, cumDom: false,
+  bubbleStyle: 'flat', v: HM_OPTS_VERSION,
 };
+const UP = 'rgba(38,208,150,', DN = 'rgba(255,77,94,';
+const LBL = '600 9px Inter, sans-serif', LBL_C = '#5b6472';
 
 export interface HeatStats {
   bid: number; ask: number; spread: number; depB: number; depA: number; imb: number; buy: number; sell: number; cvd: number;
@@ -21,7 +27,7 @@ export interface HeatStats {
 }
 export interface HeatEvent { t: number; p: number; k: number; s: number; q: number }
 
-const AXIS_W = 66, DOM_W = 116, PROF_W = 86, TIME_H = 22, SUB_H = 74;
+const AXIS_W = 70, DOM_W = 104, PROF_W = 80, TIME_H = 20, SUB_H = 64;
 const FONT = '10px "JetBrains Mono", Consolas, monospace';
 
 function niceStep(range: number, n: number) {
@@ -112,7 +118,7 @@ export class HeatView {
   render() {
     const g = this.g, L = this.layout(), o = this.opts;
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    g.fillStyle = '#05070b'; g.fillRect(0, 0, this.w, this.h);
+    g.fillStyle = '#000'; g.fillRect(0, 0, this.w, this.h);
     const srcs = this.data.srcs.filter(s => s.on && s.bucket);
     if (!srcs.length) { this.msg('In attesa del book…'); return; }
     const latest = srcs.map(s => s.latest()).filter(Boolean) as HCol[];
@@ -210,14 +216,14 @@ export class HeatView {
 
     // griglia leggera
     const pStep = niceStep(pHi - pLo, Math.max(3, L.mainH / 56));
-    g.strokeStyle = 'rgba(255,255,255,0.045)'; g.lineWidth = 1; g.beginPath();
+    g.strokeStyle = 'rgba(255,255,255,0.035)'; g.lineWidth = 1; g.beginPath();
     for (let p = Math.ceil(pLo / pStep) * pStep; p <= pHi; p += pStep) { const y = Math.round(this.yOf(p, L)) + 0.5; g.moveTo(0, y); g.lineTo(L.heatW, y); }
     g.stroke();
 
     // best bid / best ask
     if (o.bbo) {
-      for (const [arr, col] of [[bidC, 'rgba(40,220,140,0.95)'], [askC, 'rgba(255,80,90,0.95)']] as const) {
-        g.strokeStyle = col; g.lineWidth = 1.6; g.beginPath(); let on = false;
+      for (const [arr, col] of [[bidC, UP + '0.9)'], [askC, DN + '0.9)']] as const) {
+        g.strokeStyle = col; g.lineWidth = 1; g.beginPath(); let on = false;
         for (let c = 0; c < nc; c++) {
           const v = arr[c]; if (!(v > 0)) { on = false; continue; }
           const x = x0 + c * cellW, y = this.yOf(v, L);
@@ -253,6 +259,15 @@ export class HeatView {
         const x = x0 + (b.c * bk + bk / 2) * cellW, y = this.yOf((b.r + 0.5) * bRow, L);
         if (x < -rad || x > L.heatW + rad || y < -rad || y > L.mainH + rad) continue;
         const fb = b.b / v, col = fb >= 0.5 ? BUY : SELL;
+        if (o.bubbleStyle !== '3d') {
+          // piatte: riempimento leggero del lato prevalente, bordo sottile, spicchio degli acquisti sulle bolle grandi
+          const [R, G2, B2] = col;
+          g.fillStyle = `rgba(${R},${G2},${B2},${0.16 + 0.22 * Math.abs(fb - 0.5) * 2})`; g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.fill();
+          g.lineWidth = 1; g.strokeStyle = `rgba(${R},${G2},${B2},0.95)`; g.stroke();
+          if (rad >= 9) { g.strokeStyle = UP + '0.95)'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, rad + 2, -Math.PI / 2, -Math.PI / 2 + fb * Math.PI * 2); g.stroke(); }
+          if (o.bubbleLabels && v >= lab && rad >= 11) { g.font = `600 ${Math.min(11, Math.max(9, rad * 0.5))}px "JetBrains Mono", monospace`; g.fillStyle = '#e9eef5'; g.fillText(fmtQ(v), x, y); }
+          continue;
+        }
         // ombra a terra
         g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.ellipse(x + rad * 0.18, y + rad * 0.82, rad * 0.8, rad * 0.24, 0, 0, Math.PI * 2); g.fill();
         g.drawImage(sphere(col), x - rad, y - rad, rad * 2, rad * 2);
@@ -284,9 +299,8 @@ export class HeatView {
     const marker = (e: HeatEvent) => {
       const x = this.xOf(e.t, L), y = this.yOf(e.p + bucket / 2, L);
       if (e.k === EV_ICE && o.ice) {
-        g.strokeStyle = '#62E6FF'; g.fillStyle = 'rgba(98,230,255,0.22)'; g.lineWidth = 1.5;
-        g.beginPath(); g.moveTo(x, y - 7); g.lineTo(x + 7, y); g.lineTo(x, y + 7); g.lineTo(x - 7, y); g.closePath(); g.fill(); g.stroke();
-        g.font = '700 8.5px Inter, sans-serif'; g.fillStyle = '#62E6FF'; g.textAlign = 'left'; g.fillText('ICE ' + fmtQ(e.q), x + 9, y);
+        g.strokeStyle = '#7fe3ff'; g.fillStyle = 'rgba(0,0,0,0.6)'; g.lineWidth = 1;
+        g.beginPath(); g.moveTo(x, y - 5); g.lineTo(x + 5, y); g.lineTo(x, y + 5); g.lineTo(x - 5, y); g.closePath(); g.fill(); g.stroke();
       } else if (e.k === EV_LIQ && o.liq) {
         const col = e.s < 0 ? '#FF4D5E' : '#2EE59D', r = Math.min(10, 3 + Math.sqrt(e.q) * 1.4);
         g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); g.moveTo(x - r, y - r); g.lineTo(x + r, y + r); g.moveTo(x + r, y - r); g.lineTo(x - r, y + r); g.stroke();
@@ -303,26 +317,27 @@ export class HeatView {
 
     // linea del prezzo corrente
     const ly = Math.round(this.yOf(lastP, L)) + 0.5;
-    g.setLineDash([2, 3]); g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, ly); g.lineTo(L.heatW, ly); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = 'rgba(255,255,255,0.32)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, ly); g.lineTo(L.heatW, ly); g.stroke();
     g.restore();
 
     // ---------------------------------------------------------- colonna dei prezzi
-    g.fillStyle = '#080a0f'; g.fillRect(L.axisX, 0, this.w - L.axisX, L.mainH);
-    g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(L.axisX, 0, 1, this.h);
-    g.font = FONT; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#8b93a1';
+    g.fillStyle = '#000'; g.fillRect(L.axisX, 0, this.w - L.axisX, L.mainH);
+    g.fillStyle = 'rgba(255,255,255,0.09)'; g.fillRect(L.axisX, 0, 1, this.h);
+    g.font = FONT; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#6d7684';
     const dg = pStep >= 1 ? 0 : Math.min(this.digits, Math.max(0, Math.ceil(-Math.log10(pStep))));
     for (let p = Math.ceil(pLo / pStep) * pStep; p <= pHi; p += pStep) {
       const y = this.yOf(p, L); if (y < 8 || y > L.mainH - 8) continue;
       g.fillText((p + o.shift).toFixed(dg), L.axisX + 8, y);
     }
-    const tag = (p: number, bg: string, fg = '#000') => {
+    const tag = (p: number, bg: string, fg: string, solid: boolean) => {
       const y = Math.max(8, Math.min(L.mainH - 8, this.yOf(p, L)));
-      g.fillStyle = bg; g.fillRect(L.axisX + 1, y - 8, AXIS_W - 2, 16);
-      g.fillStyle = fg; g.font = '700 10px "JetBrains Mono", Consolas, monospace'; g.fillText((p + o.shift).toFixed(this.digits), L.axisX + 6, y + 0.5);
+      if (solid) { g.fillStyle = bg; g.fillRect(L.axisX + 1, y - 8, AXIS_W - 2, 16); }
+      else { g.fillStyle = '#000'; g.fillRect(L.axisX + 1, y - 7, AXIS_W - 2, 14); g.fillStyle = bg; g.fillRect(L.axisX + 1, y - 7, 2, 14); }
+      g.fillStyle = fg; g.font = '600 10px "JetBrains Mono", Consolas, monospace'; g.fillText((p + o.shift).toFixed(this.digits), L.axisX + 7, y + 0.5);
     };
     const bid = latest[0].bid, ask = latest[0].ask;
-    if (o.bbo) { tag(bid, '#14C88A'); tag(ask, '#F0505F', '#fff'); }
-    tag(lastP, '#E8ECF2');
+    if (o.bbo) { tag(bid, UP + '1)', UP + '1)', false); tag(ask, DN + '1)', DN + '1)', false); }
+    tag(lastP, '#E8ECF2', '#000', true);
 
     // ---------------------------------------------------------- DOM: book attuale per riga
     const domRows = new Map<number, number>();
@@ -336,8 +351,8 @@ export class HeatView {
     }
     if (o.dom) {
       const x = L.domX, W = L.domW;
-      g.fillStyle = '#06080c'; g.fillRect(x, 0, W, L.mainH);
-      g.fillStyle = 'rgba(255,255,255,0.06)'; g.fillRect(x, 0, 1, L.mainH);
+      g.fillStyle = '#000'; g.fillRect(x, 0, W, L.mainH);
+      g.fillStyle = 'rgba(255,255,255,0.07)'; g.fillRect(x, 0, 1, L.mainH);
       let cumB = 0, cumA = 0;
       const rowsSorted = [...domRows.entries()].sort((a, b) => a[0] - b[0]);
       const cum = new Map<number, number>();
@@ -352,12 +367,11 @@ export class HeatView {
         const isBid = p + rowP <= bid + bucket * 0.5;
         const yT = this.yOf(p + rowP, L), yB = this.yOf(p, L), hh = Math.max(1, yB - yT - (rowPx > 3 ? 1 : 0));
         const len = Math.min(1, q / ref) * (W - 8);
-        g.fillStyle = isBid ? 'rgba(20,200,138,0.55)' : 'rgba(240,80,95,0.55)';
-        g.fillRect(x + 4, yT, len, hh);
-        if (q0 >= domMax * 0.6) { g.fillStyle = isBid ? '#2EE59D' : '#FF5D6C'; g.fillRect(x + 4, yT, 2, hh); }
-        if (rowPx >= 11) { g.fillStyle = '#d7dce4'; g.font = '9.5px "JetBrains Mono", Consolas, monospace'; g.textAlign = 'right'; g.fillText(fmtQ(q), x + W - 4, (yT + yB) / 2); g.textAlign = 'left'; }
+        g.fillStyle = (isBid ? UP : DN) + (q0 >= domMax * 0.6 ? '0.75)' : '0.38)');
+        g.fillRect(x + 2, yT, len, hh);
+        if (rowPx >= 11) { g.fillStyle = q0 >= domMax * 0.6 ? '#e9eef5' : '#9aa3b0'; g.font = '9.5px "JetBrains Mono", Consolas, monospace'; g.textAlign = 'right'; g.fillText(fmtQ(q), x + W - 4, (yT + yB) / 2); g.textAlign = 'left'; }
       }
-      g.fillStyle = '#6b7380'; g.font = '700 8.5px Inter, sans-serif'; g.fillText(o.cumDom ? 'BOOK CUMULATO' : 'BOOK', x + 6, 10);
+      g.fillStyle = LBL_C; g.font = LBL; g.fillText(o.cumDom ? 'Book cumulato' : 'Book', x + 6, 10);
     }
 
     // ---------------------------------------------------------- profilo dei volumi scambiati nella vista
@@ -365,17 +379,17 @@ export class HeatView {
     for (const x of tr) { const r = Math.floor(x.p / rowP + 1e-9); const a = prof.get(r) || [0, 0]; a[0] += x.b; a[1] += x.s; prof.set(r, a); }
     if (o.profile && L.profX < this.w) {
       const x = L.profX, W = PROF_W;
-      g.fillStyle = '#07090d'; g.fillRect(x, 0, W, L.mainH);
-      g.fillStyle = 'rgba(255,255,255,0.06)'; g.fillRect(x, 0, 1, L.mainH);
+      g.fillStyle = '#000'; g.fillRect(x, 0, W, L.mainH);
+      g.fillStyle = 'rgba(255,255,255,0.07)'; g.fillRect(x, 0, 1, L.mainH);
       let pm = 0, poc = 0; for (const [r, [b, s]] of prof) if (b + s > pm) { pm = b + s; poc = r; }
       for (const [r, [b, s]] of prof) {
         const p = r * rowP; if (p < pLo - rowP || p > pHi) continue;
         const yT = this.yOf(p + rowP, L), yB = this.yOf(p, L), hh = Math.max(1, yB - yT - (rowPx > 3 ? 1 : 0));
         const lb = (b / pm) * (W - 8), ls = (s / pm) * (W - 8);
-        g.fillStyle = r === poc ? 'rgba(255,159,28,0.85)' : 'rgba(20,200,138,0.6)'; g.fillRect(x + 4, yT, lb, hh);
-        g.fillStyle = r === poc ? 'rgba(255,120,20,0.85)' : 'rgba(240,80,95,0.6)'; g.fillRect(x + 4 + lb, yT, ls, hh);
+        g.fillStyle = r === poc ? 'rgba(232,236,242,0.85)' : UP + '0.45)'; g.fillRect(x + 2, yT, lb, hh);
+        g.fillStyle = r === poc ? 'rgba(232,236,242,0.6)' : DN + '0.45)'; g.fillRect(x + 2 + lb, yT, ls, hh);
       }
-      g.fillStyle = '#6b7380'; g.font = '700 8.5px Inter, sans-serif'; g.textAlign = 'left'; g.fillText('VOLUME VISTA', x + 6, 10);
+      g.fillStyle = LBL_C; g.font = LBL; g.textAlign = 'left'; g.fillText('Volume nella vista', x + 6, 10);
     }
 
     // muri attuali sul bordo destro della heatmap
@@ -396,14 +410,14 @@ export class HeatView {
 
     // ---------------------------------------------------------- asse dei tempi
     const ty = L.mainH;
-    g.fillStyle = '#080a0f'; g.fillRect(0, ty, L.heatW, TIME_H);
-    g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(0, ty, this.w, 1);
+    g.fillStyle = '#000'; g.fillRect(0, ty, L.heatW, TIME_H);
+    g.fillStyle = 'rgba(255,255,255,0.09)'; g.fillRect(0, ty, this.w, 1);
     const steps = [1000, 2000, 5000, 10000, 15000, 30000, 60000, 120000, 300000, 600000, 900000, 1800000, 3600000, 7200000, 14400000, 43200000, 86400000];
     const tStep = steps.find(s => s / this.tpp >= 90) || 86400000;
-    g.fillStyle = '#8b93a1'; g.font = FONT; g.textAlign = 'center';
+    g.fillStyle = '#6d7684'; g.font = FONT; g.textAlign = 'center';
     for (let t = Math.ceil(t0 / tStep) * tStep; t <= t1; t += tStep) {
-      const x = this.xOf(t, L); g.fillText(tLabel(t, tStep), x, ty + 12);
-      g.fillStyle = 'rgba(255,255,255,0.05)'; g.fillRect(Math.round(x), 0, 1, L.mainH); g.fillStyle = '#8b93a1';
+      const x = this.xOf(t, L); g.fillText(tLabel(t, tStep), x, ty + 11);
+      g.fillStyle = 'rgba(255,255,255,0.035)'; g.fillRect(Math.round(x), 0, 1, L.mainH); g.fillStyle = '#6d7684';
     }
 
     // ---------------------------------------------------------- sottopannelli
@@ -412,27 +426,27 @@ export class HeatView {
     const volB = new Float64Array(nb), volS = new Float64Array(nb);
     for (const x of tr) { const k = Math.floor(x.c / bk); if (k >= 0 && k < nb) { volB[k] += x.b; volS[k] += x.s; } }
     for (const sub of L.subs) {
-      g.fillStyle = '#06080b'; g.fillRect(0, sy, this.w, SUB_H);
-      g.fillStyle = 'rgba(255,255,255,0.07)'; g.fillRect(0, sy, this.w, 1);
+      g.fillStyle = '#000'; g.fillRect(0, sy, this.w, SUB_H);
+      g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(0, sy, this.w, 1);
       g.save(); g.beginPath(); g.rect(0, sy, L.heatW, SUB_H); g.clip();
       const mid = sy + SUB_H / 2;
-      g.font = '700 8.5px Inter, sans-serif'; g.textAlign = 'left'; g.fillStyle = '#6b7380';
+      g.font = LBL; g.textAlign = 'left'; g.fillStyle = LBL_C;
       if (sub === 'vol') {
         let mx = 0; for (let k = 0; k < nb; k++) mx = Math.max(mx, volB[k], volS[k]);
         mx = mx || 1;
         for (let k = 0; k < nb; k++) {
           const x = x0 + k * bk * cellW, w = Math.max(1, bk * cellW - 1);
-          if (volB[k]) { const hh = (volB[k] / mx) * (SUB_H / 2 - 6); g.fillStyle = 'rgba(20,200,138,0.8)'; g.fillRect(x, mid - hh, w, hh); }
-          if (volS[k]) { const hh = (volS[k] / mx) * (SUB_H / 2 - 6); g.fillStyle = 'rgba(240,80,95,0.8)'; g.fillRect(x, mid, w, hh); }
+          if (volB[k]) { const hh = (volB[k] / mx) * (SUB_H / 2 - 6); g.fillStyle = UP + '0.7)'; g.fillRect(x, mid - hh, w, hh); }
+          if (volS[k]) { const hh = (volS[k] / mx) * (SUB_H / 2 - 6); g.fillStyle = DN + '0.7)'; g.fillRect(x, mid, w, hh); }
         }
         // CVD della vista
         let cv = 0, cmin = 0, cmaxv = 0; const cvd = new Float64Array(nb);
         for (let k = 0; k < nb; k++) { cv += volB[k] - volS[k]; cvd[k] = cv; cmin = Math.min(cmin, cv); cmaxv = Math.max(cmaxv, cv); }
         const span = Math.max(1e-9, cmaxv - cmin);
-        g.strokeStyle = '#FF9F1C'; g.lineWidth = 1.5; g.beginPath();
+        g.strokeStyle = '#e8ecf2'; g.lineWidth = 1.2; g.beginPath();
         for (let k = 0; k < nb; k++) { const x = x0 + (k + 0.5) * bk * cellW, y = sy + SUB_H - 6 - ((cvd[k] - cmin) / span) * (SUB_H - 12); k ? g.lineTo(x, y) : g.moveTo(x, y); }
         g.stroke();
-        g.fillStyle = '#6b7380'; g.fillText('VOLUME AGGRESSIVO · CVD', 6, sy + 10);
+        g.fillStyle = LBL_C; g.fillText('Volume aggressivo e CVD', 6, sy + 10);
       } else if (sub === 'imb') {
         g.strokeStyle = 'rgba(255,255,255,0.12)'; g.beginPath(); g.moveTo(0, mid + 0.5); g.lineTo(L.heatW, mid + 0.5); g.stroke();
         for (let c = 0; c < nc; c++) {
@@ -442,14 +456,14 @@ export class HeatView {
           g.fillStyle = v >= 0 ? 'rgba(20,200,138,0.75)' : 'rgba(240,80,95,0.75)';
           g.fillRect(x0 + c * cellW, hh >= 0 ? mid - hh : mid, cellW, Math.abs(hh));
         }
-        g.fillStyle = '#6b7380'; g.fillText('IMBALANCE DEL BOOK ±0,25% (BID − ASK)', 6, sy + 10);
+        g.fillStyle = LBL_C; g.fillText('Imbalance del book entro ±0,25%', 6, sy + 10);
       } else if (sub === 'pull') {
         let mx = 0; for (let c = 0; c < nc; c++) mx = Math.max(mx, pullB[c], pullA[c]); mx = mx || 1;
         for (let c = 0; c < nc; c++) {
           if (pullA[c]) { const hh = (pullA[c] / mx) * (SUB_H / 2 - 6); g.fillStyle = 'rgba(240,80,95,0.7)'; g.fillRect(x0 + c * cellW, mid - hh, cellW, hh); }
           if (pullB[c]) { const hh = (pullB[c] / mx) * (SUB_H / 2 - 6); g.fillStyle = 'rgba(20,200,138,0.7)'; g.fillRect(x0 + c * cellW, mid, cellW, hh); }
         }
-        g.fillStyle = '#6b7380'; g.fillText('LIQUIDITÀ RITIRATA (ASK SOPRA · BID SOTTO)', 6, sy + 10);
+        g.fillStyle = LBL_C; g.fillText('Liquidità ritirata: ask sopra, bid sotto', 6, sy + 10);
       }
       g.restore();
       sy += SUB_H;
@@ -491,7 +505,7 @@ export class HeatView {
       }
       return;
     }
-    o.strokeStyle = 'rgba(255,255,255,0.35)'; o.setLineDash([3, 3]); o.lineWidth = 1; o.beginPath();
+    o.strokeStyle = 'rgba(255,255,255,0.22)'; o.setLineDash([]); o.lineWidth = 1; o.beginPath();
     o.moveTo(m.x + 0.5, 0); o.lineTo(m.x + 0.5, this.h); o.moveTo(0, m.y + 0.5); o.lineTo(this.w, m.y + 0.5); o.stroke(); o.setLineDash([]);
     const t = this.tOf(m.x, L), p = this.pOf(m.y, L);
     const c = Math.floor((t - G.t0) / G.dt), r = Math.floor(p / G.rowP) - G.r0;
@@ -507,8 +521,8 @@ export class HeatView {
     const near = this.events.filter(e => Math.abs(this.xOf(e.t, L) - m.x) < 9 && Math.abs(this.yOf(e.p, L) - m.y) < 9);
     for (const e of near.slice(0, 3)) rows.push([['', 'Iceberg', 'Liquidazione', 'Muro ritirato', 'Muro nuovo'][e.k] || 'Evento', `${fmtQ(e.q)} ${e.k === EV_LIQ ? (e.s < 0 ? 'long' : 'short') : e.s > 0 ? 'bid' : 'ask'}`]);
     // etichette sugli assi
-    o.fillStyle = '#E8ECF2'; o.fillRect(L.axisX + 1, m.y - 8, AXIS_W - 2, 16);
-    o.fillStyle = '#000'; o.font = '700 10px "JetBrains Mono", Consolas, monospace'; o.textBaseline = 'middle'; o.textAlign = 'left';
+    o.fillStyle = '#2a313c'; o.fillRect(L.axisX + 1, m.y - 8, AXIS_W - 2, 16);
+    o.fillStyle = '#e8ecf2'; o.font = '600 10px "JetBrains Mono", Consolas, monospace'; o.textBaseline = 'middle'; o.textAlign = 'left';
     o.fillText((p + this.opts.shift).toFixed(this.digits), L.axisX + 6, m.y + 0.5);
     this.tip(m.x, m.y, rows);
   }
@@ -517,7 +531,7 @@ export class HeatView {
     const o = this.o; o.font = '11px Inter, sans-serif';
     const w = Math.max(...rows.map(([k, v]) => o.measureText(k).width + o.measureText(v).width)) + 34, h = rows.length * 16 + 10;
     let tx = x + 16, ty = y + 16; if (tx + w > this.w - 4) tx = x - w - 16; if (ty + h > this.h - 4) ty = y - h - 16;
-    o.fillStyle = 'rgba(10,12,18,0.94)'; o.strokeStyle = 'rgba(255,255,255,0.14)'; o.beginPath(); o.roundRect(tx, ty, w, h, 5); o.fill(); o.stroke();
+    o.fillStyle = 'rgba(6,8,11,0.96)'; o.strokeStyle = 'rgba(255,255,255,0.12)'; o.beginPath(); o.rect(tx + 0.5, ty + 0.5, w, h); o.fill(); o.stroke();
     o.textBaseline = 'middle';
     rows.forEach(([k, v], i) => {
       const yy = ty + 13 + i * 16;

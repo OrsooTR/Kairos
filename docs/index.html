@@ -44,7 +44,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Scarica per Windows</a>
         <a class="btn ghost" href="https://github.com/OrsooTR/Kairos">Codice su GitHub</a>
       </div>
-      <p class="facts">Versione <b data-version>0.11.0</b>, per Windows 10 e 11 a 64 bit. Il launcher pesa 123 KB e installa il resto da solo.</p>
+      <p class="facts">Versione <b data-version>0.12.0</b>, per Windows 10 e 11 a 64 bit. Il launcher pesa 123 KB e installa il resto da solo.</p>
     </div>
   </section>
 
@@ -53,7 +53,7 @@
       <h2 id="modi">Due app in una finestra</h2>
       <div class="seg" role="tablist" aria-label="Modalità">
         <button role="tab" aria-selected="true" data-k="markets" data-alt="Kairos in modalità mercati: grafico di XAUUSDT con VWAP, volume e CVD, watchlist, depth of market e time and sales">Mercati</button>
-        <button role="tab" aria-selected="false" data-k="futures" data-alt="Kairos Futures: grafico di ES con stop e target del bracket ATM, SuperDOM con click trading, ticket ordini e posizioni">Futures</button>
+        <button role="tab" aria-selected="false" data-k="futures" data-alt="Kairos Futures: grafico di ES con ordini sul grafico e SuperDOM con click trading">Futures</button>
         <button role="tab" aria-selected="false" data-k="heatmap" data-alt="Heatmap della liquidità costruita sul book di livello 2 del feed futures, con bolle dei volumi e profilo del book">Heatmap</button>
       </div>
     </div>
@@ -66,7 +66,7 @@
     </div>
     <div class="shot-cap" data-cap="futures" hidden>
       <p><strong>Kairos Futures.</strong> Una modalità separata, con colori, watchlist e disposizione proprie. Si apre solo con un data feed collegato: book di livello 2 e trade con il lato dell'aggressore arrivano dalla tua piattaforma.</p>
-      <p>SuperDOM con click trading, ticket con tutti i tipi di ordine e bracket ATM con più target, breakeven e trailing. Nello screenshot il feed è quello dimostrativo incluso nell'app.</p>
+      <p>Grafico e SuperDOM, niente altro a schermo: ordini dal grafico con B e S sul mirino o Ctrl+clic, click trading sul DOM, tutti i tipi di ordine e bracket ATM con più target, breakeven e trailing. Nello screenshot il feed è quello dimostrativo incluso nell'app.</p>
     </div>
     <div class="shot-cap" data-cap="heatmap" hidden>
       <p><strong>Heatmap della liquidità.</strong> Il book completo nel tempo, un livello per tick, con le bolle dei volumi eseguiti, il profilo del book e la vista 3D.</p>
@@ -86,6 +86,7 @@
           <ul>
             <li>Candele, barre, Heikin Ashi, linea, area e footprint bid per ask con imbalance e POC per barra</li>
             <li>Timeframe da 1 secondo a 1 settimana, anche personalizzati</li>
+            <li>Barre tick, volume, range, renko e delta</li>
             <li>69 indicatori, ognuno con una scheda che spiega come funziona e come si usa</li>
             <li>14 strumenti di disegno, replay di mercato, griglie da 1, 2 o 4 grafici</li>
             <li>Editor di indicatori e strategie in JavaScript con backtest</li>

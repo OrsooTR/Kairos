@@ -7,6 +7,7 @@ import { INDICATORS } from './indicators';
 import type { IndDef, Out , IndStyle, TableSpec } from './plugin';
 import { TF_GROUPS } from './plugin';
 import { drawTable } from './hud';
+import { AggBuilder, decodeAgg, medianSpan, pathFromBar, type ABar, type AggSpec } from './agg';
 import { delta, vol } from './ta';
 import { fgOn, monoContext, neutral, THEMES, type ChartTheme, FONT, MONO } from './theme';
 
@@ -33,6 +34,8 @@ export interface ChartOpts {
   onIndInfo?: (c: Chart, uid: string) => void;
   /** disegno aggiuntivo sopra il grafico (usato dall'esempio nella scheda informativa) */
   onOverlay?: (c: Chart, o: CanvasRenderingContext2D) => void;
+  /** trading dal grafico: pulsanti B/S sul mirino e Ctrl+clic (compra) / Ctrl+Maiusc+clic (vende) al prezzo */
+  trade?: { enabled: (c: Chart) => boolean; place: (c: Chart, price: number, side: 1 | -1) => void; label: (c: Chart, price: number, side: 1 | -1) => string };
 }
 
 const AXIS_W = 72, TIME_H = 24, HISTORY = 1500;
@@ -85,7 +88,14 @@ export class Chart {
     this.timer = setInterval(() => { if (this.bars.length) this.invalidate(); }, 1000);
   }
 
-  get tfMs() { return this.tf * 1000; }
+  /** Barre non temporali (tick, volume, range, renko, delta): costruttore e durata tipica di una barra. */
+  builder: AggBuilder | null = null;
+  aggMs = 60_000;
+  aggFrom: number | null = null;          // inizio dei tick veri (prima: ricostruito da barre a 1 minuto)
+  get agg(): AggSpec | null { return decodeAgg(this.tf); }
+  get tfMs() { return this.tf < 0 ? this.aggMs : this.tf * 1000; }
+  /** Fine della barra i: per le barre non temporali e' l'inizio della successiva. */
+  barEnd(i: number) { const b = this.bars[i]; if (!b) return 0; if (this.tf >= 0) return b.t + this.tfMs; const nx = this.bars[i + 1]; return nx ? nx.t : Infinity; }
   get main() { return this.panes[0]; }
 
   // ------------------------------------------------------------------ stato
@@ -134,6 +144,8 @@ export class Chart {
     this.bars = []; this.ha = null; this.trades = []; this.tradesFrom = null; this.fpCache.clear(); this.bookSnaps = []; this.book = null;
     this.exhausted = false; this.bid = this.ask = NaN; this.ro = 8; this.main.auto = true;
     this.loading = true; this.loadEl.textContent = 'Caricamento…'; this.invalidate(true);
+    this.builder = null; this.aggFrom = null;
+    if (this.tf < 0) { await this.loadAgg(id, sym); return; }
     try {
       const res = await api.barsEx(sym.key, this.tf, HISTORY);
       if (id !== this.loadId) return;
@@ -149,6 +161,48 @@ export class Chart {
       setTimeout(() => { if (id === this.loadId && !this.bars.length) this.load(); }, 10_000);
     }
     this.loading = false;
+    this.unsubs.push(stream.onQuote(sym.key, (t, b, a) => this.onQuote(t, b, a)));
+    if (sym.trades) this.unsubs.push(stream.onTrade(sym.key, (t, p, q, s) => this.onTrade(t, p, q, s)));
+    this.syncNeeds();
+    this.invalidate(true);
+  }
+
+  /** Barre non temporali: tick (trade o mid) delle ultime ore, prima ricostruito dalle barre a 1 minuto. */
+  async loadAgg(id: number, sym: SymbolInfo) {
+    const spec = this.agg!, now = Date.now();
+    const hours = Math.max(1, Math.min(24, Number(localStorage.getItem('kairos.aggHours')) || 6));
+    this.loadEl.textContent = `Costruisco le barre ${spec.kind === 'renko' ? 'Renko' : ''} dai tick…`;
+    try {
+      const tk = await api.ticks(sym.key, now - hours * 3600_000, now);
+      if (id !== this.loadId) return;
+      const b = new AggBuilder(spec, sym.tick || 0.01);
+      const first = tk.t.length ? tk.t[0] : now;
+      if (spec.kind === 'range' || spec.kind === 'renko' || spec.kind === 'vol') {
+        // prima dei tick: percorso plausibile dentro ogni barra a 1 minuto, segnato come ricostruito
+        try {
+          const m1 = (await api.bars(sym.key, 60, 3000, first - 1)).filter(x => x.t < first - 60_000);
+          for (const x of m1) for (const [t, p, q] of pathFromBar(x)) b.push(t, p, q, 0, true);
+        } catch { /* nessuno storico a 1 minuto */ }
+      }
+      this.aggFrom = tk.t.length ? first : null;
+      for (let i = 0; i < tk.t.length; i++) b.push(tk.t[i], tk.p[i], tk.q[i], tk.s[i]);
+      if (id !== this.loadId) return;
+      this.builder = b;
+      this.bars = b.bars;
+      if (this.bars.length > 20000) this.bars.splice(0, this.bars.length - 20000);
+      this.aggMs = medianSpan(this.bars as ABar[]);
+      if (sym.trades && tk.kind === 'trades') { this.trades = tk.t.map((t, i) => [t, tk.p[i], tk.q[i], tk.s[i]] as Trade); this.tradesFrom = first; }
+      this.exhausted = true;
+      this.loadEl.textContent = this.bars.length ? '' : 'Nessun tick ancora: le barre si formano con i prossimi scambi.';
+      if (!this.bars.length) b.bars = this.bars;
+      if (tk.kind === 'quotes') this.showMsg('Senza trade su questa fonte: le barre usano i cambi di prezzo (volume = numero di tick)', 5000);
+    } catch (e: any) {
+      if (id !== this.loadId) return;
+      this.loadEl.textContent = 'Tick non disponibili (' + String(e.message || e).slice(0, 120) + '). Riprovo tra 10 secondi.';
+      setTimeout(() => { if (id === this.loadId && !this.bars.length) this.load(); }, 10_000);
+    }
+    this.loading = false;
+    if (!this.builder) this.builder = new AggBuilder(spec, sym.tick || 0.01, this.bars as ABar[]);
     this.unsubs.push(stream.onQuote(sym.key, (t, b, a) => this.onQuote(t, b, a)));
     if (sym.trades) this.unsubs.push(stream.onTrade(sym.key, (t, p, q, s) => this.onTrade(t, p, q, s)));
     this.syncNeeds();
@@ -174,7 +228,7 @@ export class Chart {
   }
 
   async ensureTrades() {
-    if (!this.sym || this.tradesLoading || !this.bars.length) return;
+    if (!this.sym || this.tradesLoading || !this.bars.length || this.tf < 0) return;
     const now = Date.now(), floor = now - 6 * 3600_000 + 60_000;
     const vis = this.bars[clamp(this.from - 2, 0, this.bars.length - 1)].t;
     const want = Math.max(floor, vis);
@@ -194,6 +248,7 @@ export class Chart {
   }
 
   async loadMore() {
+    if (this.tf < 0) return;
     if (this.loadingMore || this.exhausted || !this.sym || !this.bars.length || this.replay) return;
     this.loadingMore = true;
     const id = this.loadId;
@@ -241,6 +296,11 @@ export class Chart {
   onQuote(t: number, bid: number, ask: number) {
     if (this.replay) return;
     this.bid = bid; this.ask = ask;
+    if (this.builder) {
+      if (!this.sym?.trades) { const m = (bid + ask) / 2; const nb = this.builder.push(t, m, 1, 0); this.afterAgg(nb); }
+      else this.invalidate();
+      return;
+    }
     if (!this.priceFromTrades) {
       const b = this.applyPrice(t, bid);
       if (b) b.v += 1;
@@ -254,6 +314,7 @@ export class Chart {
     const n = this.trades.length;
     if (!n || this.trades[n - 1][0] <= t) this.trades.push(tr);
     if (this.trades.length > 400_000) this.trades.splice(0, 100_000);
+    if (this.builder) { const nb = this.builder.push(t, p, q, side); this.afterAgg(nb); return; }
     if (this.tradesFrom === null && this.needTrades) this.ensureTrades();
     let b: Bar | null;
     if (this.priceFromTrades) {
@@ -264,6 +325,17 @@ export class Chart {
       if (b) { b.fv = (b.fv || 0) + q; b.fbv = (b.fbv || 0) + (side > 0 ? q : 0); }
     }
     if (b) this.fpCache.delete(b.t);
+    this.needCalc = true; this.invalidate();
+  }
+
+  private afterAgg(newBar: boolean) {
+    const last = this.bars[this.bars.length - 1];
+    if (last) this.fpCache.delete(last.t);
+    if (newBar) {
+      if (this.bars.length > 2) this.fpCache.delete(this.bars[this.bars.length - 2].t);
+      if (this.bars.length % 50 === 0) this.aggMs = medianSpan(this.bars as ABar[]);
+      this.ha = null;
+    }
     this.needCalc = true; this.invalidate();
   }
 
@@ -480,7 +552,7 @@ export class Chart {
     const c = this.fpCache.get(b.t);
     if (c && (c as any).row === row && i !== this.bars.length - 1) return c;
     if (!this.trades.length || (this.tradesFrom !== null && b.t < this.tradesFrom - this.tfMs)) return null;
-    let k = this.lbTrade(b.t); const end = Math.min(b.t + this.tfMs, this.replayT ?? Infinity);
+    let k = this.lbTrade(b.t); const end = Math.min(this.barEnd(i), this.replayT ?? Infinity);
     const rows = new Map<number, [number, number]>(); let n = 0, v = 0, d = 0;
     for (; k < this.trades.length && this.trades[k][0] < end; k++) {
       const [, p, q, s] = this.trades[k]; const r = Math.floor(p / row + 1e-7);
@@ -505,7 +577,7 @@ export class Chart {
     if (i1 < i0 || !this.bars.length) return null;
     const row = rowOverride || this.autoRow();
     const rows = new Map<number, { v: number; b: number }>();
-    const t0 = this.bars[i0].t, t1 = Math.min(this.bars[i1].t + this.tfMs, this.replayT ?? Infinity);
+    const t0 = this.bars[i0].t, t1 = Math.min(this.barEnd(i1), this.replayT ?? Infinity);
     const useTr = this.trades.length > 0 && this.tradesFrom !== null && this.tradesFrom <= t0 + this.tfMs;
     if (useTr) {
       for (let k = this.lbTrade(t0); k < this.trades.length && this.trades[k][0] < t1; k++) {
@@ -586,7 +658,7 @@ export class Chart {
   timeTicks() {
     const out: { i: number; label: string; major: boolean }[] = [];
     if (!this.bars.length) return out;
-    const minPx = 86, tf = this.tf;
+    const minPx = 86, tf = this.tf < 0 ? Math.max(1, Math.round(this.aggMs / 1000)) : this.tf;
     let step = STEPS.find(s => s >= tf && (s / tf) * this.bs >= minPx) || STEPS[STEPS.length - 1];
     if (step < tf) step = tf;
     let prevKey = NaN, lastX = -1e9;
@@ -634,18 +706,28 @@ export class Chart {
   }
 
   private renderExtLines() {
-    const g = this.g;
-    for (const l of this.ext) {
+    const g = this.g, th = this.theme;
+    // etichette a destra (prima dei pulsanti B/S del mirino): non coprono la legenda; quelle vicine si affiancano
+    const placed: { y: number; x0: number }[] = [];
+    const lines = [...this.ext].sort((a, b) => this.ym(a.price) - this.ym(b.price));
+    for (const l of lines) {
       const y = Math.round(this.ym(l.price)) + 0.5;
       if (y < this.main.top - 2 || y > this.main.top + this.main.height + 2) continue;
       g.strokeStyle = l.color; g.lineWidth = 1; g.setLineDash(l.dashed ? [6, 4] : []);
       g.beginPath(); g.moveTo(0, y); g.lineTo(this.plotW, y); g.stroke(); g.setLineDash([]);
-      g.font = '600 10.5px Inter, sans-serif'; const w = g.measureText(l.text).width + 12;
-      const x0 = 8, cw = l.cancel ? 16 : 0;
-      g.fillStyle = l.color; g.fillRect(x0, y - 9, w + cw, 18);
-      g.fillStyle = '#000'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(l.text, x0 + 6, y + 0.5);
-      if (l.cancel) { g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x0 + w, y - 9, cw, 18); g.fillStyle = '#000'; g.textAlign = 'center'; g.fillText('✕', x0 + w + cw / 2, y + 0.5); }
-      (l as any)._box = { x0, x1: x0 + w + cw, cx: x0 + w, y };
+      g.font = '600 10.5px Inter, sans-serif'; const w = g.measureText(l.text).width + 14;
+      const cw = l.cancel ? 18 : 0, bw = w + cw;
+      let x1 = this.plotW - 56;
+      for (const p of placed) if (Math.abs(p.y - y) < 19) x1 = Math.min(x1, p.x0 - 4);
+      const x0 = Math.max(4, x1 - bw);
+      placed.push({ y, x0 });
+      g.fillStyle = th.bg; g.fillRect(x0, y - 9, bw, 18);
+      g.fillStyle = hexA(l.color, 0.16); g.fillRect(x0, y - 9, bw, 18);
+      g.strokeStyle = l.color; g.strokeRect(x0 + 0.5, y - 8.5, bw - 1, 17);
+      g.fillStyle = l.color; g.fillRect(x0, y - 9, 3, 18);
+      g.fillStyle = th.text; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(l.text, x0 + 8, y + 0.5);
+      if (l.cancel) { g.fillStyle = hexA(l.color, 0.35); g.fillRect(x0 + w, y - 8, 1, 16); g.fillStyle = th.text2; g.textAlign = 'center'; g.fillText('✕', x0 + w + cw / 2, y + 0.5); }
+      (l as any)._box = { x0, x1: x0 + bw, cx: x0 + w, y };
     }
   }
 
@@ -946,7 +1028,8 @@ export class Chart {
     if (p.id === 'main' && this.bars.length) {
       const last = this.bars[this.bars.length - 1], up = last.c >= last.o;
       let sub: string | undefined;
-      if (this.tf <= 86400) {
+      if (this.builder) sub = this.builder.progress(last.c);
+      else if (this.tf > 0 && this.tf <= 86400) {
         const left = Math.max(0, last.t + this.tfMs - Date.now());
         if (left < this.tfMs) { const s = Math.floor(left / 1000); sub = s >= 3600 ? `${Math.floor(s / 3600)}h${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}` : `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; }
       }
@@ -1022,6 +1105,23 @@ export class Chart {
     o.font = FONT; const tw = o.measureText(tl).width + 16;
     o.fillStyle = th.crossLabel; o.fillRect(clamp(cx - tw / 2, 0, this.w - tw), this.h - TIME_H + 2, tw, TIME_H - 4);
     o.fillStyle = th.crossLabelText; o.textAlign = 'center'; o.fillText(tl, clamp(cx, tw / 2, this.w - tw / 2), this.h - TIME_H / 2 + 0.5);
+    // pulsanti di acquisto e vendita sul mirino, al bordo destro del grafico
+    this.tradeBtns = [];
+    if (pane === 0 && x < this.plotW && !this.tool && !this.mode && this.opts.trade?.enabled(this)) {
+      const p = this.snapTick(this.my(y)), bw = 20, bh = 16, bx = this.plotW - 2 * bw - 6, by = Math.round(y - bh / 2);
+      for (const [k, side] of [[0, 1], [1, -1]] as const) {
+        const rx = bx + k * (bw + 2), hov = x >= rx && x <= rx + bw && Math.abs(y - (by + bh / 2)) <= bh / 2;
+        const col = side > 0 ? th.up : th.down;
+        o.fillStyle = hov ? col : hexA(col, 0.22); o.fillRect(rx, by, bw, bh);
+        o.strokeStyle = col; o.lineWidth = 1; o.strokeRect(rx + 0.5, by + 0.5, bw - 1, bh - 1);
+        o.fillStyle = hov ? fgOn(col) : col; o.font = '600 10px ' + MONO.split(' ').slice(1).join(' '); o.textAlign = 'center'; o.fillText(side > 0 ? 'B' : 'S', rx + bw / 2, by + bh / 2 + 0.5);
+        this.tradeBtns.push({ x: rx, y: by, w: bw, h: bh, side, p });
+        if (hov) {
+          const txt = this.opts.trade.label(this, p, side); o.font = FONT; const tw = o.measureText(txt).width + 12;
+          o.fillStyle = th.crossLabel; o.fillRect(bx - tw - 4, by, tw, bh); o.fillStyle = th.crossLabelText; o.textAlign = 'left'; o.fillText(txt, bx - tw + 2, by + bh / 2 + 0.5);
+        }
+      }
+    }
     // righello rapido con Shift
     if (this.mode?.kind === 'measure') {
       const a = this.mode.a, bx = x, by = y;
@@ -1151,6 +1251,8 @@ export class Chart {
     ov.addEventListener('contextmenu', e => { e.preventDefault(); this.onContext(e); });
   }
 
+  private tradeBtns: { x: number; y: number; w: number; h: number; side: 1 | -1; p: number }[] = [];
+  snapTick(p: number) { const tk = this.sym?.tick || 0; return tk > 0 ? +(Math.round(p / tk) * tk).toFixed(this.sym?.digits ?? 2) : p; }
   private local(e: MouseEvent) { const r = this.over.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
 
   private onDown(e: PointerEvent) {
@@ -1171,6 +1273,11 @@ export class Chart {
       p.auto = false; return;
     }
     if (this.replay?.picking && pi === 0) { this.startReplayAt(this.tIdx(Math.round(this.ix(x)))); return; }
+    if (pi === 0 && !this.tool && this.opts.trade?.enabled(this)) {
+      const b = this.tradeBtns.find(r => x >= r.x && x <= r.x + r.w && y >= r.y - 2 && y <= r.y + r.h + 2);
+      if (b) { this.opts.trade.place(this, b.p, b.side); return; }
+      if (e.ctrlKey || e.metaKey) { this.opts.trade.place(this, this.snapTick(this.my(y)), e.shiftKey ? -1 : 1); return; }
+    }
     if (e.altKey && pi === 0) { this.opts.onAlertCreate(this, this.my(y)); return; }
     if (e.shiftKey && !this.tool) { this.mode = { kind: 'measure', a: { x, y } }; return; }
     if (this.tool && pi === 0) {
@@ -1283,6 +1390,7 @@ export class Chart {
   /** Prima fase: si sceglie col clic il punto da cui ripartire. */
   pickReplay() {
     if (!this.bars.length) return;
+    if (this.tf < 0) { this.showMsg('Il replay funziona sulle barre a tempo: passa a un timeframe in minuti o secondi', 5000); return; }
     if (this.replay) this.stopReplay(false);
     this.replay = { all: [], sub: [], pos: 0, subPos: 0, playing: false, speed: 2, timer: 0, ui: this.replayUi(), picking: true };
     this.showMsg('Replay: clicca sul grafico il punto da cui ripartire', 5000);

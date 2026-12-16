@@ -1,7 +1,9 @@
 /* Palette della heatmap e sprite delle bolle 3D. */
 
 export const PALETTES: Record<string, { name: string; stops: [number, number, number, number][] }> = {
-  bookmap: { name: 'Bookmap', stops: [[0, 0, 0, 0], [0.04, 8, 14, 40], [0.15, 10, 40, 110], [0.3, 0, 110, 190], [0.45, 0, 200, 210], [0.6, 60, 220, 110], [0.72, 230, 230, 40], [0.84, 255, 150, 20], [0.94, 240, 40, 30], [1, 255, 255, 255]] },
+  // predefinita: liquidita' bassa quasi nera, poi blu e ciano fino al bianco sui livelli piu' grandi
+  pro: { name: 'Professionale (blu)', stops: [[0, 0, 0, 0], [0.06, 5, 9, 20], [0.2, 10, 30, 70], [0.42, 18, 82, 158], [0.64, 36, 156, 214], [0.84, 140, 220, 246], [1, 250, 253, 255]] },
+  bookmap: { name: 'Classica a spettro', stops: [[0, 0, 0, 0], [0.04, 8, 14, 40], [0.15, 10, 40, 110], [0.3, 0, 110, 190], [0.45, 0, 200, 210], [0.6, 60, 220, 110], [0.72, 230, 230, 40], [0.84, 255, 150, 20], [0.94, 240, 40, 30], [1, 255, 255, 255]] },
   thermal: { name: 'Termica', stops: [[0, 0, 0, 0], [0.05, 20, 6, 40], [0.25, 90, 10, 110], [0.5, 200, 40, 60], [0.72, 250, 140, 20], [0.9, 255, 230, 90], [1, 255, 255, 240]] },
   ice: { name: 'Ghiaccio', stops: [[0, 0, 0, 0], [0.06, 8, 16, 30], [0.3, 20, 70, 120], [0.6, 60, 170, 220], [0.85, 180, 235, 255], [1, 255, 255, 255]] },
   mono: { name: 'Monocromatica', stops: [[0, 0, 0, 0], [0.05, 16, 16, 18], [0.5, 120, 124, 132], [1, 255, 255, 255]] },
@@ -10,7 +12,7 @@ export const PALETTES: Record<string, { name: string; stops: [number, number, nu
 
 /** Tabella di 256 colori RGBA per la palette. */
 export function lut(name: string): Uint8ClampedArray {
-  const st = (PALETTES[name] || PALETTES.bookmap).stops, out = new Uint8ClampedArray(256 * 4);
+  const st = (PALETTES[name] || PALETTES.pro).stops, out = new Uint8ClampedArray(256 * 4);
   for (let i = 0; i < 256; i++) {
     const t = i / 255;
     let k = 0; while (k < st.length - 2 && st[k + 1][0] < t) k++;

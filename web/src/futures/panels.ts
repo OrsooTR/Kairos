@@ -118,8 +118,9 @@ export function superDom(ctx: FutCtx): Panel {
     const up = css('--up') || '#1FD286', down = css('--down') || '#FF3D57', text = css('--text') || '#ddd', t2 = css('--text-2') || '#999', t3 = css('--text-3') || '#555', border = css('--border') || '#222', accent = css('--accent') || '#f90', bg = css('--bg-panel') || '#000', canvas = css('--bg-canvas') || '#000';
     g.fillStyle = bg; g.fillRect(0, 0, w, h);
     const cols = colX(), cx = Object.fromEntries(cols.map(c => [c.k, c]));
-    g.font = `600 9px Inter, sans-serif`; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillStyle = t3;
-    for (const [k, lbl] of [['buy', 'BUY'], ['sv', 'S×'], ['bid', 'BID'], ['price', 'PREZZO'], ['ask', 'ASK'], ['bv', 'B×'], ['sell', 'SELL'], ['vol', 'VOL']] as const) g.fillText(lbl, cx[k].x + cx[k].w / 2, 10);
+    g.fillStyle = canvas; g.fillRect(0, 0, w, 19);
+    g.font = `500 9.5px Inter, sans-serif`; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillStyle = t3;
+    for (const [k, lbl] of [['buy', 'Buy'], ['sv', 'S×'], ['bid', 'Bid'], ['price', 'Prezzo'], ['ask', 'Ask'], ['bv', 'B×'], ['sell', 'Sell'], ['vol', 'Volume']] as const) g.fillText(lbl, cx[k].x + cx[k].w / 2, 10);
     g.fillStyle = border; g.fillRect(0, 19, w, 1);
     if (!sym || !sym.key.startsWith('fut:')) { g.fillStyle = t2; g.font = '12px Inter, sans-serif'; g.fillText('Apri un contratto futures nel grafico', w / 2, h / 2); return; }
     if (!isFinite(center)) { g.fillStyle = t2; g.font = '12px Inter, sans-serif'; g.fillText('In attesa di prezzi dal feed…', w / 2, h / 2); return; }
@@ -138,7 +139,9 @@ export function superDom(ctx: FutCtx): Panel {
       const p = key(center + (mid - i) * tick()), y = 20 + i * rh, yc = y + rh / 2;
       const isBid = p <= bestBid, isAsk = p >= bestAsk;
       // fondo delle righe
-      g.fillStyle = i % 2 ? canvas : bg; g.fillRect(0, y, w, rh);
+      g.fillStyle = canvas; g.fillRect(0, y, w, rh);
+      g.fillStyle = hexA(t3, Math.abs(p / tick()) % 10 === 0 ? 0.22 : 0.07); g.fillRect(0, y + rh - 1, w, 1);
+      g.fillStyle = hexA(text, 0.025); g.fillRect(cx.price.x, y, cx.price.w, rh);
       const bq = bids.get(p), aq = asks.get(p);
       if (bq) { const c = cx.bid; g.fillStyle = hexA(up, 0.08 + 0.4 * Math.min(1, bq / maxQ)); g.fillRect(c.x, y + 1, c.w * Math.min(1, bq / maxQ), rh - 2); g.fillStyle = bq >= bigQ ? text : t2; g.textAlign = 'right'; g.fillText(fq(bq), c.x + c.w - 5, yc); }
       if (aq) { const c = cx.ask; const ww = c.w * Math.min(1, aq / maxQ); g.fillStyle = hexA(down, 0.08 + 0.4 * Math.min(1, aq / maxQ)); g.fillRect(c.x + c.w - ww, y + 1, ww, rh - 2); g.fillStyle = aq >= bigQ ? text : t2; g.textAlign = 'left'; g.fillText(fq(aq), c.x + 5, yc); }
@@ -153,7 +156,7 @@ export function superDom(ctx: FutCtx): Panel {
       }
       // prezzo
       const c = cx.price, isLast = isFinite(last) && Math.abs(p - key(last)) < tick() / 2;
-      if (isLast) { g.fillStyle = hexA(lastSide > 0 ? up : down, 0.35); g.fillRect(c.x, y, c.w, rh); }
+      if (isLast) { g.fillStyle = hexA(lastSide > 0 ? up : down, 0.22); g.fillRect(c.x, y, c.w, rh); g.fillStyle = lastSide > 0 ? up : down; g.fillRect(c.x, y, 2, rh); }
       else if (p === key(bestBid)) { g.fillStyle = hexA(up, 0.12); g.fillRect(c.x, y, c.w, rh); }
       else if (p === key(bestAsk)) { g.fillStyle = hexA(down, 0.12); g.fillRect(c.x, y, c.w, rh); }
       if (pos?.qty && Math.abs(p - key(pos.avg)) < tick() / 2) { g.strokeStyle = accent; g.lineWidth = 1; g.strokeRect(c.x + 0.5, y + 0.5, c.w - 1, rh - 1); }
@@ -293,7 +296,8 @@ export function superDom(ctx: FutCtx): Panel {
       bar = el('div', { class: 'sd-bar' },
         el('div', { class: 'sd-line' }, accSel, atmSel),
         el('div', { class: 'sd-line' },
-          el('span', { class: 'sd-q' }, ...[1, 2, 5, 10].map(n => el('button', { class: 'chip', onclick: () => { fsel.qty = n; } }, String(n))), qtyInp),
+          el('span', { class: 'sd-q' }, el('button', { class: 'sd-step', title: 'Meno 1', onclick: () => { fsel.qty = Math.max(1, fsel.qty - 1); } }, '−'), qtyInp, el('button', { class: 'sd-step', title: 'Più 1', onclick: () => { fsel.qty = fsel.qty + 1; } }, '+'),
+            ...[1, 2, 5, 10].map(n => el('button', { class: 'chip', onclick: () => { fsel.qty = n; } }, String(n)))),
           btn('buy sd-mkt', '<b>BUY MKT</b>', 'Acquisto a mercato', () => sendOrder(sym, 1, 'market')),
           btn('sell sd-mkt', '<b>SELL MKT</b>', 'Vendita a mercato', () => sendOrder(sym, -1, 'market'))),
         el('div', { class: 'sd-line' },
@@ -304,8 +308,8 @@ export function superDom(ctx: FutCtx): Panel {
         posEl);
       const wrap = el('div', { class: 'sd-canvas' });
       cv = el('canvas') as HTMLCanvasElement; wrap.append(cv); g = cv.getContext('2d')!;
-      b.append(bar, wrap,
-        el('div', { class: 'sd-help muted' }, 'Clic su BUY/BID: limite sotto il prezzo, stop sopra · su SELL/ASK al contrario · Ctrl: stop limite · Alt: MIT · trascina un ordine per spostarlo · tasto destro: menu'));
+      wrap.title = 'Clic su Buy o Bid: limit sotto il prezzo, stop sopra. Su Sell o Ask al contrario.\nCtrl+clic: stop limit · Alt+clic: MIT · trascina un ordine per spostarlo · rotella: scorri · doppio clic sui prezzi: centra · tasto destro: menu';
+      b.append(bar, wrap);
       ro = new ResizeObserver(resize); ro.observe(wrap);
       bindCanvas(); fillSelectors(); bind(); resize();
       const offStore = fstore.on(() => { fillSelectors(); dirty = true; });

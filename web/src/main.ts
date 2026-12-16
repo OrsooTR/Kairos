@@ -25,7 +25,10 @@ import { calendar as calData } from './data';
 import { mountHeatmap, type HeatPanel } from './heatmap/panel';
 import { Dock, emptyDock, type DockState } from './ui/dock';
 import { detachPanel } from './ui/panelkit';
-import { beep, debounce, el, fmtNum, fmtPrice, fmtVol, icon, parseTf, QUICK_TFS, setTz, tfLabel, TFS, uid } from './util';
+import { beep, debounce, el, fmtNum, fmtPrice, fmtVol, icon, parseTf, setTz, tfLabel, TFS, uid } from './util';
+import { openBarPicker, tfFavorites } from './ui/barpick';
+import { openSymDrop } from './ui/symdrop';
+import { AGG_HELP, AGG_KINDS, AGG_PRESETS, encodeAgg } from './chart/agg';
 import { applyPrefs, openSettings } from './ui/settings';
 import { prefs, tone } from './ui/prefs';
 import { trade } from './ui/trading';
@@ -37,6 +40,12 @@ import type { CatRes } from './ui/symsearch';
 /** Modalita' dell'app: mercati (predefinita) o Kairos Futures, con stato, pannelli e aspetto separati. */
 const QS = new URLSearchParams(location.search);
 const FUT = QS.get('mode') === 'futures';
+/** Ordine dal grafico: limit dalla parte favorevole del prezzo, stop dalla parte opposta. */
+function chartOrderType(c: Chart, p: number, side: 1 | -1): 'limit' | 'stop' {
+  const ref = side > 0 ? (c.ask > 0 ? c.ask : c.bars[c.bars.length - 1]?.c) : (c.bid > 0 ? c.bid : c.bars[c.bars.length - 1]?.c);
+  if (!(ref > 0)) return 'limit';
+  return side > 0 ? (p < ref ? 'limit' : 'stop') : (p > ref ? 'limit' : 'stop');
+}
 const NS = FUT ? 'futures' : '';
 const MODE_Q = FUT ? '&mode=futures' : '';
 
@@ -168,7 +177,9 @@ class App {
     const known = new Set(FUT ? ['watch', 'superdom', 'fticket', 'fpos', 'tape', 'alerts', 'cal', 'heatmap'] : ['watch', 'dom', 'tape', 'alerts', 'trade', 'cal', 'corr', 'data', 'heatmap']);
     for (const r of ['left', 'right', 'bottom'] as const) st.dock[r].items = st.dock[r].items.filter(i => known.has(i.id));
     st.dock.float = st.dock.float.filter(f => known.has(f.id));
-    st.v = 4;
+    // 0.12: Kairos Futures parte pulito: grafico e SuperDOM; watchlist nel menu del simbolo, ticket e posizioni su richiesta
+    if (FUT && v0 < 5) st.dock = this.futDock();
+    st.v = 5;
     return st;
   }
 
@@ -180,12 +191,10 @@ class App {
     if (this.state && this.charts.length) { this.collect(); api.saveState(this.state, NS).catch(() => {}); }
     location.href = futures ? '/?mode=futures' : '/?mode=markets';
   }
-  /** Disposizione iniziale dei pannelli in Kairos Futures: watchlist a sinistra, SuperDOM e ticket a destra, posizioni sotto. */
+  /** Disposizione iniziale di Kairos Futures: solo il SuperDOM a destra del grafico. */
   futDock(): DockState {
     const dk = emptyDock();
-    dk.left.items = [{ id: 'watch', r: 0.42 }, { id: 'fticket', r: 0.58 }];
     dk.right.items = [{ id: 'superdom', r: 1 }];
-    dk.bottom.items = [{ id: 'fpos', r: 1 }];
     return dk;
   }
   /** Prima apertura di Kairos Futures: watchlist con i contratti principali del feed collegato. */
@@ -304,13 +313,13 @@ class App {
   // ---------------------------------------------------------------- DOM
   build(root: HTMLElement) {
     // barra superiore
-    this.topSym = el('button', { class: 'tb-btn sym-btn', title: 'Cambia simbolo (digita lettere)', onclick: () => this.symbolSearch() });
+    this.topSym = el('button', { class: 'tb-btn sym-btn', title: FUT ? 'Contratto e watchlist (o digita lettere)' : 'Cambia simbolo (digita lettere)', onclick: () => (FUT ? this.symDrop() : this.symbolSearch()) });
     this.tfGroup = el('div', { class: 'tf-group' });
     this.typeBtn = el('button', { class: 'tb-btn type-btn', title: 'Tipo di grafico', onclick: (e: MouseEvent) => this.typeMenu(e) });
     const top = el('div', { class: 'topbar' },
       el('div', { class: 'brand', html: `<img src="/logo-k.png" alt="" class="brand-k">KAIROS${FUT ? '<span class="brand-fut">FUTURES</span>' : ''}` }),
       this.topSym, el('div', { class: 'tb-sep' }), this.tfGroup,
-      el('button', { class: 'tb-btn', title: 'Altri timeframe', html: '▾', onclick: (e: MouseEvent) => this.tfMenu(e) }),
+      el('button', { class: 'tb-btn tf-more', title: 'Tipo di barra: tempo, tick, volume, range, renko, delta', html: '▾', onclick: (e: MouseEvent) => this.tfMenu(e) }),
       el('div', { class: 'tb-sep' }), this.typeBtn,
       el('button', { class: 'tb-btn ind-btn', title: 'Indicatori: accendi, spegni, togli, rimetti (Ctrl+I) · tutti gli indicatori (/)', html: `${icon('ind')}Indicatori`, onclick: () => this.indicatorManager() }),
       el('div', { class: 'tb-sep' }),
@@ -353,7 +362,7 @@ class App {
     this.ws = el('div', { class: 'workspace' });
     this.ws.addEventListener('chartmenu', (e: any) => this.chartMenu(e.detail));
     this.sideTabs = el('div', { class: 'side-tabs' });
-    const ctx: PanelCtx = {
+    const ctx: PanelCtx = this.pctx = {
       symbols: () => this.symbols, active: () => this.active?.sym || null,
       // da una finestra staccata il clic apre il simbolo nella finestra principale
       open: k => { if (this.sideOnly) { this.post({ t: 'open', key: k }); if (!this.follow) this.openSymbol(k); } else this.openSymbol(k); },
@@ -541,6 +550,11 @@ class App {
         onChange: () => { if (c === this.active) this.syncTop(); this.save(); },
         onActivate: ch => this.setActive(ch),
         onAlertCreate: (ch, price) => this.quickAlert(ch, price),
+        trade: FUT ? {
+          enabled: ch => prefs.get().chartTrade && !!ch.sym?.key.startsWith('fut:') && !!currentAccount() && !ch.replay,
+          label: (ch, p, side) => `${side > 0 ? 'BUY' : 'SELL'} ${chartOrderType(ch, p, side) === 'limit' ? 'LMT' : 'STP'} ${fsel.qty} @ ${fmtPrice(p, ch.sym?.digits ?? 2)}`,
+          place: (ch, p, side) => { const t = chartOrderType(ch, p, side); sendOrder(ch.sym, side, t, t === 'limit' ? { price: p } : { stop: p }); },
+        } : undefined,
         onAlertMove: async (id, price) => { await api.updAlert(id, { price }); await this.reloadAlerts(); },
         onIndSettings: (ch, u) => this.indSettings(ch, u),
         onIndPanel: (_ch, panel) => this.openDataPanel(panel),
@@ -589,8 +603,9 @@ class App {
     if (s && !this.sideOnly && !this.detached && this.lastSent !== s.key) { this.lastSent = s.key; localStorage.setItem('kairos.activeSym', s.key); this.post({ t: 'active', key: s.key }); }
     if (this.sideOnly) this.renderSideStrip();
     this.topSym.innerHTML = s ? `${s.icon ? symIcon(s.icon, 18) : ''}<span>${s.name}</span> <span class="venue">${s.venue}</span>` : 'Scegli simbolo';
-    this.tfGroup.replaceChildren(...QUICK_TFS.map(tf => el('button', { class: 'tb-btn' + (c.tf === tf ? ' on' : ''), onclick: () => c.setTf(tf) }, tfLabel(tf))));
-    if (!QUICK_TFS.includes(c.tf)) this.tfGroup.append(el('button', { class: 'tb-btn on' }, tfLabel(c.tf)));
+    const favs = tfFavorites(FUT);
+    this.tfGroup.replaceChildren(...favs.map(tf => el('button', { class: 'tb-btn' + (c.tf === tf ? ' on' : '') + (tf < 0 ? ' agg' : ''), onclick: () => c.setTf(tf) }, tfLabel(tf))));
+    if (!favs.includes(c.tf)) this.tfGroup.append(el('button', { class: 'tb-btn on' + (c.tf < 0 ? ' agg' : ''), onclick: (e: MouseEvent) => this.tfMenu(e) }, tfLabel(c.tf)));
     const t = TYPES.find(x => x.id === c.type)!;
     this.typeBtn.innerHTML = `${icon('candles')}${t.name}`;
     this.renderQuote();
@@ -746,7 +761,7 @@ class App {
       const [key, tfs] = k.split('|'), tf = Number(tfs), sym = this.sym(key); if (!sym) continue;
       const live = this.charts.find(c => c.sym?.key === key && c.tf === tf && !c.replay);
       let bars: Bar[];
-      try { bars = live ? live.bars : await api.bars(key, tf, 800); } catch { continue; }
+      try { bars = live ? live.bars : await api.bars(key, tf < 0 ? 60 : tf, 800); } catch { continue; }
       if (bars.length < 5) continue;
       for (const a of als) {
         const def = INDICATORS.find(d => d.id === a.ind?.id); if (!def) continue;
@@ -797,6 +812,16 @@ class App {
   }
 
   // ------------------------------------------------------------- comandi
+  pctx!: PanelCtx;
+  /** Kairos Futures: menu del contratto con watchlist e ricerca, sotto il pulsante del simbolo. */
+  symDrop(prefill = '') {
+    const h = openSymDrop(this.topSym, {
+      ctx: this.pctx,
+      search: async q => (await this.futSource(q)).items.map(i => ({ key: i.key, sym: i.sym, name: i.name, venue: i.venue })),
+      openDialog: v => this.symbolSearch(v),
+    });
+    if (prefill && h) h.setQuery(prefill);
+  }
   symbolSearch(prefill = '', onPick?: (it: CatItem) => void, title?: string) {
     return symSearchDlg({
       open: k => this.openSymbol(k),
@@ -854,6 +879,7 @@ class App {
     items.push({ label: 'Cerca in tutti gli asset (forex, indici, crypto, azioni, ETF…)', cat: 'Simboli', hint: 'lettera', run: () => setTimeout(() => this.symbolSearch(), 30) });
     for (const s of this.symbols) items.push({ label: `Apri ${s.name} ${s.venue}`, desc: s.desc, cat: 'Simboli', run: () => this.openSymbol(s.key) });
     for (const tf of TFS) items.push({ label: `Timeframe ${tfLabel(tf)}`, cat: 'Timeframe', run: () => c.setTf(tf) });
+    for (const k of AGG_KINDS) for (const size of AGG_PRESETS[k]) { const tf = encodeAgg({ kind: k, size }); items.push({ label: `Barre ${tfLabel(tf)}`, hint: AGG_HELP[k], cat: 'Tipo di barra', run: () => c.setTf(tf) }); }
     for (const t of TYPES) items.push({ label: `Grafico: ${t.name}`, cat: 'Tipo di grafico', run: () => c.setType(t.id) });
     for (const d of INDICATORS) items.push({ label: `Aggiungi ${d.name}`, cat: 'Indicatori', run: () => c.addIndicator(d.id) });
     for (const t of TOOLS) items.push({ label: `Disegna: ${t.name}`, cat: 'Strumenti', hint: t.key, run: () => this.setTool(t.id) });
@@ -916,9 +942,7 @@ class App {
   }
 
   tfMenu(e: MouseEvent) {
-    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    menu(r.left, r.bottom + 4, [...TFS.map(tf => ({ label: tfLabel(tf), run: () => this.active.setTf(tf) })), '-',
-      { label: 'Personalizzato…', hint: 'digita es. 7m', run: () => { const v = prompt('Timeframe (es. 7m, 2h, 45s, 3d):'); const tf = v ? parseTf(v) : null; if (tf) this.active.setTf(tf); } }]);
+    openBarPicker(e.currentTarget as HTMLElement, this.active.tf, FUT, tf => this.active.setTf(tf), () => this.syncTop());
   }
   typeMenu(e: MouseEvent) {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
@@ -1127,7 +1151,7 @@ class App {
         clearTimeout((this as any)._tft); (this as any)._tft = setTimeout(() => this.closeTfPop(), 4000);
         e.preventDefault(); return;
       }
-      if (/^[a-zA-Z]$/.test(k) && !e.ctrlKey && !e.metaKey) { e.preventDefault(); this.symbolSearch(k); }
+      if (/^[a-zA-Z]$/.test(k) && !e.ctrlKey && !e.metaKey) { e.preventDefault(); if (FUT && !this.sideOnly) this.symDrop(k); else this.symbolSearch(k); }
     });
   }
   closeTfPop() { this.tfPop?.remove(); this.tfPop = null; this.tfBuf = ''; }
@@ -1147,7 +1171,7 @@ if (panelQ && !panelQ.startsWith('side:')) {
       const host = el('div', { style: 'position:fixed;inset:0;display:flex' }); document.body.append(host);
       const k = localStorage.getItem('kairos.activeSym') || '';
       const n = k.split(':')[1]?.toUpperCase() || '';
-      mountHeatmap(host, { sources: k.startsWith('bperp:') || k.startsWith('binance:') ? [`bf:${n}`] : k.startsWith('bspot:') ? [`bs:${n}`] : undefined });
+      mountHeatmap(host, { sources: k.startsWith('fut:') ? [`fx:${n}`] : k.startsWith('bperp:') || k.startsWith('binance:') ? [`bf:${n}`] : k.startsWith('bspot:') ? [`bs:${n}`] : undefined });
       return;
     }
     if (panelQ === 'journal') { document.title = 'Kairos · Journal'; journalModal(); return; }

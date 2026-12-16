@@ -1,3 +1,4 @@
+import { aggLabel, decodeAgg, encodeAgg, type AggKind } from './chart/agg';
 export const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 export function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, any> = {}, ...kids: (Node | string | null | undefined | false)[]): HTMLElementTagNameMap[K] {
@@ -39,6 +40,7 @@ export const TFS: number[] = [1, 5, 15, 30, 60, 180, 300, 900, 1800, 3600, 7200,
 export const QUICK_TFS = [60, 300, 900, 3600, 14400, 86400];
 
 export function tfLabel(tf: number): string {
+  const a = decodeAgg(tf); if (a) return aggLabel(a);
   if (tf % 604800 === 0) return tf / 604800 + 'W';
   if (tf % 86400 === 0) return tf / 86400 + 'D';
   if (tf % 3600 === 0) return tf / 3600 + 'h';
@@ -46,8 +48,17 @@ export function tfLabel(tf: number): string {
   return tf + 's';
 }
 
-/** "15" -> 15m, "1h", "4H", "30s", "1d", "w" */
+/** "15" -> 15m, "1h", "4H", "30s", "1d", "w"; barre non temporali: "500t" tick, "1000v" volume, "8r" range, "10rk" renko, "500dl" delta */
 export function parseTf(s: string): number | null {
+  const x = s.trim().toLowerCase().replace(/\s+/g, '');
+  const SUF = 't|tick|v|vol|r|range|rk|renko|dl|delta|δ';
+  const m1 = x.match(new RegExp(`^(\\d+)(${SUF})$`)), m2 = x.match(new RegExp(`^(${SUF})(\\d+)$`));
+  if (m1 || m2) {
+    const num = m1 ? m1[1] : m2![2], suf = m1 ? m1[2] : m2![1];
+    const kind: AggKind = /^(t|tick)$/.test(suf) ? 'tick' : /^(v|vol)$/.test(suf) ? 'vol' : /^(rk|renko)$/.test(suf) ? 'renko' : /^(r|range)$/.test(suf) ? 'range' : 'delta';
+    const n = parseInt(num, 10);
+    return n > 0 && n < 1e6 ? encodeAgg({ kind, size: n }) : null;
+  }
   const m = s.trim().toLowerCase().match(/^(\d+)?\s*([smhdw])?$/);
   if (!m || (!m[1] && !m[2])) return null;
   const n = m[1] ? parseInt(m[1], 10) : 1;

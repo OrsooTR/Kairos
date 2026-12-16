@@ -163,6 +163,7 @@ async function build(id: string, ctx: SettingsCtx): Promise<HTMLElement[]> {
     return [
       sect('Esecuzione', row('Click trading con un clic', toggle('oneClick'), 'Spento: ogni ordine dal DOM, dal grafico e dal ticket chiede conferma'),
         row('Conferma ogni ordine', toggle('confirmOrders')), row('Conferma sempre sui conti reali e funded', toggle('confirmLive'), 'Consigliato'),
+        row('Trading dal grafico', toggle('chartTrade'), 'Pulsanti B e S sul mirino, Ctrl+clic compra e Ctrl+Maiusc+clic vende al prezzo: limit dalla parte favorevole, stop dalla parte opposta'),
         row('Scorciatoie di trading', toggle('hotkeys'), 'Shift+B compra, Shift+S vende a mercato, Shift+F chiude, Shift+X annulla gli ordini del contratto')),
       sect('Kairos Futures', row('Ordini sui conti reali e funded', liveF, 'Spento: ordini solo su conti simulati, demo e di valutazione'),
         row('Quantità predefinita', numBox(fsel.qty, v => { fsel.qty = v; }, 1)),

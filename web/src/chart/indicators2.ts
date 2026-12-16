@@ -133,31 +133,89 @@ function absZones(m1: Bar[], inp: any): Zone[] {
 }
 
 // ------------------------------------------------------------------ mappa liquidazioni stimata
-export function liqLevels(bars: Bar[], tfMs: number, oi: [number, number][], taker: [number, number, number][], inp: any) {
-  const levs: { p: number; w: number; long: boolean; t0: number; t1: number | null }[] = [];
-  if (!oi?.length || !bars.length) return levs;
+export type LiqLev = { p: number; w: number; long: boolean; t0: number; t1: number | null; i0: number; i1: number };
+const liqMemo = new WeakMap<object, { key: string; levs: LiqLev[] }>();
+
+/** Primo indice j >= s con bars[j].l <= p (long) o bars[j].h >= p (short), saltando blocchi interi con min/max precalcolati. */
+function firstTouch(lo: Float64Array, hi: Float64Array, bMin: Float64Array, bMax: Float64Array, B: number, s: number, p: number, long: boolean): number {
+  const n = lo.length; let j = s;
+  while (j < n) {
+    if (j % B === 0) {
+      const k = j / B;
+      if (long ? bMin[k] > p : bMax[k] < p) { j += B; continue; }
+    }
+    if (long ? lo[j] <= p : hi[j] >= p) return j;
+    j++;
+  }
+  return -1;
+}
+
+/** Prima posizione con t > x (upper) o t >= x (lower) in un array ordinato di barre. */
+function bsearch(bars: { t: number }[], x: number, upper: boolean) {
+  let lo = 0, hi = bars.length;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (upper ? bars[m].t <= x : bars[m].t < x) lo = m + 1; else hi = m; }
+  return lo;
+}
+
+/**
+ * Livelli stimati. Prezzi d'entrata e tocchi si leggono su "path": le candele a 5 minuti dei giorni precedenti (px)
+ * seguite dalle barre del grafico, cosi' la mappa ha subito qualche giorno di storia anche se il grafico ne ha meno.
+ * i0 / i1 sono riportati sugli indici delle barre del grafico.
+ */
+export function liqLevels(bars: Bar[], tfMs: number, oi: [number, number][], taker: [number, number, number][], inp: any, px?: Bar[]): LiqLev[] {
+  const n = bars.length;
+  if (!oi?.length || !n) return [];
+  const pre = px?.length ? px.slice(0, bsearch(px, bars[0].t, false)) : [];
+  const lb = bars[n - 1], key = `${n}:${bars[0].t}:${lb.t}:${lb.h}:${lb.l}:${oi.length}:${oi[oi.length - 1][0]}:${inp.minLev}:${pre.length}:${pre[0]?.t ?? 0}`;
+  const memo = liqMemo.get(oi);
+  if (memo && memo.key === key) return memo.levs;
+  const path: Bar[] = pre.length ? pre.concat(bars) : bars, m = path.length;
+  const levs: LiqLev[] = [];
   const lev = [[10, 0.3], [25, 0.3], [50, 0.25], [100, 0.15]];
   const tk = new Map<number, number>(); for (const [t, b, s] of taker || []) if (b + s > 0) tk.set(t, b / (b + s));
+  const tol = Math.max(tfMs, pre.length ? 300_000 : 0) * 3 + 30 * 60_000;
+  const pj0: number[] = [];
   let bi = 0;
   for (let k = 1; k < oi.length; k++) {
     const dOi = oi[k][1] - oi[k - 1][1]; if (!(dOi > 0)) continue;
     const t = oi[k][0];
-    while (bi + 1 < bars.length && bars[bi + 1].t <= t) bi++;
-    if (bars[bi].t > t || t - bars[bi].t > tfMs * 3 + 30 * 60_000) continue;
-    const entry = bars[bi].c, longShare = tk.get(t) ?? 0.5;
+    while (bi + 1 < m && path[bi + 1].t <= t) bi++;
+    if (path[bi].t > t || t - path[bi].t > tol) continue;
+    const entry = path[bi].c, longShare = tk.get(t) ?? 0.5, i0 = bsearch(bars, t, true);
     for (const [L, w] of lev) {
       if (L < inp.minLev) continue;
-      levs.push({ p: entry * (1 - 1 / L), w: dOi * longShare * w, long: true, t0: t, t1: null });
-      levs.push({ p: entry * (1 + 1 / L), w: dOi * (1 - longShare) * w, long: false, t0: t, t1: null });
+      levs.push({ p: entry * (1 - 1 / L), w: dOi * longShare * w, long: true, t0: t, t1: null, i0, i1: n }); pj0.push(bi + 1);
+      levs.push({ p: entry * (1 + 1 / L), w: dOi * (1 - longShare) * w, long: false, t0: t, t1: null, i0, i1: n }); pj0.push(bi + 1);
     }
   }
   // un livello sparisce quando il prezzo lo raggiunge (le posizioni vengono liquidate)
-  for (const L of levs) {
-    let i = bars.findIndex(b => b.t > L.t0); if (i < 0) continue;
-    for (; i < bars.length; i++) if (L.long ? bars[i].l <= L.p : bars[i].h >= L.p) { L.t1 = bars[i].t; break; }
-  }
+  const lo = Float64Array.from(path, b => b.l), hi = Float64Array.from(path, b => b.h), B = 64, nb = Math.ceil(m / B);
+  const bMin = new Float64Array(nb).fill(Infinity), bMax = new Float64Array(nb).fill(-Infinity);
+  for (let i = 0; i < m; i++) { const k = (i / B) | 0; if (lo[i] < bMin[k]) bMin[k] = lo[i]; if (hi[i] > bMax[k]) bMax[k] = hi[i]; }
+  levs.forEach((L, q) => {
+    const j = firstTouch(lo, hi, bMin, bMax, B, pj0[q], L.p, L.long);
+    if (j >= 0) { L.t1 = path[j].t; L.i1 = bsearch(bars, L.t1, false); }
+  });
+  liqMemo.set(oi, { key, levs });
   return levs;
 }
+
+/** Livelli ancora attivi raggruppati per fascia di prezzo (per tabella ed etichette). */
+function liqActive(levs: LiqLev[], row: number, round = false) {
+  const m = new Map<number, number>();
+  for (const L of levs) if (L.t1 === null) { const r = round ? Math.round(L.p / row) : Math.floor(L.p / row); m.set(r, (m.get(r) || 0) + L.w); }
+  return m;
+}
+
+/** Immagine della mappa (una cella per candela e fascia di prezzo), ricostruita solo quando cambiano vista o dati. */
+const liqImg = new WeakMap<object, { key: string; cv: HTMLCanvasElement; binLo: number; binHi: number; row: number }>();
+function heatRGB(q: number, alpha = 0.55): [number, number, number, number] {
+  const t = Math.min(1, Math.max(0, q));
+  const stops = [[38, 20, 90], [214, 40, 120], [255, 159, 28], [255, 240, 160]];
+  const seg = Math.min(2, Math.floor(t * 3)), f = t * 3 - seg, a = stops[seg], b = stops[seg + 1];
+  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f, Math.round(255 * alpha * t)];
+}
+const HEAT_LUT = Array.from({ length: 256 }, (_, i) => heatRGB(i / 255));
 
 import { CTX_INDICATORS } from './indicators3';
 
@@ -438,38 +496,56 @@ export const EXTRA_INDICATORS: IndDef[] = [
     inputs: [sel('venue', 'Open interest da', 'binance', ['binance', 'bybit']), num('minLev', 'Leva minima considerata', 10, 2, 100, 1, 'int'), num('contrast', 'Contrasto', 1, 0.3, 3, 0.1)],
     compute: ({ bars, chart, inp, tfMs }) => {
       const dv = data.derivs(inp.venue, perpOf(chart), derivPeriod(tfMs)), cut = chart.replayT ?? Infinity;
-      return { s: {}, plots: [], extra: liqLevels(bars, tfMs, ((dv?.oi || []) as any[]).filter(r => r[0] < cut), (dv?.taker || []) as any, inp) };
+      // 5 giorni di candele a 5 minuti come base, anche se il grafico ha meno storia caricata
+      const px = chart.sym?.key ? data.ctxBars(chart.sym.key, 300, 1500) || [] : [];
+      const oi = (dv?.oi || []) as [number, number][];
+      return { s: {}, plots: [], extra: liqLevels(bars, tfMs, isFinite(cut) ? oi.filter(r => r[0] < cut) : oi, (dv?.taker || []) as any, inp, isFinite(cut) ? px.filter(b => b.t < cut) : px) };
     },
     draw: (d, out, inp) => {
-      const g = d.g, c = d.chart, levs = out.extra as ReturnType<typeof liqLevels>; if (!levs.length) return;
-      const row = Math.max(c.autoRow(), (c.sym?.tick || 0.01) * 5), bars = c.bars;
-      // griglia tempo x prezzo: somma dei livelli ancora attivi in ogni barra visibile
-      const cols: Map<number, number>[] = [], all: number[] = [];
-      for (let i = d.from; i <= d.to; i++) {
-        const t = bars[i]?.t; if (t === undefined) { cols.push(new Map()); continue; }
-        const m = new Map<number, number>();
-        for (const L of levs) if (L.t0 <= t && (L.t1 === null || L.t1 > t)) { const r = Math.floor(L.p / row); m.set(r, (m.get(r) || 0) + L.w); }
-        m.forEach(v => all.push(v)); cols.push(m);
+      const g = d.g, c = d.chart, levs = out.extra as LiqLev[]; if (!levs.length) return;
+      const bars = c.bars, n = bars.length, from = Math.max(0, d.from), to = Math.min(n - 1, d.to); if (to < from) return;
+      // prezzi visibili nel riquadro (scala lineare: due punti bastano)
+      const pA = 1000, pB = 2000, yA = d.y(pA), yB = d.y(pB), k = (yB - yA) / (pB - pA);
+      const pTop = pA + (d.top - yA) / k, pBot = pA + (d.top + d.height - yA) / k;
+      let row = Math.max(c.autoRow(), (c.sym?.tick || 0.01) * 5);
+      const span = Math.abs(pTop - pBot); if (span / row > 360) row = span / 360;
+      const binLo = Math.floor(Math.min(pTop, pBot) / row) - 1, binHi = Math.floor(Math.max(pTop, pBot) / row) + 1;
+      const key = `${from}:${to}:${row}:${binLo}:${binHi}:${inp.contrast}:${n}`;
+      let img = liqImg.get(levs);
+      if (!img || img.key !== key) {
+        const C = to - from + 1, R = binHi - binLo + 1, W = C + 1;
+        const diff = new Float32Array(R * W);
+        for (const L of levs) {
+          const s0 = Math.max(L.i0, from), e0 = Math.min(L.i1, to + 1); if (s0 >= e0) continue;
+          const r = Math.floor(L.p / row) - binLo; if (r < 0 || r >= R) continue;
+          diff[r * W + (s0 - from)] += L.w; diff[r * W + (e0 - from)] -= L.w;
+        }
+        const val = new Float32Array(R * C); let nz = 0;
+        for (let r = 0; r < R; r++) { let acc = 0; for (let x = 0; x < C; x++) { acc += diff[r * W + x]; const v = acc > 1e-9 ? acc : 0; val[r * C + x] = v; if (v) nz++; } }
+        const vals = new Float32Array(nz); let q = 0; for (let i = 0; i < val.length; i++) if (val[i]) vals[q++] = val[i];
+        vals.sort();
+        const cap = (vals[Math.floor((nz - 1) * 0.97)] || 1) / inp.contrast;
+        const cv = img?.cv || document.createElement('canvas'); cv.width = C; cv.height = R;
+        const cg = cv.getContext('2d')!, id = cg.createImageData(C, R), px = id.data;
+        for (let r = 0; r < R; r++) for (let x = 0; x < C; x++) {
+          const v = val[r * C + x]; if (!v) continue;
+          const qq = Math.min(1, v / cap); if (qq < 0.1) continue;
+          const [R0, G0, B0, A0] = HEAT_LUT[Math.round(qq * 255)], o = ((R - 1 - r) * C + x) * 4;
+          px[o] = R0; px[o + 1] = G0; px[o + 2] = B0; px[o + 3] = A0;
+        }
+        cg.putImageData(id, 0, 0);
+        img = { key, cv, binLo, binHi, row }; liqImg.set(levs, img);
       }
-      all.sort((x, y) => x - y);
-      const cap = (all[Math.floor((all.length - 1) * 0.97)] || 1) / inp.contrast;
-      cols.forEach((m, k) => {
-        const x = d.x(d.from + k) - d.bs / 2;
-        m.forEach((v, r) => {
-          const q = Math.min(1, v / cap); if (q < 0.1) return;
-          const yT = d.y((r + 1) * row), yB = d.y(r * row);
-          g.fillStyle = heat(q, 0.7, 0); g.fillRect(x, yT, Math.ceil(d.bs), Math.max(1, yB - yT));
-        });
-      });
-      const active = new Map<number, number>();
-      for (const L of levs) if (L.t1 === null) { const r = Math.floor(L.p / row); active.set(r, (active.get(r) || 0) + L.w); }
-      const top = [...active.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
+      const x0 = d.x(from) - d.bs / 2, x1 = d.x(to) + d.bs / 2, yTop = d.y((img.binHi + 1) * img.row), yBot = d.y(img.binLo * img.row);
+      const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false;
+      g.drawImage(img.cv, x0, yTop, x1 - x0, yBot - yTop);
+      g.imageSmoothingEnabled = sm;
+      const top = [...liqActive(levs, row).entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
       for (const [r, w] of top) { const y = d.y((r + 0.5) * row); if (y > d.top && y < d.top + d.height) label(g, `liq ${fmtVol(w)}`, d.plotW - 4, y - 2, d.theme.warn, 'right'); }
     },
     table: (out, _inp, chart) => {
-      const levs = out.extra as ReturnType<typeof liqLevels>, th = chart.theme, last = chart.bars[chart.bars.length - 1]?.c ?? NaN; if (!levs.length) return null;
-      const row = Math.max(chart.autoRow(), (chart.sym?.tick || 0.01) * 5) * 2, act = new Map<number, number>();
-      for (const L of levs) if (L.t1 === null) { const r = Math.round(L.p / row); act.set(r, (act.get(r) || 0) + L.w); }
+      const levs = out.extra as LiqLev[], th = chart.theme, last = chart.bars[chart.bars.length - 1]?.c ?? NaN; if (!levs.length) return null;
+      const row = Math.max(chart.autoRow(), (chart.sym?.tick || 0.01) * 5) * 2, act = liqActive(levs, row, true);
       const all = [...act.entries()].map(([r, w]) => ({ p: r * row, w }));
       const up = all.filter(x => x.p > last).sort((a, b) => b.w - a.w).slice(0, 3).sort((a, b) => b.p - a.p), dn = all.filter(x => x.p < last).sort((a, b) => b.w - a.w).slice(0, 3).sort((a, b) => b.p - a.p);
       const mx = Math.max(1, ...all.map(x => x.w));

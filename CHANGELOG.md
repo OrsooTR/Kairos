@@ -1,5 +1,11 @@
 # Novità di Kairos
 
+## 0.8.1
+- Mappa stimata delle liquidazioni molto più leggera: il grafico non rallenta più (disegno circa 20 volte più veloce)
+- La mappa parte subito con almeno 5 giorni di storia: open interest e prezzi dei giorni precedenti vengono scaricati all'apertura
+- Serie dei derivati (open interest, long/short, flusso taker) con almeno 5 giorni di storia anche nei pannelli
+- Big trades rifatto: filtro per percentile, quantità o valore in dollari, massimo di bolle per candela, bolle centrate sulle candele, stile più pulito e tabella riassuntiva
+
 ## 0.8.0
 - Pannelli dedicati con tabelle, grafici e schede: Opzioni, COT, Derivati, Liquidazioni (menu Pannelli, pulsante ▦ nella legenda, staccabili in una finestra separata)
 - Opzioni: livelli chiave con distanza dal prezzo, catena completa per scadenza, esposizioni delta, gamma, vanna e charm per strike, flussi insoliti, scadenze e skew, storico locale dei livelli

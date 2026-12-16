@@ -150,60 +150,109 @@ class Insights:
             self._save("cot.json", self.cot)
 
     # ------------------------------------------------------------- derivati
+    HISTORY_DAYS = 5          # storia minima delle serie dei derivati al primo caricamento
+    PERIOD_MS = {"5m": 300_000, "15m": 900_000, "30m": 1_800_000, "1h": 3_600_000, "4h": 14_400_000, "1d": 86_400_000}
+
+    async def _binance_pages(self, http, url: str, params: dict, period_ms: int, full: bool) -> list:
+        """Serie storiche Binance (max 500 punti per richiesta): all'indietro con endTime fino a coprire HISTORY_DAYS."""
+        rows: list = []
+        end = None
+        need = int(self.HISTORY_DAYS * 86_400_000 / period_ms) + 10 if full else 1
+        for _ in range(8 if full else 1):
+            q = dict(params, limit=500)
+            if end is not None:
+                q["endTime"] = end
+            try:
+                r = await http.get(url, params=q)
+            except httpx.HTTPError:
+                break
+            if r.status_code != 200:
+                break
+            page = r.json()
+            if not isinstance(page, list) or not page:
+                break
+            rows = page + rows
+            if len(rows) >= need or len(page) < 500:
+                break
+            end = int(page[0]["timestamp"]) - 1
+        return rows
+
+    async def _bybit_pages(self, http, url: str, params: dict, period_ms: int, full: bool) -> list:
+        """Serie storiche Bybit (max 200 punti per richiesta, con cursore)."""
+        rows: list = []
+        cursor = None
+        need = int(self.HISTORY_DAYS * 86_400_000 / period_ms) + 10 if full else 1
+        for _ in range(10 if full else 1):
+            q = dict(params)
+            if cursor:
+                q["cursor"] = cursor
+            try:
+                r = await http.get(url, params=q)
+            except httpx.HTTPError:
+                break
+            if r.status_code != 200:
+                break
+            res = r.json().get("result") or {}
+            page = res.get("list") or []
+            rows += page
+            cursor = res.get("nextPageCursor")
+            if not page or not cursor or len(rows) >= need:
+                break
+        return rows
+
     async def derivs(self, venue: str, sym: str, period: str = "5m") -> dict:
         key = (venue, sym, period)
         hit = self.derivs_cache.get(key)
         if hit and time.time() - hit[0] < 60:
             return hit[1]
+        # la prima volta scarica almeno HISTORY_DAYS giorni; poi solo l'ultima pagina, unita a quanto gia' in memoria
+        full = hit is None
+        pms = self.PERIOD_MS.get(period, 300_000)
         out: dict = {"oi": [], "funding": [], "ls": [], "taker": [], "venue": venue, "sym": sym, "period": period}
-        async with httpx.AsyncClient(timeout=12, headers=UA) as http:
+        async with httpx.AsyncClient(timeout=15, headers=UA) as http:
             if venue == "binance":
                 base = self.cfg.get("binance_rest", "https://fapi.binance.com")
-                calls = {
-                    "oi": (f"{base}/futures/data/openInterestHist", {"symbol": sym, "period": period, "limit": 500}),
-                    "funding": (f"{base}/fapi/v1/fundingRate", {"symbol": sym, "limit": 500}),
-                    "ls": (f"{base}/futures/data/globalLongShortAccountRatio", {"symbol": sym, "period": period, "limit": 500}),
-                    "taker": (f"{base}/futures/data/takerlongshortRatio", {"symbol": sym, "period": period, "limit": 500}),
-                }
-                res = await asyncio.gather(*(http.get(u, params=p) for u, p in calls.values()), return_exceptions=True)
-                for name, r in zip(calls, res):
-                    if isinstance(r, Exception) or r.status_code != 200:
-                        continue
-                    rows = r.json() if isinstance(r.json(), list) else []
-                    if name == "oi":
-                        out["oi"] = [[int(x["timestamp"]), _f(x.get("sumOpenInterest"))] for x in rows]
-                    elif name == "funding":
-                        out["funding"] = [[int(x["fundingTime"]), _f(x.get("fundingRate"))] for x in rows]
-                    elif name == "ls":
-                        out["ls"] = [[int(x["timestamp"]), _f(x.get("longShortRatio"))] for x in rows]
-                    else:
-                        out["taker"] = [[int(x["timestamp"]), _f(x.get("buyVol")), _f(x.get("sellVol"))] for x in rows]
+                sp = {"symbol": sym, "period": period}
+                oi, ls, tk, fr = await asyncio.gather(
+                    self._binance_pages(http, f"{base}/futures/data/openInterestHist", sp, pms, full),
+                    self._binance_pages(http, f"{base}/futures/data/globalLongShortAccountRatio", sp, pms, full),
+                    self._binance_pages(http, f"{base}/futures/data/takerlongshortRatio", sp, pms, full),
+                    http.get(f"{base}/fapi/v1/fundingRate", params={"symbol": sym, "limit": 500}),
+                    return_exceptions=True)
+                if isinstance(oi, list):
+                    out["oi"] = [[int(x["timestamp"]), _f(x.get("sumOpenInterest"))] for x in oi]
+                if isinstance(ls, list):
+                    out["ls"] = [[int(x["timestamp"]), _f(x.get("longShortRatio"))] for x in ls]
+                if isinstance(tk, list):
+                    out["taker"] = [[int(x["timestamp"]), _f(x.get("buyVol")), _f(x.get("sellVol"))] for x in tk]
+                if not isinstance(fr, Exception) and fr.status_code == 200 and isinstance(fr.json(), list):
+                    out["funding"] = [[int(x["fundingTime"]), _f(x.get("fundingRate"))] for x in fr.json()]
             elif venue == "bybit":
                 base = self.cfg.get("bybit_rest", "https://api.bybit.com")
                 bp = {"5m": "5min", "15m": "15min", "30m": "30min", "1h": "1h", "4h": "4h", "1d": "1d"}.get(period, "5min")
-                calls = {
-                    "oi": (f"{base}/v5/market/open-interest", {"category": "linear", "symbol": sym, "intervalTime": bp, "limit": 200}),
-                    "funding": (f"{base}/v5/market/funding/history", {"category": "linear", "symbol": sym, "limit": 200}),
-                    "ls": (f"{base}/v5/market/account-ratio", {"category": "linear", "symbol": sym, "period": bp, "limit": 500}),
-                }
-                res = await asyncio.gather(*(http.get(u, params=p) for u, p in calls.values()), return_exceptions=True)
-                for name, r in zip(calls, res):
-                    if isinstance(r, Exception) or r.status_code != 200:
-                        continue
-                    rows = (r.json().get("result") or {}).get("list") or []
-                    if name == "oi":
-                        out["oi"] = sorted([[int(x["timestamp"]), _f(x.get("openInterest"))] for x in rows])
-                    elif name == "funding":
-                        out["funding"] = sorted([[int(x["fundingRateTimestamp"]), _f(x.get("fundingRate"))] for x in rows])
-                    else:
-                        ls = []
-                        for x in rows:
-                            b, s = _f(x.get("buyRatio")), _f(x.get("sellRatio"))
-                            if b is not None and s:
-                                ls.append([int(x["timestamp"]), b / s])
-                        out["ls"] = sorted(ls)
+                oi, ls, fr = await asyncio.gather(
+                    self._bybit_pages(http, f"{base}/v5/market/open-interest", {"category": "linear", "symbol": sym, "intervalTime": bp, "limit": 200}, pms, full),
+                    self._bybit_pages(http, f"{base}/v5/market/account-ratio", {"category": "linear", "symbol": sym, "period": bp, "limit": 500}, pms, full),
+                    http.get(f"{base}/v5/market/funding/history", params={"category": "linear", "symbol": sym, "limit": 200}),
+                    return_exceptions=True)
+                if isinstance(oi, list):
+                    out["oi"] = [[int(x["timestamp"]), _f(x.get("openInterest"))] for x in oi]
+                if isinstance(ls, list):
+                    for x in ls:
+                        b, s_ = _f(x.get("buyRatio")), _f(x.get("sellRatio"))
+                        if b is not None and s_:
+                            out["ls"].append([int(x["timestamp"]), b / s_])
+                if not isinstance(fr, Exception) and fr.status_code == 200:
+                    rows = (fr.json().get("result") or {}).get("list") or []
+                    out["funding"] = [[int(x["fundingRateTimestamp"]), _f(x.get("fundingRate"))] for x in rows]
+        keep_from = (time.time() - 30 * 86400) * 1000
         for k in ("oi", "funding", "ls", "taker"):
-            out[k] = sorted([r for r in out[k] if all(v is not None for v in r)])
+            rows = list({r[0]: r for r in out[k] if all(v is not None for v in r)}.values())
+            if hit and not full:
+                merged = {r[0]: r for r in hit[1].get(k, [])}
+                merged.update({r[0]: r for r in rows})
+                rows = list(merged.values())
+            out[k] = sorted([r for r in rows if r[0] >= keep_from])
         self.derivs_cache[key] = (time.time(), out)
         return out
 

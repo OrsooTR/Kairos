@@ -380,32 +380,83 @@ export const INDICATORS: IndDef[] = [
     },
   },
   {
-    id: 'bigtrades', name: 'Big trades (ordini aggressivi grandi)', short: 'Big trades', cat: 'Volume e order flow', pane: 'main', needsTrades: true,
-    desc: 'Bolle sui trade aggressivi oltre la soglia; con soglia 0 usa il 99,5° percentile.',
-    inputs: [{ key: 'min', label: 'Soglia quantità (0 = auto)', type: 'float', def: 0, step: 0.1 }, { key: 'win', label: 'Aggrega entro ms', type: 'int', def: 250, min: 0, max: 5000 }, { key: 'labels', label: 'Mostra quantità', type: 'bool', def: true }],
-    compute: ({ chart, inp }) => {
+    id: 'bigtrades', name: 'Big trades (ordini aggressivi grandi)', short: 'Big trades', cat: 'Volume e order flow', pane: 'main', needsTrades: true, tableDefault: 'off',
+    desc: 'Bolle sui trade aggressivi più grandi, aggregando quelli dello stesso lato arrivati entro pochi millisecondi. Il filtro scarta i piccoli: per percentile, quantità o valore in dollari, e al massimo poche bolle per candela.',
+    inputs: [
+      { key: 'mode', label: 'Filtro', type: 'select', def: 'Percentile', options: ['Percentile', 'Quantità minima', 'Valore minimo $'], group: 'Filtro' },
+      { key: 'pctl', label: 'Percentile (solo i trade più grandi del …%)', type: 'float', def: 99.5, min: 90, max: 99.99, step: 0.1, group: 'Filtro', hint: '99,5 = mostra lo 0,5% dei trade più grandi' },
+      { key: 'min', label: 'Quantità minima', type: 'float', def: 0, min: 0, step: 0.1, group: 'Filtro' },
+      { key: 'usd', label: 'Valore minimo in $', type: 'float', def: 250000, min: 0, step: 10000, group: 'Filtro' },
+      { key: 'per', label: 'Bolle massime per candela (0 = tutte)', type: 'int', def: 3, min: 0, max: 20, group: 'Filtro', hint: 'Tiene solo le più grandi di ogni candela' },
+      { key: 'win', label: 'Aggrega entro ms', type: 'int', def: 250, min: 0, max: 5000, group: 'Filtro' },
+      { key: 'pos', label: 'Posizione', type: 'select', def: 'Centro candela', options: ['Centro candela', 'Orario esatto'], group: 'Aspetto' },
+      { key: 'style', label: 'Stile', type: 'select', def: 'Cerchi', options: ['Cerchi', 'Anelli', 'Punti'], group: 'Aspetto' },
+      { key: 'size', label: 'Dimensione massima (px)', type: 'int', def: 16, min: 6, max: 40, group: 'Aspetto' },
+      { key: 'labels', label: 'Quantità sulle bolle più grandi', type: 'bool', def: true, group: 'Aspetto' },
+      { key: 'cBuy', label: 'Acquisti', type: 'color', def: '#2BD99F', group: 'Colori' },
+      { key: 'cSell', label: 'Vendite', type: 'color', def: '#FF5C6C', group: 'Colori' },
+    ],
+    compute: ({ chart, bars, inp }) => {
       const tr = chart.trades as [number, number, number, number][];
-      let min = inp.min;
-      if (!min && tr.length) { const qs = tr.slice(-20000).map(x => x[2]).sort((a, b) => a - b); min = qs[Math.floor(qs.length * 0.995)] || 1; }
-      const out: { t: number; p: number; q: number; s: number }[] = [];
+      // 1) aggrega i trade dello stesso lato arrivati entro la finestra
+      const agg: { t: number; p: number; q: number; s: number }[] = [];
       let cur: any = null;
       for (const [t, p, q, s] of tr) {
         if (cur && s === cur.s && t - cur.t0 <= inp.win) { cur.q += q; cur.pq += p * q; cur.t = t; continue; }
-        if (cur && cur.q >= min) out.push({ t: cur.t0, p: cur.pq / cur.q, q: cur.q, s: cur.s });
+        if (cur) agg.push({ t: cur.t0, p: cur.pq / cur.q, q: cur.q, s: cur.s });
         cur = { t0: t, t, q, pq: p * q, s };
       }
-      if (cur && cur.q >= min) out.push({ t: cur.t0, p: cur.pq / cur.q, q: cur.q, s: cur.s });
-      return { s: {}, plots: [], extra: { list: out, min } };
+      if (cur) agg.push({ t: cur.t0, p: cur.pq / cur.q, q: cur.q, s: cur.s });
+      // 2) soglia
+      let min: number;
+      if (inp.mode === 'Quantità minima' && inp.min > 0) min = inp.min;
+      else if (inp.mode === 'Valore minimo $') { const px = bars[bars.length - 1]?.c || 1; min = inp.usd / px; }
+      else { const qs = Float64Array.from(agg.slice(-30000), x => x.q).sort(); min = qs[Math.min(qs.length - 1, Math.floor(qs.length * (inp.pctl ?? 99.5) / 100))] || 1; }
+      let list = agg.filter(x => x.q >= min);
+      // 3) al massimo N per candela, i piu' grandi; con indice della candela per centrarli
+      let bi = 0;
+      const withBar = list.map(x => { while (bi + 1 < bars.length && bars[bi + 1].t <= x.t) bi++; return { ...x, i: bi }; });
+      if (inp.per > 0) {
+        const by = new Map<number, typeof withBar>();
+        for (const x of withBar) { const a = by.get(x.i); if (a) a.push(x); else by.set(x.i, [x]); }
+        list = [];
+        by.forEach(a => { a.sort((u, v) => v.q - u.q); list.push(...a.slice(0, inp.per)); });
+        list.sort((u, v) => u.t - v.t);
+      } else list = withBar;
+      const maxQ = list.reduce((m, x) => Math.max(m, x.q), min);
+      return { s: {}, plots: [], extra: { list, min, maxQ } };
     },
     draw: (d, out, inp) => {
-      const g = d.g, c = d.chart, t0 = c.tIdx(d.from - 1), t1 = c.tIdx(d.to + 1);
-      for (const b of out.extra.list) {
-        if (b.t < t0 || b.t > t1) continue;
-        const r = Math.max(3, Math.min(28, Math.sqrt(b.q / out.extra.min) * 5)), x = c.xt(b.t), y = d.y(b.p), col = b.s > 0 ? d.theme.up : d.theme.down;
-        g.fillStyle = hexA(col, 0.32); g.strokeStyle = col; g.lineWidth = 1.25;
-        g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.stroke();
-        if (inp.labels && r >= 11) { g.fillStyle = d.theme.text; g.font = '600 10px "JetBrains Mono", monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(fmtVol(b.q), x, y); }
+      const g = d.g, c = d.chart, t0 = c.tIdx(d.from - 1), t1 = c.tIdx(d.to + 1), { min, maxQ } = out.extra;
+      const vis = (out.extra.list as any[]).filter(b => b.t >= t0 && b.t <= t1);
+      const R = Math.min(inp.size, Math.max(5, d.bs * 1.1)), rMin = Math.max(2, R * 0.28);
+      // i piu' grandi sotto, i piccoli sopra: restano tutti visibili
+      vis.sort((a, b) => b.q - a.q);
+      const span = Math.log(maxQ / min) || 1;
+      for (const b of vis) {
+        const k = Math.max(0, Math.min(1, Math.log(b.q / min) / span));
+        const r = rMin + (R - rMin) * Math.sqrt(k);
+        const x = inp.pos === 'Orario esatto' ? c.xt(b.t) : d.x(b.i), y = d.y(b.p);
+        const col = b.s > 0 ? inp.cBuy || d.theme.up : inp.cSell || d.theme.down;
+        g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2);
+        if (inp.style === 'Punti') { g.fillStyle = hexA(col, 0.55 + 0.4 * k); g.fill(); }
+        else {
+          g.fillStyle = hexA(col, inp.style === 'Anelli' ? 0.06 : 0.14 + 0.22 * k); g.fill();
+          g.strokeStyle = hexA(col, 0.55 + 0.45 * k); g.lineWidth = inp.style === 'Anelli' ? 1.5 : 1; g.stroke();
+        }
+        if (inp.labels && k > 0.55 && r >= 8) {
+          g.font = '600 9.5px "JetBrains Mono", monospace'; g.textBaseline = 'middle'; g.textAlign = 'left';
+          const txt = fmtVol(b.q), tx = x + r + 3;
+          g.fillStyle = hexA(d.theme.bg, 0.75); g.fillRect(tx - 2, y - 6, g.measureText(txt).width + 4, 12);
+          g.fillStyle = col; g.fillText(txt, tx, y + 0.5);
+        }
       }
+    },
+    table: (out, _inp, chart) => {
+      const list = out.extra.list as any[], th = chart.theme, now = Date.now();
+      const win = (h: number) => { const r = list.filter(x => x.t > now - h * 3600_000); const b = r.filter(x => x.s > 0).reduce((a, x) => a + x.q, 0), s = r.filter(x => x.s < 0).reduce((a, x) => a + x.q, 0); return [`${h}h`, { t: fmtVol(b), c: th.up }, { t: fmtVol(s), c: th.down }, { t: (b - s >= 0 ? '+' : '−') + fmtVol(Math.abs(b - s)), c: b >= s ? th.up : th.down }, String(r.length)]; };
+      const top = [...list].sort((a, b) => b.q - a.q).slice(0, 3).map(x => [new Date(x.t).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', second: '2-digit' }), { t: x.s > 0 ? 'Acquisto' : 'Vendita', c: x.s > 0 ? th.up : th.down }, x.p.toFixed(2), { t: fmtVol(x.q), b: true }, '']);
+      return { title: `Big trades · soglia ${fmtVol(out.extra.min)}`, color: th.warn, head: ['', 'Acquisti', 'Vendite', 'Netto', 'N.'], rows: [win(1), win(4), win(24), [{ t: 'Più grandi', dim: true }, '', '', '', ''], ...top] as any };
     },
   },
   {

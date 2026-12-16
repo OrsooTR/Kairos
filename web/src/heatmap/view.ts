@@ -8,7 +8,7 @@ export interface HeatOpts {
   palette: string; gamma: number; cut: number; floor: number; auto: boolean; fixedMax: number; smooth: boolean; cellW: number;
   bubbles: boolean; bubbleMin: number; bubbleScale: number; bubbleLabels: boolean; bbo: boolean; ice: boolean; liq: boolean; spoof: boolean; walls: boolean;
   dom: boolean; profile: boolean; subVol: boolean; subImb: boolean; subPull: boolean; shift: number; cumDom: boolean;
-  bubbleStyle: 'flat' | '3d'; v: number;
+  bubbleStyle: 'flat' | '3d'; v: number; levelsOnly: boolean; levelMult: number;
 }
 /** Impostazioni predefinite: pulita, solo liquidita', bolle piatte, best bid/ask, iceberg e un sottopannello. */
 export const HM_OPTS_VERSION = 2;
@@ -16,7 +16,7 @@ export const DEFAULT_OPTS: HeatOpts = {
   palette: 'pro', gamma: 0.95, cut: 99.3, floor: 7, auto: true, fixedMax: 0, smooth: false, cellW: 2,
   bubbles: true, bubbleMin: 80, bubbleScale: 0.85, bubbleLabels: false, bbo: true, ice: false, liq: false, spoof: false, walls: false,
   dom: true, profile: false, subVol: true, subImb: false, subPull: false, shift: 0, cumDom: false,
-  bubbleStyle: 'flat', v: HM_OPTS_VERSION,
+  bubbleStyle: 'flat', v: HM_OPTS_VERSION, levelsOnly: true, levelMult: 3,
 };
 const UP = 'rgba(38,208,150,', DN = 'rgba(255,77,94,';
 const LBL = '600 9px Inter, sans-serif', LBL_C = '#5b6472';
@@ -197,12 +197,47 @@ export class HeatView {
     const floor = o.floor / 100, gam = o.gamma, LUT = this.lutA;
     if (this.off.width !== nc || this.off.height !== nr) { this.off.width = nc; this.off.height = nr; }
     const oc = this.off.getContext('2d')!, img = oc.createImageData(nc, nr), px = img.data;
+    // solo livelli: in ogni colonna di tempo restano le celle che superano N volte la liquidita' tipica (mediana)
+    // di quella colonna; il resto del book, il "rumore" intorno al prezzo, non si disegna. Un livello deve anche
+    // restare in piedi per un po' (almeno ~2 s o 2 colonne): gli ordini lampo non contano come livelli.
+    const lv = o.levelsOnly, mult = Math.max(1, o.levelMult || 3);
+    let keep: Uint8Array | null = null;
+    const thrC = new Float32Array(nc);
+    if (lv) {
+      const col = new Float32Array(nr);
+      for (let c = 0; c < nc; c++) {
+        const k = c * nr; let n = 0;
+        for (let r = 0; r < nr; r++) { const v = grid[k + r]; if (v > 0) col[n++] = v; }
+        if (!n) { thrC[c] = Infinity; continue; }
+        const sub = col.subarray(0, n); sub.sort();
+        thrC[c] = Math.max(sub[n >> 1] * mult, top * floor);
+      }
+      keep = new Uint8Array(N);
+      const minCols = Math.max(2, Math.ceil(2000 / dt));
+      for (let r = 0; r < nr; r++) {
+        let run = 0;
+        for (let c = 0; c <= nc; c++) {
+          const on = c < nc && grid[c * nr + r] >= thrC[c] && grid[c * nr + r] > 0;
+          if (on) { run++; continue; }
+          // la serie che arriva al bordo destro (tempo reale) si tiene anche se ancora corta
+          if (run && (run >= minCols || c === nc)) for (let q = c - run; q < c; q++) keep[q * nr + r] = 1;
+          run = 0;
+        }
+      }
+    }
     for (let c = 0; c < nc; c++) {
-      const k = c * nr;
+      const k = c * nr, thr = thrC[c];
       for (let r = 0; r < nr; r++) {
         const v = grid[k + r]; if (!v) continue;
-        let t = v / top; if (t > 1) t = 1;
-        t = Math.pow(t, gam); if (t < floor) continue;
+        let t: number;
+        if (keep) {
+          if (!keep[k + r]) continue;
+          // i livelli partono gia' visibili: scala dalla soglia al massimo
+          t = 0.32 + 0.68 * Math.pow(Math.min(1, (v - thr) / Math.max(1e-12, top - thr)), gam);
+        } else {
+          t = v / top; if (t > 1) t = 1;
+          t = Math.pow(t, gam); if (t < floor) continue;
+        }
         const li = Math.max(1, Math.round(t * 255)) * 4, pi = ((nr - 1 - r) * nc + c) * 4;
         px[pi] = LUT[li]; px[pi + 1] = LUT[li + 1]; px[pi + 2] = LUT[li + 2]; px[pi + 3] = 255;
       }

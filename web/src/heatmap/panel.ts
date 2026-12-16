@@ -193,6 +193,8 @@ export function mountHeatmap(host: HTMLElement, po: HeatPanelOpts = {}) {
     cells.onchange = () => { opts.cellW = +cells.value; changed(); };
     setEl.append(
       el('div', { class: 'hm-set-h' }, 'Heatmap'),
+    chk('Solo i livelli importanti', 'levelsOnly', 'Mostra solo gli ordini grandi rispetto alla liquidità tipica del momento e nasconde il resto del book'),
+    rng('Soglia dei livelli', 'levelMult', 1.5, 10, 0.5, v => v.toFixed(1) + '×', 'Un livello si vede se supera questo multiplo della liquidità mediana del book in quell\'istante'),
       el('label', { class: 'hm-row' }, el('span', {}, 'Colori'), pal),
       rng('Contrasto', 'gamma', 0.25, 1.5, 0.01, v => v.toFixed(2), 'Più basso = si vedono anche gli ordini piccoli'),
       rng('Saturazione', 'cut', 90, 100, 0.1, v => v.toFixed(1) + '°', 'Percentile delle celle che diventa il colore massimo'),

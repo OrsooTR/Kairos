@@ -1,5 +1,8 @@
 # Novità di Kairos
 
+## 0.12.1
+- Heatmap: di predefinito mostra **solo i livelli importanti**. In ogni istante restano gli ordini che superano di N volte la liquidità tipica del book (mediana, 3× di predefinito) e che restano in piedi almeno un paio di secondi; il resto del book e gli ordini lampo non si disegnano. Il nuovo «Soglia dei livelli» nelle impostazioni regola quanto devono essere grandi, «Solo i livelli importanti» spento torna alla heatmap completa
+
 ## 0.12.0
 - **Barre non temporali** su tutti i grafici: tick (N trade), volume (N contratti), range (N tick tra minimo e massimo), renko (mattoni di N tick, inversione dopo 2) e delta (si chiude quando acquisti meno vendite aggressive arrivano a ±N). Si costruiscono dai trade delle ultime ore (fino a 24, `kairos.aggHours`); prima di quella finestra range, renko e volume sono ricostruiti dalle barre a 1 minuto. Sui simboli senza trade usano i cambi di prezzo. Il countdown sull'asse mostra i tick mancanti in su e in giù (range), i trade o il volume che mancano
 - Nuovo selettore del tipo di barra (▾ accanto ai timeframe): tempo in secondi, minuti, ore e giorni, tutti i tipi non temporali con valori proposti e un campo per il valore libero. Clic destro su un valore per fissarlo nella barra in alto; preferiti separati tra Kairos e Kairos Futures. Si digitano anche `500t`, `1000v`, `8r`, `10rk`, `500dl`

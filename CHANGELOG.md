@@ -1,5 +1,8 @@
 # Novità di Kairos
 
+## 0.13.1
+- Il pulsante Intermarket nella barra in alto si vede sempre, con la scritta: nella 0.13.0 una vecchia regola grafica con lo stesso nome lo riduceva a un'icona di 22 pixel quasi invisibile. Sotto i 1650 pixel di larghezza Opzioni, Pannelli e Trading passano a sola icona per fargli posto; a 1366 pixel la barra ora ci sta tutta
+
 ## 0.13.0
 - **Analisi intermarket** (pulsante Intermarket in alto, Ctrl+Maiusc+I): l'asset di base confrontato con i mercati che hanno senso per lui, scelti in automatico (per l'oro: Dollar Index, argento, rendimento reale USA, USDJPY, minatori, S&P 500, platino; per l'EURUSD: DXY, sterlina, franco, DAX; per BTC: ETH, SOL, Nasdaq, dollaro, oro; per le azioni: Nasdaq, S&P 500 e le grandi USA…), più qualsiasi altro mercato aggiunto a mano. Modelli calcolati da soli su 15m, 1h, 4h o 1g e 250–1000 barre: correlazione di Pearson e Spearman, correlazione recente e mobile, beta e R², anticipo/ritardo dalla correlazione incrociata, causalità di Granger, cointegrazione di Engle-Granger con tempo di dimezzamento, z-score dello spread e divergenza recente. Ne esce un sentiment da −100 a +100 con la solidità delle prove e la spiegazione di ogni segnale, il grafico dell'andamento relativo, la correlazione mobile e lo spread. In Kairos Futures usa prima i contratti della watchlist
 - **Dollar Index continuo, senza gap**: ricostruito con la formula ICE dai 6 cambi tenendo ogni minuto (i cambi fermi restano sull'ultima chiusura, prima si perdevano i minuti in cui la corona svedese non scambiava) e con ogni candela che apre sulla chiusura della precedente, anche dopo il weekend. Storico a 1 minuto fino a 30 giorni e orario fino a 3 anni da Dukascopy

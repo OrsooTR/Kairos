@@ -763,7 +763,7 @@ body.no-anim * { transition: none !important; }
 .fp-h > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .topbar .fut-chip { flex-shrink: 1; min-width: 90px; }
 .fut-chip > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; }
-@media (max-width: 1750px) { .topbar .type-btn, .topbar .ind-btn, .topbar .hm-btn, .topbar .im-btn { font-size: 0; gap: 0; padding: 0 6px; } .topbar .hm-btn .hm-ico { margin: 0; } .topbar .mode-btn svg { display: none; } }
+@media (max-width: 1750px) { .topbar .type-btn, .topbar .ind-btn, .topbar .hm-btn { font-size: 0; gap: 0; padding: 0 6px; } .topbar .hm-btn .hm-ico { margin: 0; } .topbar .mode-btn svg { display: none; } }
 @media (max-width: 1350px) { .fut-chip .fut-acc { display: none; } }
 .modal-h .x { border: 0; background: none; color: var(--text-3); cursor: pointer; font-size: 14px; padding: 0 4px; }
 .modal-h .x:hover { color: var(--text); }
@@ -873,7 +873,7 @@ body.no-anim * { transition: none !important; }
 .im-two .im-card + .im-card { border-left: 1px solid var(--border); }
 .im-foot { grid-column: 1 / -1; background: var(--bg-canvas); padding: 8px 12px; font-size: 10.5px; line-height: 1.5; }
 .im-empty { padding: 40px; color: var(--text-3); }
-.tb-btn.im-btn.on { color: var(--text); background: var(--accent-soft); }
+.tb-btn.imk-btn.on { color: var(--text); background: var(--accent-soft); }
 @media (max-width: 1100px) { .im-body { grid-template-columns: 1fr; } .im-two { grid-template-columns: 1fr; } }
 
 .topbar > .tb-btn { flex-shrink: 0; }
@@ -885,3 +885,11 @@ body.no-anim * { transition: none !important; }
 .im-tr { grid-template-columns: minmax(140px, 1.6fr) repeat(5, minmax(60px, 0.8fr)) minmax(96px, 1.1fr) minmax(70px, 0.9fr) minmax(110px, 1.2fr) repeat(3, minmax(64px, 0.8fr)); min-width: 980px; }
 .im-tr > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 1100px) { .im-body { grid-template-columns: 1fr; grid-template-areas: 'sent' 'perf' 'tab' 'corr' 'spr' 'foot'; } }
+
+/* Intermarket resta sempre scritto: e' una scheda, non un'icona; per fargli posto si compattano gli altri pulsanti */
+.topbar .tb-btn.imk-btn { color: var(--text); border-color: var(--border-strong); font-size: 12px; }
+.topbar .tb-btn.imk-btn.on { border-color: var(--accent); background: var(--accent-soft); }
+@media (max-width: 1750px) { .topbar .imk-btn svg { display: none; } }
+@media (max-width: 1650px) { .topbar .opt-btn, .topbar .pan-btn, .topbar .trd-btn { font-size: 0; gap: 0; padding: 0 6px; } }
+@media (max-width: 1450px) { .topbar .tb-sep { margin: 0 2px; } .topbar > .tb-btn { padding: 0 5px; } .topbar .tf-group .tb-btn { padding: 0 6px; } }
+@media (max-width: 1300px) { .topbar .brand { font-size: 0; } .topbar .brand img { margin: 0; } }

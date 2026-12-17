@@ -1,5 +1,11 @@
 # Novità di Kairos
 
+## 0.13.3
+- Materie prime: l'oro della watchlist è XAUUSDT di Binance (book reale, trade con lato aggressore) al posto dello spot. Nelle liste già create lo spot viene sostituito nella stessa posizione e il doppione eventuale sparisce
+- I perpetual sui metalli (XAUUSDT, XAGUSDT di Binance e Bybit) stanno nel gruppo Materie prime, non tra le Crypto
+- Analisi intermarket: per l'oro usa per primo XAUUSDT di Binance
+- Corretto: la watchlist predefinita non viene più riproposta dopo che è stata creata
+
 ## 0.13.2
 - Corretto: dopo un aggiornamento la finestra di Kairos poteva continuare a mostrare l'interfaccia della versione precedente, perché la sua cache teneva la pagina vecchia (per questo il pulsante Intermarket e la nuova watchlist non comparivano). Ora la pagina si ricontrolla sempre, la finestra si apre con un indirizzo diverso a ogni versione e, se la pagina non coincide con la versione del server, si ricarica da sola
 - Se all'avvio trova un Kairos di un'altra versione ancora acceso (per esempio nell'area di notifica), lo spegne e riparte con quella aggiornata

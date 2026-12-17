@@ -106,10 +106,16 @@ class App {
     registerScripts(await api.scripts().catch(() => []) as Script[], THEMES_PALETTE);
     this.state = this.defaults(saved);
     if (FUT) await this.seedFutures();
-    else if ((this.state as any).watchV !== 1 && !this.sideOnly && !this.detached) {
+    else if (!(this.state as any).watchV && !this.sideOnly && !this.detached) {
       // 0.13: watchlist essenziale per categoria (forex, materie prime, indici, crypto, azioni) al posto della lista lunga
       const d = await getJSON<{ watch: string[] }>('/api/watch/defaults').catch(() => null);
       if (d?.watch?.length) { this.state.watch = d.watch; (this.state as any).watchV = 1; setTimeout(() => this.save(), 4000); }
+    }
+    if (!FUT && (this.state as any).watchV === 1 && !this.sideOnly && !this.detached) {
+      // 0.13.3: in Materie prime l'oro di Binance (book reale) al posto dello spot, nella stessa posizione
+      const w = this.state.watch, i = w.indexOf('spot:XAUUSD');
+      if (i >= 0) { const rest = w.filter(k => k !== 'binance:XAUUSDT'); rest[rest.indexOf('spot:XAUUSD')] = 'binance:XAUUSDT'; this.state.watch = rest; }
+      (this.state as any).watchV = 2; setTimeout(() => this.save(), 4000);
     }
     // simboli del catalogo (crypto, azioni, indici...) usati nei grafici, in watchlist o nelle finestre staccate
     const need = new Set<string>([...(this.state.charts || []).map(c => c.sym), ...(this.state.watch || [])]);

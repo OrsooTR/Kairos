@@ -40,6 +40,7 @@ for (const [g, roots] of [
 ] as const) for (const r of roots.split(' ')) FUT_ROOT[r] = g;
 export function wlGroup(s: SymbolInfo): string {
   if (s.cat === 'future') return FUT_ROOT[(s as any).root || ''] || 'other';
+  if (/^X(AU|AG|PT|PD)/.test(s.name.toUpperCase())) return 'cmd';     // oro e argento anche dai perpetual crypto
   switch (s.cat) {
     case 'fx': return 'fx';
     case 'metal': case 'commodity': return 'cmd';

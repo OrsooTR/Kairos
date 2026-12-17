@@ -315,7 +315,7 @@ def create_app(cfg: dict, demo: bool) -> FastAPI:
     WATCH_DEFAULT = [
         "ctx:DXY",
         "mkt:EURUSD", "mkt:GBPUSD", "mkt:USDJPY", "mkt:AUDUSD", "mkt:USDCHF",
-        "spot:XAUUSD", "mkt:XAGUSD", "mkt:WTICOUSD", "mkt:NATGASUSD", "mkt:XCUUSD",
+        "binance:XAUUSDT", "mkt:XAGUSD", "mkt:WTICOUSD", "mkt:NATGASUSD", "mkt:XCUUSD",
         "mkt:SPX500USD", "mkt:NAS100USD",
         "bperp:BTCUSDT", "bperp:ETHUSDT", "bperp:SOLUSDT",
         "us:AAPL", "us:NVDA", "us:MSFT", "us:TSLA",
@@ -339,8 +339,12 @@ def create_app(cfg: dict, demo: bool) -> FastAPI:
                 continue
             if k.startswith(("bperp:", "us:")) or core.catalog.info(k) is not None:
                 out.append(k)
-        if "spot:XAUUSD" not in out and core.catalog.info("mkt:XAUUSD") is not None:
-            out.insert(out.index("mkt:XAGUSD") if "mkt:XAGUSD" in out else len(out), "mkt:XAUUSD")
+        if "binance:XAUUSDT" not in out:
+            # senza il feed Binance dell'oro: perpetual dal catalogo crypto, poi spot
+            for alt in ("bperp:XAUUSDT", "bybit:XAUUSDT", "spot:XAUUSD", "mkt:XAUUSD"):
+                if (alt.startswith("bperp:") and "bperp" in core.feeds) or core.catalog.info(alt) is not None:
+                    out.insert(out.index("mkt:XAGUSD") if "mkt:XAGUSD" in out else len(out), alt)
+                    break
         return {"watch": out}
 
     @app.get("/api/symbols")

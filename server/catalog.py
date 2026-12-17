@@ -14,7 +14,9 @@ def _fixed(sym: dict) -> dict:
     """Simboli delle fonti storiche (oro spot, perpetual, contesto, demo) nello stesso formato del catalogo."""
     key, name = sym["key"], sym["name"]
     src = key.split(":", 1)[0]
-    if src in ("binance", "bybit"):
+    if src in ("binance", "bybit") and name.startswith(("XAU", "XAG", "XPT", "XPD")):
+        cat, icon = "metal", {"t": "metal", "a": name[:3]}
+    elif src in ("binance", "bybit"):
         cat, icon = "perp", {"t": "coin", "a": name[:-4] if name.endswith("USDT") else name}
     elif src == "demo":
         cat, icon = "metal", {"t": "metal", "a": "XAU"}

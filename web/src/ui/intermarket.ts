@@ -42,7 +42,7 @@ export function assetId(s: SymbolInfo): string {
 }
 
 const CAND: Record<string, string[]> = {
-  DXY: ['ctx:DXY'], XAU: ['spot:XAUUSD', 'mkt:XAUUSD'], XAG: ['mkt:XAGUSD', 'ctx:XAGUSD'], XPT: ['mkt:XPTUSD'], XPD: ['mkt:XPDUSD'], XCU: ['mkt:XCUUSD'],
+  DXY: ['ctx:DXY'], XAU: ['binance:XAUUSDT', 'bperp:XAUUSDT', 'bybit:XAUUSDT', 'spot:XAUUSD', 'mkt:XAUUSD'], XAG: ['mkt:XAGUSD', 'ctx:XAGUSD'], XPT: ['mkt:XPTUSD'], XPD: ['mkt:XPDUSD'], XCU: ['mkt:XCUUSD'],
   SPX: ['mkt:SPX500USD', 'ctx:US500', 'us:SPY'], NAS: ['mkt:NAS100USD', 'us:QQQ'], DJI: ['mkt:US30USD', 'us:DIA'], RUT: ['mkt:US2000USD', 'us:IWM'], DAX: ['mkt:DE30EUR', 'mkt:DE40EUR'],
   WTI: ['mkt:WTICOUSD', 'us:USO'], BRENT: ['mkt:BCOUSD'], NG: ['mkt:NATGASUSD', 'us:UNG'], US10Y: ['ctx:US10Y'], REAL10Y: ['ctx:US10Y_REAL'], TLT: ['us:TLT'], GDX: ['us:GDX'],
   BTC: ['bperp:BTCUSDT', 'bspot:BTCUSDT'], ETH: ['bperp:ETHUSDT', 'bspot:ETHUSDT'], SOL: ['bperp:SOLUSDT', 'bspot:SOLUSDT'],

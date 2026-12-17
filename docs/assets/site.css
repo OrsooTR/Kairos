@@ -161,3 +161,5 @@ footer p { margin: 0; max-width: 80ch; }
 }
 .hero .lede, .hero .facts { text-shadow: 0 0 14px #000, 0 0 2px #000; }
 .shot-cap[hidden] { display: none; }
+
+@media (max-width: 560px) { .seg { flex-wrap: wrap; } .seg button { padding: 8px 12px; font-size: 14px; } }

@@ -1,5 +1,10 @@
 # Novità di Kairos
 
+## 0.13.4
+- Dollar Index: se lo storico orario di Dukascopy non arriva, si usano i 30 giorni a 1 minuto (prima restavano solo 5 giorni, e l'analisi intermarket a 1h trovava poche barre)
+- Analisi intermarket: nei grafici le linee passano sopra le ore in cui un mercato è chiuso (weekend del forex) invece di spezzarsi; «in linea» solo per divergenze sotto 0,25σ, coerente con la freccia del segnale
+- Sito: nuova schermata Intermarket, schermata Mercati aggiornata, funzioni nuove (barre non temporali, trading dal grafico, heatmap solo livelli e registrata in background, Dollar Index continuo, watchlist per categorie)
+
 ## 0.13.3
 - Materie prime: l'oro della watchlist è XAUUSDT di Binance (book reale, trade con lato aggressore) al posto dello spot. Nelle liste già create lo spot viene sostituito nella stessa posizione e il doppione eventuale sparisce
 - I perpetual sui metalli (XAUUSDT, XAGUSDT di Binance e Bybit) stanno nel gruppo Materie prime, non tra le Crypto

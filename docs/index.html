@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kairos · charting, order flow e futures per Windows, gratis e open source</title>
-<meta name="description" content="Kairos è un'app gratuita e open source per Windows: grafici con 69 indicatori, order flow, heatmap della liquidità e Kairos Futures con ordini diretti su Rithmic, Tradovate, ProjectX, Interactive Brokers e Sierra Chart.">
+<meta name="description" content="Kairos è un'app gratuita e open source per Windows: grafici con 69 indicatori e barre tick, range e renko, order flow, heatmap della liquidità, analisi intermarket e Kairos Futures con ordini diretti su Rithmic, Tradovate, ProjectX, Interactive Brokers e Sierra Chart.">
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="assets/img/icon.png">
 <meta property="og:type" content="website">
@@ -44,7 +44,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Scarica per Windows</a>
         <a class="btn ghost" href="https://github.com/OrsooTR/Kairos">Codice su GitHub</a>
       </div>
-      <p class="facts">Versione <b data-version>0.13.3</b>, per Windows 10 e 11 a 64 bit. Il launcher pesa 123 KB e installa il resto da solo.</p>
+      <p class="facts">Versione <b data-version>0.13.4</b>, per Windows 10 e 11 a 64 bit. Il launcher pesa 123 KB e installa il resto da solo.</p>
     </div>
   </section>
 
@@ -52,25 +52,30 @@
     <div class="modes-head">
       <h2 id="modi">Due app in una finestra</h2>
       <div class="seg" role="tablist" aria-label="Modalità">
-        <button role="tab" aria-selected="true" data-k="markets" data-alt="Kairos in modalità mercati: grafico di XAUUSDT con VWAP, volume e CVD, watchlist, depth of market e time and sales">Mercati</button>
+        <button role="tab" aria-selected="true" data-k="markets" data-alt="Kairos in modalità mercati: grafico di XAUUSDT con VWAP, volume e CVD, watchlist per categorie, depth of market e time and sales">Mercati</button>
         <button role="tab" aria-selected="false" data-k="futures" data-alt="Kairos Futures: grafico di ES con ordini sul grafico e SuperDOM con click trading">Futures</button>
-        <button role="tab" aria-selected="false" data-k="heatmap" data-alt="Heatmap della liquidità costruita sul book di livello 2 del feed futures, con bolle dei volumi e profilo del book">Heatmap</button>
+        <button role="tab" aria-selected="false" data-k="heatmap" data-alt="Heatmap della liquidità con i soli livelli importanti del book di livello 2 del feed futures, bolle dei volumi e book a destra">Heatmap</button>
+        <button role="tab" aria-selected="false" data-k="intermarket" data-alt="Analisi intermarket dell'oro con Dollar Index, argento e USDJPY: sentiment, segnali, tabella dei modelli, andamento relativo, correlazione mobile e spread">Intermarket</button>
       </div>
     </div>
     <figure class="shot" style="margin:0">
-      <img id="shot-img" src="assets/img/markets.webp" width="2400" height="1410" alt="Kairos in modalità mercati: grafico di XAUUSDT con VWAP, volume e CVD, watchlist, depth of market e time and sales">
+      <img id="shot-img" src="assets/img/markets.webp" width="2400" height="1410" alt="Kairos in modalità mercati: grafico di XAUUSDT con VWAP, volume e CVD, watchlist per categorie, depth of market e time and sales">
     </figure>
     <div class="shot-cap" data-cap="markets">
-      <p><strong>Mercati.</strong> Forex, metalli, indici, crypto e azioni USA con dati gratuiti. Sull'oro spot arriva il flusso dei trade dei perpetual XAUUSDT, spostato della basis, così hai volume, delta e footprint anche dove lo spot non ne ha.</p>
+      <p><strong>Mercati.</strong> Forex, materie prime, indici, crypto e azioni USA con dati gratuiti, in una watchlist divisa per categorie. Per l'oro c'è XAUUSDT di Binance, con book e trade reali; sullo spot arriva lo stesso flusso spostato della basis, così hai volume, delta e footprint anche lì.</p>
       <p>Ordini dal grafico e dal ticket a un clic su OANDA o Interactive Brokers, con stop e target trascinabili. I conti reali restano bloccati finché non li sblocchi tu.</p>
     </div>
     <div class="shot-cap" data-cap="futures" hidden>
       <p><strong>Kairos Futures.</strong> Una modalità separata, con colori, watchlist e disposizione proprie. Si apre solo con un data feed collegato: book di livello 2 e trade con il lato dell'aggressore arrivano dalla tua piattaforma.</p>
       <p>Grafico e SuperDOM, niente altro a schermo: ordini dal grafico con B e S sul mirino o Ctrl+clic, click trading sul DOM, tutti i tipi di ordine e bracket ATM con più target, breakeven e trailing. Nello screenshot il feed è quello dimostrativo incluso nell'app.</p>
     </div>
+    <div class="shot-cap" data-cap="intermarket" hidden>
+      <p><strong>Analisi intermarket.</strong> Scegli un asset e Kairos propone i mercati che ha senso confrontare: per l'oro il Dollar Index, l'argento, il rendimento reale USA e USDJPY, non l'EURUSD. Correlazioni, beta, anticipo e ritardo, causalità di Granger, cointegrazione, z-score dello spread e divergenze si calcolano da soli.</p>
+      <p>Il risultato è un sentiment da −100 a +100, con la solidità delle prove e la spiegazione di ogni segnale. È statistica sul passato, non una previsione: con relazioni deboli il punteggio resta vicino a zero. Nello screenshot i dati sono simulati.</p>
+    </div>
     <div class="shot-cap" data-cap="heatmap" hidden>
-      <p><strong>Heatmap della liquidità.</strong> Il book completo nel tempo, un livello per tick, con le bolle dei volumi eseguiti, il profilo del book e la vista 3D.</p>
-      <p>Segna muri, ordini ritirati e iceberg. Sui futures si costruisce sul book del tuo feed, sulle crypto sui book di Binance e Bybit.</p>
+      <p><strong>Heatmap della liquidità.</strong> Il book nel tempo, un livello per tick. Di predefinito mostra solo i livelli importanti, cioè gli ordini molto più grandi della liquidità tipica rimasti nel book per qualche secondo, con le bolle dei volumi eseguiti; la heatmap completa e la vista 3D sono a un clic.</p>
+      <p>Kairos registra il book in background mentre è acceso, quindi quando apri il pannello trovi già la storia. Sui futures si costruisce sul book del tuo feed, sulle crypto su quelli di Binance e Bybit.</p>
     </div>
   </section>
 
@@ -86,7 +91,7 @@
           <ul>
             <li>Candele, barre, Heikin Ashi, linea, area e footprint bid per ask con imbalance e POC per barra</li>
             <li>Timeframe da 1 secondo a 1 settimana, anche personalizzati</li>
-            <li>Barre tick, volume, range, renko e delta</li>
+            <li>Barre tick, volume, range, renko e delta, su tutti i mercati</li>
             <li>69 indicatori, ognuno con una scheda che spiega come funziona e come si usa</li>
             <li>14 strumenti di disegno, replay di mercato, griglie da 1, 2 o 4 grafici</li>
             <li>Editor di indicatori e strategie in JavaScript con backtest</li>
@@ -96,7 +101,7 @@
           <h3>Order flow e liquidità</h3>
           <ul>
             <li>Volume, delta, CVD, big trades e time and sales con il lato dell'aggressore</li>
-            <li>Heatmap della liquidità in stile Bookmap con vista 3D</li>
+            <li>Heatmap della liquidità in stile Bookmap, registrata in background, con i soli livelli importanti o il book completo e la vista 3D</li>
             <li>Profili di volume e TPO, VWAP ancorati, livelli di sessione</li>
             <li>Muri nel book, iceberg e liquidazioni dei perpetual</li>
           </ul>
@@ -106,12 +111,15 @@
           <ul>
             <li>Calendario economico con lo scenario long o short previsto prima di ogni uscita e il verdetto quando esce il dato</li>
             <li>Dati effettivi delle principali uscite USA dalle serie ufficiali FRED</li>
+            <li>Analisi intermarket con mercati consigliati per ogni asset, sette modelli statistici e un sentiment spiegato</li>
+            <li>Dollar Index continuo, ricostruito ogni minuto dai sei cambi, senza buchi né gap di apertura</li>
             <li>Opzioni, COT della CFTC, derivati e correlazioni</li>
           </ul>
         </div>
         <div class="group">
           <h3>Lavoro di tutti i giorni</h3>
           <ul>
+            <li>Watchlist per categorie: forex, materie prime, indici, crypto, azioni</li>
             <li>Pannelli che si agganciano dove li trascini, o si staccano su un altro monitor</li>
             <li>Alert su prezzo, trendline e indicatori, anche su Telegram</li>
             <li>Journal dei trade con screenshot automatico e statistiche</li>
@@ -150,6 +158,7 @@
               <li>Validità giornaliera, fino a revoca, IOC e FOK</li>
               <li>Template ATM con stop, fino a sei target, breakeven e trailing dello stop</li>
               <li>Quello che la piattaforma non offre lo gestisce Kairos sui prezzi del feed</li>
+              <li>Ordini dal grafico: B e S sul mirino o Ctrl+clic, limit o stop scelti in base al lato</li>
             </ul>
           </div>
           <div class="group">
@@ -183,7 +192,8 @@
             <tr><td>Forex, metalli, indici, materie prime, obbligazioni</td><td>OANDA, oppure Swissquote e Dukascopy</td><td>Conto demo OANDA gratuito per tick e storico completi; senza conto bastano Swissquote e Dukascopy</td></tr>
             <tr><td>Crypto spot e perpetual</td><td>Binance e Bybit</td><td>Nessuno</td></tr>
             <tr><td>Azioni ed ETF USA</td><td>Alpaca (IEX)</td><td>Conto paper gratuito</td></tr>
-            <tr><td>Order flow sull'oro</td><td>Perpetual XAUUSDT di Binance e Bybit</td><td>Nessuno</td></tr>
+            <tr><td>Oro con book e order flow reali</td><td>Perpetual XAUUSDT di Binance e Bybit</td><td>Nessuno</td></tr>
+            <tr><td>Dollar Index</td><td>Ricostruito dai sei cambi ICE (Dukascopy e Swissquote, oppure OANDA)</td><td>Nessuno</td></tr>
             <tr><td>Calendario e dati macro</td><td>Calendario economico pubblico, FRED, CFTC</td><td>Nessuno</td></tr>
           </tbody>
         </table>
@@ -243,7 +253,7 @@
       <div class="box">
         <h2 id="t-risk">Prima di fare trading</h2>
         <p>Futures, forex, CFD e crypto con leva sono ad alto rischio. Puoi perdere rapidamente il capitale e, con i futures, anche più del capitale versato. I risultati passati e quelli ottenuti in simulazione non garantiscono risultati futuri.</p>
-        <p>Kairos è un software di analisi e di invio ordini. Non è un broker, non custodisce denaro e non dà consulenza in materia di investimenti: indicatori, segnali e verdetti sulle notizie sono calcoli automatici a scopo informativo, non raccomandazioni personalizzate. Il software è fornito così com'è, senza garanzie; prova ogni funzione sul conto simulato prima di usarla con denaro reale e verifica sempre gli ordini sulla piattaforma del tuo broker.</p>
+        <p>Kairos è un software di analisi e di invio ordini. Non è un broker, non custodisce denaro e non dà consulenza in materia di investimenti: indicatori, segnali, sentiment intermarket e verdetti sulle notizie sono calcoli automatici a scopo informativo, non raccomandazioni personalizzate. Il software è fornito così com'è, senza garanzie; prova ogni funzione sul conto simulato prima di usarla con denaro reale e verifica sempre gli ordini sulla piattaforma del tuo broker.</p>
         <p style="margin:0"><a href="note-legali.html">Leggi le note legali complete</a>, con privacy, licenze e marchi.</p>
       </div>
     </div>

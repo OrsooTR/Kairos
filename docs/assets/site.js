@@ -118,7 +118,7 @@
       const n = bs[(i + (e.key === 'ArrowRight' ? 1 : bs.length - 1)) % bs.length]; n.focus(); n.click();
     });
     // precarica gli altri screenshot quando la pagina e' ferma
-    addEventListener('load', () => setTimeout(() => ['futures', 'heatmap'].forEach(k => { pre[k] = new Image(); pre[k].src = `assets/img/${k}.webp`; }), 800));
+    addEventListener('load', () => setTimeout(() => ['futures', 'heatmap', 'intermarket'].forEach(k => { pre[k] = new Image(); pre[k].src = `assets/img/${k}.webp`; }), 800));
   }
 
   // ------------------------------------------------------------ versione pubblicata sul repo (la stessa che legge il launcher)

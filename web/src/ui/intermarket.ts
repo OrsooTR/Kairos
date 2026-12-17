@@ -136,7 +136,7 @@ export async function suggestPeers(base: SymbolInfo, ctx: ImCtx): Promise<Peer[]
 const COLS = ['#5aa9ff', '#f5a524', '#b48cff', '#3fd0c9', '#ff7a9c', '#9bd35a'];
 function css(v: string, d: string) { return getComputedStyle(document.body).getPropertyValue(v).trim() || d; }
 interface Line { name: string; color: string; v: number[]; width?: number; }
-function lineChart(cv: HTMLCanvasElement, t: number[], lines: Line[], o: { zero?: boolean; bands?: number[]; fmt?: (x: number) => string; min?: number; max?: number } = {}) {
+function lineChart(cv: HTMLCanvasElement, t: number[], lines: Line[], o: { zero?: boolean; bands?: number[]; fmt?: (x: number) => string; min?: number; max?: number; connect?: boolean } = {}) {
   const dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
   if (!W || !H) return;
   cv.width = W * dpr; cv.height = H * dpr;
@@ -169,7 +169,8 @@ function lineChart(cv: HTMLCanvasElement, t: number[], lines: Line[], o: { zero?
   }
   for (const l of lines) {
     g.strokeStyle = l.color; g.lineWidth = l.width || 1.4; g.beginPath(); let on = false;
-    l.v.forEach((v, i) => { if (!(v === v)) { on = false; return; } if (!on) { g.moveTo(X(i), Y(v)); on = true; } else g.lineTo(X(i), Y(v)); });
+    // connect: la linea passa sopra le ore in cui quel mercato e' chiuso (weekend del forex) invece di spezzarsi
+    l.v.forEach((v, i) => { if (!(v === v)) { if (!o.connect) on = false; return; } if (!on) { g.moveTo(X(i), Y(v)); on = true; } else g.lineTo(X(i), Y(v)); });
     g.stroke();
     const last = [...l.v].reverse().find(v => v === v);
     if (last !== undefined) { g.fillStyle = l.color; g.fillRect(L + pw + 1, Y(last) - 1, 4, 2); }
@@ -350,7 +351,7 @@ export function openIntermarket(ctx: ImCtx, startKey?: string) {
           let b0 = NaN; const v = t.map(tt => { const c = m.get(tt); if (c === undefined) return NaN; if (!(b0 === b0)) b0 = c; return (c / b0) * 100; });
           lines.push({ name: x.p.name, color: x.col, v });
         }
-        lineChart(perf, t, lines, { fmt: x => fmtNum(x, 1) });
+        lineChart(perf, t, lines, { fmt: x => fmtNum(x, 1), connect: true });
       }
       if (res.length && series) {
         // ogni coppia ha i suoi istanti comuni: riporto la correlazione mobile sul tempo della base
@@ -358,7 +359,7 @@ export function openIntermarket(ctx: ImCtx, startKey?: string) {
         lineChart(corr, t, res.map(x => {
           const tt = ((x.r as any).t as number[]).slice(1), m = new Map(tt.map((v, i) => [v, x.r.rollCorr[i]]));
           return { name: x.p.name, color: x.col, v: t.map(v => m.get(v) ?? NaN) };
-        }), { min: -1, max: 1, zero: true, bands: [-0.5, 0.5] });
+        }), { min: -1, max: 1, zero: true, bands: [-0.5, 0.5], connect: true });
       }
       if (fr) lineChart(spread, fr.t, [{ name: 'z', color: COLS[all().indexOf(fp!) % COLS.length], v: fr.spreadZ }], { zero: true, bands: [-2, 2], fmt: x => fmtNum(x, 1) });
     });

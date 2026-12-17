@@ -173,7 +173,7 @@ export function analyzePair(baseC: number[], peerC: number[], opt: { recent?: nu
   if (Math.abs(rho) > sig) {
     const s = -tanh(div / 1.5);
     signals.push({ name: 'Divergenza', s, w: Math.max(0.05, r2) * 1.2,
-      text: Math.abs(div) < 0.5 ? `${B} in linea con quanto implica ${P}` : `${B} ${div > 0 ? 'sopra' : 'sotto'} di ${f(Math.abs(div), 1)}σ rispetto a quanto implica ${P} nelle ultime ${m} barre: rientro ${div > 0 ? 'ribassista' : 'rialzista'}` });
+      text: Math.abs(div) < 0.25 ? `${B} in linea con quanto implica ${P}` : `${B} ${div > 0 ? 'sopra' : 'sotto'} di ${f(Math.abs(div), 1)}σ rispetto a quanto implica ${P} nelle ultime ${m} barre: rientro ${div > 0 ? 'ribassista' : 'rialzista'}` });
   }
   // 2) valore relativo: distanza dall'equilibrio di lungo periodo, pesata da quanto e' stabile (cointegrazione)
   {

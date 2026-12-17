@@ -404,8 +404,10 @@ class ContextFeed(Feed):
                 rows = self._dxy_hourly()
                 if end:
                     rows = [b for b in rows if b["t"] <= end]
-                if rows:
-                    return (resample(rows, tf) if tf != 3600 else rows)[-limit:]
+                out = (resample(rows, tf) if tf != 3600 else rows)[-limit:]
+                # se le candele orarie non arrivano (o sono poche) si ripiega sui 30 giorni a 1 minuto
+                if len(out) >= min(limit, 24 * 25 * 3600 // tf):
+                    return out
             await self._ensure_dxy(max(2, min(30, int(span_days) + 2)), 0)
         src = self.m1.get(sym, {})
         rows = [src[k] for k in sorted(src) if not end or k <= end]

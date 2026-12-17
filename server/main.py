@@ -1003,6 +1003,17 @@ def create_app(cfg: dict, demo: bool) -> FastAPI:
         asyncio.get_running_loop().call_later(0.4, os._exit, 0)
         return {"ok": True}
 
+    @app.middleware("http")
+    async def no_stale_ui(request, call_next):
+        """La finestra di Kairos ha una cache propria: senza questi header teneva la pagina della versione precedente
+        anche dopo un aggiornamento. La pagina e i file senza hash si ricontrollano sempre; quelli con l'hash nel nome
+        (assets/) non cambiano mai e restano in cache."""
+        resp = await call_next(request)
+        path = request.url.path
+        if not path.startswith("/api/") and not path.startswith("/ws/"):
+            resp.headers["Cache-Control"] = "public, max-age=31536000, immutable" if path.startswith("/assets/") else "no-cache, must-revalidate"
+        return resp
+
     if WEB_DIST.exists():
         app.mount("/", StaticFiles(directory=WEB_DIST, html=True), name="web")
 

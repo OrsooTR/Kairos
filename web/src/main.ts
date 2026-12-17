@@ -41,6 +41,13 @@ import type { CatRes } from './ui/symsearch';
 /** Modalita' dell'app: mercati (predefinita) o Kairos Futures, con stato, pannelli e aspetto separati. */
 const QS = new URLSearchParams(location.search);
 const FUT = QS.get('mode') === 'futures';
+declare const __APP_VERSION__: string;
+// pagina rimasta in cache da una versione precedente: si ricarica una volta con l'indirizzo della versione del server
+getJSON<{ version?: string }>('/api/status').then(st => {
+  if (!st?.version || st.version === 'dev' || st.version === __APP_VERSION__) { try { sessionStorage.removeItem('kairos.vreload'); } catch { /* */ } return; }
+  try { if (sessionStorage.getItem('kairos.vreload') === st.version) return; sessionStorage.setItem('kairos.vreload', st.version); } catch { /* */ }
+  const u = new URL(location.href); u.searchParams.set('v', st.version); location.replace(u.toString());
+}).catch(() => { /* */ });
 /** Ordine dal grafico: limit dalla parte favorevole del prezzo, stop dalla parte opposta. */
 function chartOrderType(c: Chart, p: number, side: 1 | -1): 'limit' | 'stop' {
   const ref = side > 0 ? (c.ask > 0 ? c.ask : c.bars[c.bars.length - 1]?.c) : (c.bid > 0 ? c.bid : c.bars[c.bars.length - 1]?.c);

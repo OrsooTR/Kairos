@@ -92,7 +92,7 @@ class Api:
                 pos = {"x": int(float(x)) - 40, "y": int(float(y)) - 16}
         except (TypeError, ValueError):
             pos = {}
-        win = webview.create_window(title[:80] or "Kairos", f"{self.url}/?{q}", js_api=self, width=w, height=h,
+        win = webview.create_window(title[:80] or "Kairos", f"{self.url}/?{q}&v={APP_VERSION}", js_api=self, width=w, height=h,
                                     min_size=mn, background_color="#000000", **pos)
 
         def shown():
@@ -247,6 +247,20 @@ def main() -> None:
     _windows_identity()
 
     server = thread = core = None
+    if _port_open(port):
+        # un Kairos rimasto acceso (es. nell'area di notifica) con una versione diversa: lo spengo e riparto aggiornato
+        try:
+            import urllib.request
+            with urllib.request.urlopen(f"{url}/api/status", timeout=3) as r:
+                running = json.loads(r.read().decode("utf-8")).get("version")
+            if running and running != APP_VERSION:
+                print(f"Kairos {running} ancora acceso: lo riavvio con la {APP_VERSION}", flush=True)
+                urllib.request.urlopen(urllib.request.Request(f"{url}/api/shutdown", data=b"", method="POST"), timeout=3).read()
+                t0 = time.time()
+                while _port_open(port) and time.time() - t0 < 15:
+                    time.sleep(0.2)
+        except Exception:
+            pass
     if not _port_open(port):
         server, thread, core = _start_server(cfg, port, args.demo or os.environ.get("KAIROS_DEMO") == "1")
         t0 = time.time()
@@ -273,7 +287,7 @@ def main() -> None:
 
     window = webview.create_window(
         "Kairos",
-        url,
+        f"{url}/?v={APP_VERSION}",   # indirizzo diverso a ogni versione: la cache della finestra non puo' servire la pagina vecchia
         js_api=Api(url),
         width=st["width"],
         height=st["height"],

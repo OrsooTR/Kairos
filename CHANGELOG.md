@@ -1,5 +1,9 @@
 # Novità di Kairos
 
+## 0.13.2
+- Corretto: dopo un aggiornamento la finestra di Kairos poteva continuare a mostrare l'interfaccia della versione precedente, perché la sua cache teneva la pagina vecchia (per questo il pulsante Intermarket e la nuova watchlist non comparivano). Ora la pagina si ricontrolla sempre, la finestra si apre con un indirizzo diverso a ogni versione e, se la pagina non coincide con la versione del server, si ricarica da sola
+- Se all'avvio trova un Kairos di un'altra versione ancora acceso (per esempio nell'area di notifica), lo spegne e riparte con quella aggiornata
+
 ## 0.13.1
 - Il pulsante Intermarket nella barra in alto si vede sempre, con la scritta: nella 0.13.0 una vecchia regola grafica con lo stesso nome lo riduceva a un'icona di 22 pixel quasi invisibile. Sotto i 1650 pixel di larghezza Opzioni, Pannelli e Trading passano a sola icona per fargli posto; a 1366 pixel la barra ora ci sta tutta
 

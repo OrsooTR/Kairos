@@ -92,7 +92,8 @@ class Catalog:
     def info(self, key: str) -> dict | None:
         for s in self.app.symbols():
             if s["key"] == key:
-                return s
+                fx = _fixed(s)
+                return {**s, "cat": s.get("cat") or fx["cat"], "icon": s.get("icon") or fx["icon"]}
         src, _, name = key.partition(":")
         f = self.app.feeds.get(src)
         if f is not None and hasattr(f, "info"):

@@ -27,6 +27,30 @@ export interface Panel { id: string; title: string; icon: string; mount(b: HTMLE
 const fmtFor = (s: SymbolInfo | null) => (p: number) => fmtPrice(p, s?.digits ?? 2);
 
 // ------------------------------------------------------------------ watchlist
+/** Gruppi della watchlist per categoria di asset. */
+export const WL_GROUPS: [string, string][] = [
+  ['fx', 'Forex'], ['cmd', 'Materie prime'], ['idx', 'Indici e macro'], ['cry', 'Crypto'], ['stk', 'Azioni ed ETF'],
+  ['f-idx', 'Futures su indici'], ['f-met', 'Futures sui metalli'], ['f-en', 'Futures sull\'energia'], ['f-rate', 'Futures sui tassi'],
+  ['f-fx', 'Futures sulle valute'], ['f-ag', 'Futures agricoli'], ['f-cry', 'Futures crypto'], ['other', 'Altro'],
+];
+const FUT_ROOT: Record<string, string> = {};
+for (const [g, roots] of [
+  ['f-idx', 'ES MES NQ MNQ YM MYM RTY M2K EMD NKD FDAX FESX'], ['f-met', 'GC MGC SI SIL HG MHG PL PA'], ['f-en', 'CL MCL QM NG QG RB HO BZ'],
+  ['f-rate', 'ZN ZB ZF ZT UB TN SR3 GE'], ['f-fx', '6E 6J 6B 6A 6C 6S 6N M6E M6A E7 J7 DX'], ['f-ag', 'ZC ZS ZW ZM ZL KE LE HE GF'], ['f-cry', 'BTC MBT ETH MET'],
+] as const) for (const r of roots.split(' ')) FUT_ROOT[r] = g;
+export function wlGroup(s: SymbolInfo): string {
+  if (s.cat === 'future') return FUT_ROOT[(s as any).root || ''] || 'other';
+  switch (s.cat) {
+    case 'fx': return 'fx';
+    case 'metal': case 'commodity': return 'cmd';
+    case 'index': case 'macro': case 'bond': return 'idx';
+    case 'crypto': case 'perp': return 'cry';
+    case 'stock': case 'etf': return 'stk';
+  }
+  return 'other';
+}
+const wlClosed: Set<string> = (() => { try { return new Set(JSON.parse(localStorage.getItem('kairos.wl.closed') || '[]')); } catch { return new Set<string>(); } })();
+
 export function watchlist(ctx: PanelCtx): Panel {
   let body: HTMLElement, last: Record<string, any[]> = {}, off: any, prev: Record<string, number> = {};
   const subs = new Set<string>();
@@ -41,17 +65,33 @@ export function watchlist(ctx: PanelCtx): Panel {
     syncSubs();
     const syms = ctx.symbols(), act = ctx.active()?.key;
     const rows: HTMLElement[] = [el('div', { class: 'thead wl-grid' }, el('span', {}, 'Simbolo'), el('span', { class: 'r' }, 'Ultimo'), el('span', { class: 'r' }, 'Var %'))];
+    // simboli raggruppati per categoria di asset, nell'ordine della lista dentro ogni gruppo
+    const groups = new Map<string, string[]>();
     for (const key of ctx.watch()) {
       const s = syms.find(x => x.key === key); if (!s) continue;
-      const w = last[key], f = fmtFor(s);
-      const tick = w && prev[key] !== undefined && w[0] !== prev[key] ? (w[0] > prev[key] ? ' qflash-up' : ' qflash-dn') : '';
-      if (w) prev[key] = w[0];
-      const row = el('div', { class: 'wl-row' + (key === act ? ' cur' : ''), onclick: () => ctx.open(key), title: s.desc },
-        el('div', {}, s.icon ? el('span', { class: 'wl-ico', html: symIcon(s.icon, 16) }) : null, el('span', { class: 'nm' }, s.name), el('span', { class: 'vn' }, s.venue)),
-        el('div', { class: 'px num' + tick }, w ? f(w[0]) : '—'),
-        el('div', { class: 'ch num ' + (w ? (w[1] >= 0 ? 'up' : 'down') : 'muted') }, w ? `${w[1] >= 0 ? '+' : ''}${fmtNum(w[1], 2)}` : ''));
-      row.addEventListener('contextmenu', e => { e.preventDefault(); ctx.setWatch(ctx.watch().filter(k => k !== key)); draw(); });
-      rows.push(row);
+      const g = wlGroup(s);
+      if (!groups.has(g)) groups.set(g, []);
+      groups.get(g)!.push(key);
+    }
+    const order = WL_GROUPS.map(g => g[0]).filter(g => groups.has(g));
+    for (const g of order) {
+      const keys = groups.get(g)!, closed = wlClosed.has(g);
+      const hdr = el('div', { class: 'wl-grp' + (closed ? ' closed' : ''), onclick: () => { closed ? wlClosed.delete(g) : wlClosed.add(g); try { localStorage.setItem('kairos.wl.closed', JSON.stringify([...wlClosed])); } catch { /* */ } draw(); } },
+        el('span', { class: 'car' }, closed ? '▸' : '▾'), el('span', {}, WL_GROUPS.find(x => x[0] === g)![1]), el('span', { class: 'n' }, String(keys.length)));
+      rows.push(hdr);
+      if (closed) continue;
+      for (const key of keys) {
+        const s = syms.find(x => x.key === key)!;
+        const w = last[key], f = fmtFor(s);
+        const tick = w && prev[key] !== undefined && w[0] !== prev[key] ? (w[0] > prev[key] ? ' qflash-up' : ' qflash-dn') : '';
+        if (w) prev[key] = w[0];
+        const row = el('div', { class: 'wl-row' + (key === act ? ' cur' : ''), onclick: () => ctx.open(key), title: s.desc },
+          el('div', {}, s.icon ? el('span', { class: 'wl-ico', html: symIcon(s.icon, 16) }) : null, el('span', { class: 'nm' }, s.name), el('span', { class: 'vn' }, s.venue)),
+          el('div', { class: 'px num' + tick }, w ? f(w[0]) : '—'),
+          el('div', { class: 'ch num ' + (w ? (w[1] >= 0 ? 'up' : 'down') : 'muted') }, w ? `${w[1] >= 0 ? '+' : ''}${fmtNum(w[1], 2)}` : ''));
+        row.addEventListener('contextmenu', e => { e.preventDefault(); ctx.setWatch(ctx.watch().filter(k => k !== key)); draw(); });
+        rows.push(row);
+      }
     }
     if (!ctx.watch().length) rows.push(el('div', { class: 'form muted' }, 'Lista vuota: aggiungi simboli con +'));
     body.replaceChildren(...rows);

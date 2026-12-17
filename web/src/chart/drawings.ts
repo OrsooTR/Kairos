@@ -185,19 +185,36 @@ export function render(g: CanvasRenderingContext2D, d: Drawing, c: C, selected: 
       const i0 = Math.max(0, Math.round(Math.min(c.idxT(d.pts[0].t), c.idxT(d.pts[1].t))));
       const i1 = Math.min(c.bars.length - 1, Math.round(Math.max(c.idxT(d.pts[0].t), c.idxT(d.pts[1].t))));
       const x0 = Math.min(s[0].x, s[1].x), x1 = Math.max(s[0].x, s[1].x);
-      const prof = c.profile(i0, i1);
-      if (prof) {
-        const maxV = Math.max(...prof.rows.map((r: any) => r.v), 1e-9), wmax = (x1 - x0) * 0.9;
-        for (const r of prof.rows) {
-          const yA = c.ym(r.p + prof.step / 2), yB = c.ym(r.p - prof.step / 2), hh = Math.max(1, yB - yA - 1);
-          const inVA = r.p >= prof.val && r.p <= prof.vah;
-          const wb = (r.b / maxV) * wmax, ws = ((r.v - r.b) / maxV) * wmax;
-          g.fillStyle = hexA(th.up, inVA ? 0.5 : 0.22); g.fillRect(x0, yA, wb, hh);
-          g.fillStyle = hexA(th.down, inVA ? 0.5 : 0.22); g.fillRect(x0 + wb, yA, ws, hh);
-        }
-        g.strokeStyle = th.warn; g.lineWidth = 1.5; line(x0, c.ym(prof.poc), x1, c.ym(prof.poc));
+      // righe fitte: circa una ogni 2-3 pixel dell'escursione dell'intervallo, multiple del tick
+      let lo = Infinity, hi = -Infinity;
+      for (let i = i0; i <= i1; i++) { const b = c.bars[i]; if (b) { if (b.l < lo) lo = b.l; if (b.h > hi) hi = b.h; } }
+      const tick = c.sym?.tick || 0.01;
+      let row = 0;
+      if (hi > lo) {
+        const px = Math.abs(c.ym(lo) - c.ym(hi)), n = Math.max(48, Math.min(400, Math.round(px / 2.5)));
+        row = Math.max(tick, Math.round((hi - lo) / n / tick) * tick);
       }
-      g.strokeStyle = hexA(col, 0.5); g.lineWidth = 1; g.strokeRect(x0, Math.min(s[0].y, s[1].y), x1 - x0, Math.abs(s[1].y - s[0].y));
+      const prof = c.profile(i0, i1, row);
+      if (prof) {
+        const maxV = Math.max(...prof.rows.map((r: any) => r.v), 1e-9), wmax = (x1 - x0) * 0.92;
+        const ink = th.text;
+        for (const r of prof.rows) {
+          const yA = c.ym(r.p + prof.step / 2), yB = c.ym(r.p - prof.step / 2);
+          const hh = Math.max(1, yB - yA - (yB - yA > 3 ? 1 : 0));
+          const inVA = r.p >= prof.val && r.p <= prof.vah, poc = r.p === prof.poc;
+          g.fillStyle = hexA(ink, poc ? 0.75 : inVA ? 0.32 : 0.14);
+          g.fillRect(x0, yA, Math.max(1, (r.v / maxV) * wmax), hh);
+        }
+        // POC, VAH e VAL: linee sottili con il prezzo a destra
+        const lab = (p: number, txt: string, a: number, dash: number[]) => {
+          const y = Math.round(c.ym(p)) + 0.5;
+          g.strokeStyle = hexA(ink, a); g.lineWidth = 1; g.setLineDash(dash); line(x0, y, x1, y); g.setLineDash([]);
+          g.font = '500 10px Inter, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'bottom'; g.fillStyle = hexA(ink, Math.min(1, a + 0.2));
+          g.fillText(`${txt} ${fmtPrice(p, c.sym?.digits ?? 2)}`, x1 - 3, y - 2);
+        };
+        lab(prof.poc, 'POC', 0.8, []); lab(prof.vah, 'VAH', 0.4, [3, 3]); lab(prof.val, 'VAL', 0.4, [3, 3]);
+      }
+      g.strokeStyle = hexA(th.text, 0.18); g.lineWidth = 1; g.strokeRect(x0 + 0.5, Math.min(s[0].y, s[1].y) + 0.5, x1 - x0, Math.abs(s[1].y - s[0].y));
       break;
     }
     case 'text': {

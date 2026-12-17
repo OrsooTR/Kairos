@@ -763,7 +763,7 @@ body.no-anim * { transition: none !important; }
 .fp-h > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .topbar .fut-chip { flex-shrink: 1; min-width: 90px; }
 .fut-chip > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; }
-@media (max-width: 1750px) { .topbar .type-btn, .topbar .ind-btn, .topbar .hm-btn { font-size: 0; gap: 0; padding: 0 6px; } .topbar .hm-btn .hm-ico { margin: 0; } .topbar .mode-btn svg { display: none; } }
+@media (max-width: 1750px) { .topbar .type-btn, .topbar .ind-btn, .topbar .hm-btn, .topbar .im-btn { font-size: 0; gap: 0; padding: 0 6px; } .topbar .hm-btn .hm-ico { margin: 0; } .topbar .mode-btn svg { display: none; } }
 @media (max-width: 1350px) { .fut-chip .fut-acc { display: none; } }
 .modal-h .x { border: 0; background: none; color: var(--text-3); cursor: pointer; font-size: 14px; padding: 0 4px; }
 .modal-h .x:hover { color: var(--text); }
@@ -808,3 +808,80 @@ body.no-anim * { transition: none !important; }
 .syd-wh .tb-btn { height: 20px; }
 .syd-wl { overflow: auto; min-height: 60px; flex: 1; }
 .syd-f { border-top: 1px solid var(--border); padding: 5px 10px; font-size: 10px; color: var(--text-3); }
+
+/* gruppi della watchlist */
+.wl-grp { display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px; margin-top: 2px; font-size: 11px; font-weight: 600; color: var(--text-2); cursor: pointer; user-select: none; border-top: 1px solid var(--border); background: var(--bg-head); position: sticky; top: 22px; z-index: 1; }
+.wl-grp:hover { color: var(--text); }
+.wl-grp .car { width: 10px; color: var(--text-3); font-size: 10px; }
+.wl-grp .n { margin-left: auto; color: var(--text-3); font-weight: 500; font-family: var(--mono); font-size: 10px; }
+
+/* scheda intermarket */
+.im { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; background: var(--bg-canvas); display: flex; flex-direction: column; overflow: hidden; outline: none; }
+.im-h { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 10px; border-bottom: 1px solid var(--border); background: var(--bg-elevated); flex: none; }
+.im-title { font-weight: 600; font-size: 13px; margin-right: 6px; }
+.im-base { font-family: var(--mono); font-weight: 600; font-size: 13px; }
+.im-add { position: relative; }
+.im-in { height: 24px; width: 170px; background: var(--bg-canvas); border: 1px solid var(--border); color: var(--text); padding: 0 8px; font-size: 11.5px; border-radius: 2px; }
+.im-in.base { width: 130px; }
+.im-in:focus { outline: none; border-color: var(--accent); }
+.im-res { position: absolute; top: 28px; left: 0; z-index: 5; width: 320px; background: var(--bg-panel); border: 1px solid var(--border-strong); box-shadow: var(--shadow); max-height: 300px; overflow: auto; }
+.im-res.hidden { display: none; }
+.im-r { display: grid; grid-template-columns: 90px 1fr auto; gap: 8px; padding: 5px 8px; font-size: 11.5px; cursor: pointer; }
+.im-r:hover { background: var(--bg-hover); }
+.im-r b { font-family: var(--mono); }
+.im-r span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.im-peers { display: flex; align-items: center; gap: 6px; padding: 7px 10px; border-bottom: 1px solid var(--border); flex-wrap: wrap; flex: none; }
+.im-peers .lbl { font-size: 11px; color: var(--text-3); margin-right: 4px; }
+.im-chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border: 1px solid var(--border); background: transparent; color: var(--text-3); border-radius: 2px; cursor: pointer; font-size: 11.5px; max-width: 360px; }
+.im-chip .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--c); opacity: .35; flex: none; }
+.im-chip .why { color: var(--text-3); font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: none; }
+.im-chip.on { color: var(--text); border-color: var(--border-strong); background: #ffffff08; }
+.im-chip.on .dot { opacity: 1; }
+.im-chip:hover .why { display: inline; }
+.im-chip.dis { opacity: .4; cursor: not-allowed; }
+.im-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(420px, 1fr) minmax(0, 1.25fr); gap: 1px; background: var(--border); overflow: auto; }
+.im-col { background: var(--bg-canvas); display: flex; flex-direction: column; min-width: 0; }
+.im-card { padding: 10px 12px; border-bottom: 1px solid var(--border); min-width: 0; }
+.im-k { font-size: 11.5px; font-weight: 600; color: var(--text-2); margin-bottom: 8px; }
+.im-k .muted { font-weight: 400; }
+.im-score { font: 600 34px var(--mono); display: flex; align-items: baseline; gap: 12px; color: var(--text); }
+.im-score span { font: 600 15px Inter, sans-serif; }
+.im-score.up { color: var(--up); } .im-score.down { color: var(--down); }
+.im-gauge { position: relative; height: 6px; margin: 10px 0 4px; background: linear-gradient(90deg, var(--down), #ffffff22 50%, var(--up)); border-radius: 3px; opacity: .85; }
+.im-gauge .mid { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--text-3); }
+.im-gauge .nd { position: absolute; top: -5px; width: 3px; height: 16px; margin-left: -1.5px; background: var(--text); border-radius: 1px; }
+.im-gl { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-3); }
+.im-meta { font-size: 11px; color: var(--text-3); margin: 8px 0 6px; }
+.im-sigs { display: flex; flex-direction: column; gap: 5px; }
+.im-sig { display: grid; grid-template-columns: 14px 110px 1fr; gap: 8px; font-size: 11.5px; align-items: baseline; color: var(--text-2); line-height: 1.4; }
+.im-sig .arr { font-size: 10px; color: var(--text-3); } .im-sig .arr.up { color: var(--up); } .im-sig .arr.down { color: var(--down); }
+.im-sig .tg { font-size: 10.5px; color: var(--text-3); border-left: 2px solid var(--c); padding-left: 6px; }
+.im-tab { overflow-x: auto; font-size: 11px; }
+.im-tr { display: grid; grid-template-columns: minmax(110px, 1.4fr) repeat(11, minmax(52px, 1fr)); gap: 4px; align-items: center; height: 26px; padding: 0 4px; border-bottom: 1px solid var(--border); cursor: pointer; min-width: 760px; }
+.im-tr.hd { color: var(--text-3); font-size: 10px; cursor: default; height: 24px; }
+.im-tr:not(.hd):hover { background: var(--bg-hover); } .im-tr.cur { background: var(--accent-soft); }
+.im-tr .r { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.im-tr.hd .r { font-family: inherit; }
+.im-tr .nm { display: flex; align-items: center; gap: 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.im-tr .nm i, .im-leg i { width: 8px; height: 8px; border-radius: 50%; flex: none; display: inline-block; }
+.im-tr .up { color: var(--up); } .im-tr .down { color: var(--down); } .im-tr .warn { color: var(--warn); } .im-tr .strong { color: var(--text); font-weight: 600; }
+.im-leg { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11px; color: var(--text-2); margin-bottom: 6px; }
+.im-leg span { display: inline-flex; align-items: center; gap: 5px; }
+.im-cv { width: 100%; height: 280px; display: block; }
+.im-cv.sm { height: 190px; }
+.im-two { display: grid; grid-template-columns: 1fr 1fr; }
+.im-two .im-card + .im-card { border-left: 1px solid var(--border); }
+.im-foot { grid-column: 1 / -1; background: var(--bg-canvas); padding: 8px 12px; font-size: 10.5px; line-height: 1.5; }
+.im-empty { padding: 40px; color: var(--text-3); }
+.tb-btn.im-btn.on { color: var(--text); background: var(--accent-soft); }
+@media (max-width: 1100px) { .im-body { grid-template-columns: 1fr; } .im-two { grid-template-columns: 1fr; } }
+
+.topbar > .tb-btn { flex-shrink: 0; }
+/* intermarket: sentiment e andamento in alto, tabella dei modelli a tutta larghezza, poi correlazione e spread */
+.im-body { grid-template-columns: minmax(380px, 0.9fr) minmax(0, 1.4fr); grid-template-areas: 'sent perf' 'tab tab' 'corr spr' 'foot foot'; align-content: start; }
+.im-body > .im-a { background: var(--bg-canvas); min-width: 0; }
+.im-body > .a-sent { grid-area: sent; } .im-body > .a-perf { grid-area: perf; } .im-body > .a-tab { grid-area: tab; }
+.im-body > .a-corr { grid-area: corr; } .im-body > .a-spr { grid-area: spr; } .im-body > .im-foot { grid-area: foot; }
+.im-tr { grid-template-columns: minmax(140px, 1.6fr) repeat(5, minmax(60px, 0.8fr)) minmax(96px, 1.1fr) minmax(70px, 0.9fr) minmax(110px, 1.2fr) repeat(3, minmax(64px, 0.8fr)); min-width: 980px; }
+.im-tr > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1100px) { .im-body { grid-template-columns: 1fr; grid-template-areas: 'sent' 'perf' 'tab' 'corr' 'spr' 'foot'; } }

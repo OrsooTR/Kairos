@@ -26,6 +26,8 @@ from .base import Feed, now_ms
 
 SQ_URL = "https://forex-data-feed.swissquote.com/public-quotes/bboquotes/instrument/{a}/{b}"
 DUKA_M1 = "https://datafeed.dukascopy.com/datafeed/{sym}/{y}/{m:02d}/{d:02d}/BID_candles_min_1.bi5"
+# candele orarie di un mese intero (record come quelle a 1 minuto, secondi dall'inizio del mese)
+DUKA_H1 = "https://datafeed.dukascopy.com/datafeed/{sym}/{y}/{m:02d}/BID_candles_hour_1.bi5"
 FRED_CSV = "https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}"
 
 # composizione del Dollar Index (ICE): DXY = 50.14348112 * prod(cambio ^ peso)
@@ -41,7 +43,7 @@ MARKETS = {
     "USDSEK": {"desc": "Dollaro / Corona svedese", "digits": 5, "tick": 0.00001, "point": 100000},
     "USDCHF": {"desc": "Dollaro / Franco svizzero", "digits": 5, "tick": 0.00001, "point": 100000},
 }
-DERIVED = {"DXY": {"desc": "Dollar Index (ricostruito dai 6 cambi)", "digits": 3, "tick": 0.001}}
+DERIVED = {"DXY": {"desc": "Dollar Index continuo, senza gap (ricostruito dai 6 cambi ICE)", "digits": 3, "tick": 0.001}}
 OANDA_ONLY = {"US500": {"desc": "S&P 500 (CFD OANDA)", "digits": 1, "tick": 0.1, "inst": "SPX500_USD"}}
 FRED = {
     "US10Y": {"sid": "DGS10", "desc": "Rendimento Treasury USA 10 anni (giornaliero, FRED)"},
@@ -76,6 +78,9 @@ class ContextFeed(Feed):
         self.px: dict[str, tuple[float, float]] = {}
         self.provider = "swissquote"
         self.loaded: set[str] = set()
+        self.h1: dict[str, dict[int, dict]] = {}       # candele orarie dei cambi del DXY, per lo storico lungo
+        self.duka_days: dict[str, set] = {}
+        self.duka_months: dict[str, set] = {}
 
     # ----------------------------------------------------------------- simboli
     def _oanda(self):
@@ -108,7 +113,13 @@ class ContextFeed(Feed):
         bars = self.m1.setdefault(sym, {})
         b = bars.get(m)
         if b is None:
-            bars[m] = {"t": m, "o": price, "h": price, "l": price, "c": price, "v": 1.0}
+            o = price
+            if sym == "DXY" and bars:
+                # indice continuo: ogni candela apre sulla chiusura della precedente, nessun gap
+                pk = max(bars)
+                if pk < m:
+                    o = bars[pk]["c"]
+            bars[m] = {"t": m, "o": o, "h": max(o, price), "l": min(o, price), "c": price, "v": 1.0}
             if len(bars) > 15000:  # ~10 giorni
                 for k in sorted(bars)[:2000]:
                     bars.pop(k, None)
@@ -131,25 +142,119 @@ class ContextFeed(Feed):
             self._bar("DXY", t, dxy)
             self.hub.quote("ctx:DXY", t, round(dxy, 4), round(dxy, 4), record=False)
 
-    def _rebuild_dxy(self) -> None:
-        comps = [self.m1.get(k, {}) for k in DXY_W]
+    @staticmethod
+    def _combine(comps: list[dict[int, dict]]) -> dict[int, dict]:
+        """DXY dalle candele dei 6 cambi senza buchi: su ogni istante in cui almeno un cambio ha una candela, quelli
+        fermi restano sull'ultima chiusura (non si scartano i minuti in cui la corona svedese non scambia); ogni candela
+        apre sulla chiusura della precedente, quindi neanche i weekend lasciano un gap."""
         if not all(comps):
+            return {}
+        start = max(min(c) for c in comps)            # da quando ci sono tutti e sei
+        times = sorted({t for c in comps for t in c if t >= start})
+        last: list[dict | None] = [None] * len(comps)
+        for k, c in enumerate(comps):                 # ultima candela prima dell'inizio comune
+            prev = [t for t in c if t <= start]
+            last[k] = c[max(prev)] if prev else None
+        out: dict[int, dict] = {}
+        prev_c = None
+        ws = list(DXY_W.values())
+        for t in times:
+            vals = []
+            for k, c in enumerate(comps):
+                b = c.get(t)
+                if b is not None:
+                    last[k] = b
+                    vals.append(b)
+                else:
+                    lb = last[k]
+                    if lb is None:
+                        break
+                    vals.append({"o": lb["c"], "h": lb["c"], "l": lb["c"], "c": lb["c"]})
+            else:
+                bar = {"t": t, "v": 0.0}
+                for f in ("o", "h", "l", "c"):
+                    bar[f] = DXY_K * math.prod(v[f] ** w for v, w in zip(vals, ws))
+                if prev_c is not None:
+                    bar["o"] = prev_c
+                bar["h"] = max(bar["o"], bar["h"], bar["l"], bar["c"])
+                bar["l"] = min(bar["o"], bar["h"], bar["l"], bar["c"])
+                out[t] = bar
+                prev_c = bar["c"]
+        return out
+
+    def _rebuild_dxy(self) -> None:
+        built = self._combine([self.m1.get(k, {}) for k in DXY_W])
+        if not built:
             return
-        common = set(comps[0])
-        for c in comps[1:]:
-            common &= set(c)
-        out = self.m1.setdefault("DXY", {})
-        for m in common:
-            if m in out:
-                continue
-            vals = {}
-            for k, c in zip(DXY_W, comps):
-                vals[k] = c[m]
-            bar = {"t": m, "v": 0.0}
-            for f in ("o", "h", "l", "c"):
-                bar[f] = DXY_K * math.prod(vals[k][f] ** w for k, w in DXY_W.items())
-            bar["h"], bar["l"] = max(bar["o"], bar["h"], bar["l"], bar["c"]), min(bar["o"], bar["h"], bar["l"], bar["c"])
-            out[m] = bar
+        cur = self.m1.setdefault("DXY", {})
+        last_live = max(cur) if cur else None
+        for t, b in built.items():
+            if t != last_live:          # la candela in corso resta quella dal vivo
+                cur[t] = b
+
+    def _dxy_hourly(self) -> list[dict]:
+        """Storico lungo del DXY dalle candele orarie, raccordato con quelle a 1 minuto piu' recenti."""
+        h = self._combine([self.h1.get(k, {}) for k in DXY_W])
+        m1 = self.m1.get("DXY", {})
+        first_m1 = min(m1) if m1 else None
+        rows = [h[t] for t in sorted(h) if first_m1 is None or t < (first_m1 // 3600000) * 3600000]
+        recent = resample([m1[t] for t in sorted(m1)], 3600) if m1 else []
+        out = rows + recent
+        for a, b in zip(out, out[1:]):       # continuita' anche nel punto di raccordo
+            if b["o"] != a["c"]:
+                b["o"] = a["c"]
+                b["h"], b["l"] = max(b["h"], b["o"]), min(b["l"], b["o"])
+        return out
+
+    async def _ensure_dxy(self, days: int, months: int) -> None:
+        """Scarica da Dukascopy i giorni a 1 minuto e i mesi orari dei 6 cambi che mancano."""
+        today = datetime.now(timezone.utc).date()
+        sem = asyncio.Semaphore(6)
+        async with httpx.AsyncClient(timeout=20, headers={"User-Agent": "Mozilla/5.0 Kairos"}) as http:
+            async def day(sym, d):
+                done = self.duka_days.setdefault(sym, set())
+                if d in done or d.weekday() == 5:
+                    return
+                async with sem:
+                    try:
+                        r = await http.get(DUKA_M1.format(sym=sym, y=d.year, m=d.month - 1, d=d.day))
+                        if r.status_code != 200:
+                            return
+                        day_ms = int(datetime(d.year, d.month, d.day, tzinfo=timezone.utc).timestamp() * 1000)
+                        bars = self.m1.setdefault(sym, {})
+                        for b in decode_m1(r.content, day_ms, MARKETS[sym]["point"]):
+                            bars.setdefault(b["t"], b)
+                        done.add(d)
+                    except Exception:
+                        return
+
+            async def month(sym, y, mo):
+                done = self.duka_months.setdefault(sym, set())
+                cur = (y, mo) == (today.year, today.month)
+                if (y, mo) in done and not cur:
+                    return
+                async with sem:
+                    try:
+                        r = await http.get(DUKA_H1.format(sym=sym, y=y, m=mo - 1))
+                        if r.status_code != 200:
+                            return
+                        m_ms = int(datetime(y, mo, 1, tzinfo=timezone.utc).timestamp() * 1000)
+                        bars = self.h1.setdefault(sym, {})
+                        for b in decode_m1(r.content, m_ms, MARKETS[sym]["point"]):
+                            bars[b["t"]] = b
+                        done.add((y, mo))
+                    except Exception:
+                        return
+
+            jobs = [day(s, today - timedelta(days=k)) for s in DXY_W for k in range(0, days + 1)]
+            y, mo = today.year, today.month
+            for _ in range(months):
+                jobs += [month(s, y, mo) for s in DXY_W]
+                mo -= 1
+                if mo == 0:
+                    y, mo = y - 1, 12
+            await asyncio.gather(*jobs)
+        self._rebuild_dxy()
 
     # ---------------------------------------------------------------- storico
     async def _dukascopy_history(self, http: httpx.AsyncClient, days: int) -> None:
@@ -292,6 +397,16 @@ class ContextFeed(Feed):
             return (resample(rows, tf) if tf > 86400 else rows)[-limit:]
         if tf < 60:
             return None
+        if sym == "DXY":
+            span_days = (limit * tf) / 86400
+            if tf >= 3600 and span_days > 20:
+                await self._ensure_dxy(5, max(1, min(36, int(span_days / 30) + 2)))
+                rows = self._dxy_hourly()
+                if end:
+                    rows = [b for b in rows if b["t"] <= end]
+                if rows:
+                    return (resample(rows, tf) if tf != 3600 else rows)[-limit:]
+            await self._ensure_dxy(max(2, min(30, int(span_days) + 2)), 0)
         src = self.m1.get(sym, {})
         rows = [src[k] for k in sorted(src) if not end or k <= end]
         return (resample(rows, tf) if tf != 60 else rows)[-limit:]

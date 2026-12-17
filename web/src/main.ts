@@ -1,5 +1,5 @@
 import './styles.css';
-import { api, stream } from './api';
+import { api, getJSON, stream } from './api';
 import { Chart } from './chart/Chart';
 import { TOOLS } from './chart/drawings';
 import { categories, INDICATORS } from './chart/indicators';
@@ -28,6 +28,7 @@ import { detachPanel } from './ui/panelkit';
 import { beep, debounce, el, fmtNum, fmtPrice, fmtVol, icon, parseTf, setTz, tfLabel, TFS, uid } from './util';
 import { openBarPicker, tfFavorites } from './ui/barpick';
 import { openSymDrop } from './ui/symdrop';
+import { closeIntermarket, intermarketOpen, openIntermarket } from './ui/intermarket';
 import { AGG_HELP, AGG_KINDS, AGG_PRESETS, encodeAgg } from './chart/agg';
 import { applyPrefs, openSettings } from './ui/settings';
 import { prefs, tone } from './ui/prefs';
@@ -98,6 +99,11 @@ class App {
     registerScripts(await api.scripts().catch(() => []) as Script[], THEMES_PALETTE);
     this.state = this.defaults(saved);
     if (FUT) await this.seedFutures();
+    else if ((this.state as any).watchV !== 1 && !this.sideOnly && !this.detached) {
+      // 0.13: watchlist essenziale per categoria (forex, materie prime, indici, crypto, azioni) al posto della lista lunga
+      const d = await getJSON<{ watch: string[] }>('/api/watch/defaults').catch(() => null);
+      if (d?.watch?.length) { this.state.watch = d.watch; (this.state as any).watchV = 1; setTimeout(() => this.save(), 4000); }
+    }
     // simboli del catalogo (crypto, azioni, indici...) usati nei grafici, in watchlist o nelle finestre staccate
     const need = new Set<string>([...(this.state.charts || []).map(c => c.sym), ...(this.state.watch || [])]);
     if (this.detached) { try { const d = JSON.parse(localStorage.getItem('kairos.detach.' + this.detached) || 'null'); if (d?.sym) need.add(d.sym); } catch { /* */ } }
@@ -332,6 +338,7 @@ class App {
       el('button', { class: 'tb-btn', title: 'Journal dei trade', html: icon('journal'), onclick: () => journalModal() }),
       el('button', { class: 'tb-btn', title: 'Statistiche di sessione', html: icon('stats'), onclick: () => statsModal(this.active.sym) }),
       FUT ? null : el('button', { class: 'tb-btn', title: 'Volatilità e opzioni: livelli, catena, esposizioni greche, flussi, superficie IV 3D', html: `${icon('cube')}Opzioni`, onclick: () => this.openVol() }),
+      (this.imBtn = el('button', { class: 'tb-btn im-btn', title: 'Analisi intermarket: confronta l\'asset con i mercati collegati, modelli statistici e sentiment (Ctrl+Shift+I)', html: `${icon('corr')}Intermarket`, onclick: () => this.openIntermarket() })),
       el('button', { class: 'tb-btn hm-btn', title: 'Heatmap della liquidità: book completo, bolle dei volumi, iceberg, vista 3D', html: '<span class="hm-ico"></span>Heatmap', onclick: () => this.openHeatmap() }),
       el('button', { class: 'tb-btn', title: 'Pannelli di analisi: opzioni, COT, derivati, liquidazioni', html: `${icon('layout')}Pannelli ▾`, onclick: (e: MouseEvent) => this.panelsMenu(e) }),
       FUT ? null : el('button', { class: 'tb-btn', title: 'Ticket di esecuzione istantanea (OANDA o Interactive Brokers)', html: `${icon('trade')}Trading`, onclick: () => this.openTicket() }),
@@ -654,6 +661,7 @@ class App {
       '-',
       { label: 'Calendario economico', hint: 'pannello laterale', run: () => this.openDataPanel('calendar') },
       { label: 'Correlazioni', hint: 'pannello laterale', run: () => this.openDataPanel('corr') },
+      { label: 'Analisi intermarket', hint: 'modelli e sentiment', run: () => this.openIntermarket() },
       '-',
       { label: '⧉ Nuova finestra: Volatilità e opzioni', hint: 'altro monitor', run: () => detachPanel('options', 'Volatilità e opzioni') },
       { label: '⧉ Nuova finestra: COT', hint: 'altro monitor', run: () => detachPanel('cot', 'COT') },
@@ -812,6 +820,16 @@ class App {
   }
 
   // ------------------------------------------------------------- comandi
+  imBtn!: HTMLElement;
+  /** Scheda di analisi intermarket sopra l'area dei grafici (si apre e si chiude dallo stesso pulsante). */
+  openIntermarket(key?: string) {
+    openIntermarket({
+      active: () => this.active?.sym || null, futures: FUT, watch: () => this.state.watch, sym: k => this.sym(k) || undefined,
+      open: k => { closeIntermarket(); this.imBtn?.classList.remove('on'); this.openSymbol(k); },
+      onClose: () => this.imBtn?.classList.remove('on'),
+    }, key);
+    this.imBtn?.classList.toggle('on', intermarketOpen());
+  }
   pctx!: PanelCtx;
   /** Kairos Futures: menu del contratto con watchlist e ricerca, sotto il pulsante del simbolo. */
   symDrop(prefill = '') {
@@ -905,6 +923,7 @@ class App {
       { label: 'Replay di mercato da un punto…', cat: 'Analisi', run: () => c.pickReplay() },
       { label: 'Editor di script (indicatori e strategie)', cat: 'Analisi', run: () => this.openEditor() },
       { label: 'Statistiche di sessione e stagionalità', cat: 'Analisi', run: () => statsModal(c.sym) },
+      { label: 'Analisi intermarket', hint: 'Ctrl+Shift+I', cat: 'Analisi', run: () => this.openIntermarket() },
       { label: 'Volatilità e opzioni: livelli chiave, catena, esposizioni greche, flussi insoliti, 3D', cat: 'Analisi', run: () => this.openVol() },
       { label: 'COT CFTC: posizionamento sull\'oro per categoria', cat: 'Analisi', run: () => this.openDataPanel('cot') },
       { label: 'Derivati: funding, open interest, long/short, flusso taker', cat: 'Analisi', run: () => this.openDataPanel('derivs') },
@@ -1126,6 +1145,7 @@ class App {
       const k = e.key;
       if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'k') { e.preventDefault(); this.palette(); return; }
       if ((e.ctrlKey || e.metaKey) && k === ',') { e.preventDefault(); this.settings(); return; }
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && k.toLowerCase() === 'i') { e.preventDefault(); if (!this.detached && !this.sideOnly) this.openIntermarket(); return; }
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && k.toLowerCase() === 'f') { e.preventDefault(); if (!this.detached && !this.sideOnly) this.switchMode(!FUT); return; }
       if (this.tradeKey(e)) { e.preventDefault(); return; }
       if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'i') { e.preventDefault(); this.indicatorManager(); return; }

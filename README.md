@@ -108,6 +108,8 @@ Una modalità separata per i futures (pulsante **Futures** in alto o Ctrl+Maiusc
 
 ### Heatmap della liquidità e pannelli liberi (0.10)
 
+- **Analisi intermarket** (pulsante *Intermarket* o Ctrl+Maiusc+I): confronta l'asset con i mercati collegati consigliati (o scelti da te) con correlazioni, beta, anticipo/ritardo, Granger, cointegrazione, z-score dello spread e divergenza; ne ricava un sentiment da −100 a +100 spiegato segnale per segnale. È statistica sul passato, non un consiglio di investimento.
+- **Dollar Index continuo** (`ctx:DXY`): ricostruito ogni minuto dai 6 cambi con la formula ICE, senza buchi né gap di apertura.
 - **Heatmap stile Bookmap** (pulsante *Heatmap*): book completo ricostruito da snapshot + aggiornamenti differenziali di Binance (fino a 1000 livelli) e Bybit (200), sommabili. Campioni ogni 0,5 s, conservati a 0,5 s per alcune ore e a 5 s / 30 s su disco per 3 giorni (`heatmap.keep_days`). Le sorgenti in `heatmap.record` (di default l'oro su Binance e Bybit) vengono registrate sempre.
 - Di predefinito solo i livelli importanti (ordini molto più grandi della liquidità tipica, rimasti in piedi almeno un paio di secondi); la heatmap completa si riaccende dalle impostazioni.
 - Bolle dei volumi aggressivi (piatte o 3D), best bid/ask, DOM e profilo dei volumi, sottopannelli di volume/CVD, imbalance del book e liquidità ritirata, iceberg, liquidazioni, muri comparsi e ritirati, elenco eventi, vista 3D ruotabile.

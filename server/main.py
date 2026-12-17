@@ -311,6 +311,38 @@ def create_app(cfg: dict, demo: bool) -> FastAPI:
             raise HTTPException(404, "simbolo non trovato")
         return info
 
+    # watchlist predefinita: pochi simboli per categoria, solo quelli davvero disponibili con le fonti collegate
+    WATCH_DEFAULT = [
+        "ctx:DXY",
+        "mkt:EURUSD", "mkt:GBPUSD", "mkt:USDJPY", "mkt:AUDUSD", "mkt:USDCHF",
+        "spot:XAUUSD", "mkt:XAGUSD", "mkt:WTICOUSD", "mkt:NATGASUSD", "mkt:XCUUSD",
+        "mkt:SPX500USD", "mkt:NAS100USD",
+        "bperp:BTCUSDT", "bperp:ETHUSDT", "bperp:SOLUSDT",
+        "us:AAPL", "us:NVDA", "us:MSFT", "us:TSLA",
+    ]
+
+    @app.get("/api/watch/defaults")
+    async def watch_defaults():
+        mk = core.feeds.get("mkt")
+        if mk is not None and hasattr(mk, "refresh_catalog"):
+            try:
+                await mk.refresh_catalog()
+            except Exception:
+                pass
+        out = []
+        for k in WATCH_DEFAULT:
+            if k.startswith("us:"):
+                us = core.feeds.get("us")
+                if us is None or not us.keys()[0]:
+                    continue
+            if k.startswith("bperp:") and "bperp" not in core.feeds:
+                continue
+            if k.startswith(("bperp:", "us:")) or core.catalog.info(k) is not None:
+                out.append(k)
+        if "spot:XAUUSD" not in out and core.catalog.info("mkt:XAUUSD") is not None:
+            out.insert(out.index("mkt:XAGUSD") if "mkt:XAGUSD" in out else len(out), "mkt:XAUUSD")
+        return {"watch": out}
+
     @app.get("/api/symbols")
     async def symbols():
         from .catalog import _fixed

@@ -1,0 +1,240 @@
+1476	=
+1477	=
+1478	=
+1479	=
+1480	=
+1481	=
+1482	=
+1483	=
+1484	=
+1485	=
+1486	=
+1487	=
+1488	=
+1489	=
+1490	=
+1491	=
+1492	=
+1493	=
+1494	=
+1495	=
+1496	=
+1497	=
+1498	=
+1499	=
+1500	· expected {0}
+1501	· blocked
+1502	{0} · click to open the folder
+1503	{0} · click here to put it back
+1504	{0} · click: open/close · drag the panel header to move it
+1505	{0} {1} · checked every 15 seconds on bar close, while Kairos is running (even minimized to the notification area).
+1506	{0} {1} {2}: {3}{4} · saved to the journal
+1507	{0} crosses {1}
+1508	{0} charts
+1509	{0} touched {1}{2}
+1510	{0} ms
+1511	{0} on {1}
+1512	{0}Futures
+1513	{0}Indicators
+1514	{0}Intermarket
+1515	{0}ms
+1516	{0}MS
+1517	{0}Options
+1518	{0}Panels ▾
+1519	{0}Sync crosshair between charts
+1520	{0}Same symbol on all charts
+1521	{0}Trading
+1522	← Markets
+1523	⇄ Follows the chart
+1524	⇄ Fixed symbol
+1525	⇱ Put back in Kairos
+1526	⧉ New window: {0}
+1527	⧉ New window: COT
+1528	⧉ New window: Derivatives
+1529	⧉ New window: active chart
+1530	⧉ New window: Liquidity heatmap
+1531	⧉ New window: Liquidations
+1532	⧉ New window: Volatility and options
+1533	🔔 Alert
+1534	Add {0}
+1535	Add indicator…
+1536	Help
+1537	Alert at {0}
+1538	Alert when price crosses this line
+1539	Alert on {0}
+1540	Alert on the trendline
+1541	=
+1542	other monitor
+1543	Intermarket analysis
+1544	Intermarket analysis: compare the asset with related markets, statistical models and sentiment (Ctrl+Shift+I)
+1545	Cancel tool / deselect
+1546	Apply indicators: {0}
+1547	Apply layout: {0}
+1548	Application
+1549	Open {0} {1}
+1550	on
+1551	Step forward
+1552	Bars {0}
+1553	Perp basis
+1554	big{0}
+1555	full Bookmap-style book, 3D bubbles
+1556	Change symbol (type letters)
+1557	Change theme: Neutral / Terminal / Graphite
+1558	Change timeframe (15 = 15m, 1h, 4h, 1d)
+1559	Del
+1560	Search commands
+1561	Search all assets (forex, indices, crypto, stocks, ETFs…)
+1562	Search {0} indicators…
+1563	Search a contract with the keyboard letters (e.g. NQ) or from the watchlist.
+1564	Search a contract: NQ, ES, MNQ, GC, CL, 6E, ZN, NQH7…
+1565	Close all positions at market and cancel all orders on all accounts?
+1566	Close all positions and cancel all orders?
+1567	Close all positions on all accounts
+1568	Close ALL positions and cancel all orders
+1569	Click the name
+1570	Commands (Ctrl+K)
+1571	Command, symbol, indicator…
+1572	Contract and watchlist (or type letters)
+1573	corr
+1574	What do you want to do?
+1575	CFTC COT
+1576	CTRL K
+1577	Ctrl+Shift+I
+1578	Cursor (Esc)
+1579	=
+1580	Session delta
+1581	Derivatives
+1582	Perpetual derivatives
+1583	=
+1584	=
+1585	Footprint row size in price points (0 = automatic):
+1586	Footprint row size…
+1587	off
+1588	Double-click the axis
+1589	Script editor (indicators and strategies)
+1590	Script editor and backtest
+1591	JavaScript editor with chart preview
+1592	Delete the symbol's drawings
+1593	Delete selected drawing
+1594	Delete template…
+1595	Delete all drawings for the symbol
+1596	Delete a template…
+1597	Delete all drawings for this symbol?
+1598	=
+1599	Esc
+1600	Esc (replay)
+1601	Export chart bars to CSV
+1602	Export bars to CSV
+1603	Export ticks to CSV…
+1604	Export failed
+1605	Exporting ticks…
+1606	real events and estimated map
+1607	Feeds
+1608	Connected feeds and order account
+1609	Feeds and props: connect, reconnect, remove…
+1610	File saved
+1611	End
+1612	Floating window: {0}
+1613	Windows
+1614	Footprint (bid × ask)
+1615	Footprint unavailable
+1616	=
+1617	Arrows
+1618	=
+1619	funding, OI, long/short, taker
+1620	Chart time zone
+1621	=
+1622	futures
+1623	Days of ticks to export (maximum 7):
+1624	CHART {0}
+1625	Graphite
+1626	=
+1627	1-chart grid
+1628	2-chart grid
+1629	4-chart grid
+1630	heatmap
+1631	Heatmap enabled
+1632	Liquidity heatmap
+1633	Liquidity heatmap (full book, 3D bubbles, icebergs)
+1634	Liquidity heatmap: full book, volume bubbles, icebergs, 3D view
+1635	=
+1636	The book is recorded from now on: the map fills in as time goes by.
+1637	Price crosses the series
+1638	Settings (Ctrl+,)
+1639	Both directions
+1640	Indicator removed
+1641	Indicators
+1642	Indicators {0}
+1643	Indicators on the chart: turn on, turn off, remove, restore
+1644	journal
+1645	Journal
+1646	Kairos
+1647	Kairos · {0} {1}
+1648	Kairos · Liquidity heatmap
+1649	Kairos · Journal
+1650	Kairos · Statistics {0}
+1651	KAIROS {0}
+1652	Kairos alert
+1653	=
+1654	=
+1655	=
+1656	KAIROS{0}
+1657	The series crosses a value
+1658	Layout {0}
+1659	Layouts and templates
+1660	Horizontal line at {0}
+1661	levels, chain, greeks, flows
+1662	=
+1663	Magnet to OHLC
+1664	=
+1665	Session high
+1666	Session low
+1667	models and sentiment
+1668	Show/hide drawings
+1669	Hide backtest trades
+1670	In the Downloads folder.
+1671	In the legend: show/hide the indicator (double-click: settings)
+1672	No feed
+1673	NEW YORK
+1674	Indicator template name:
+1675	Layout template name:
+1676	=
+1677	local time
+1678	Times in {0}
+1679	Panels
+1680	Analysis panels: options, COT, derivatives, liquidations
+1681	side panel
+1682	Trading panel (OANDA / Interactive Brokers)
+1683	Switch to Kairos Futures
+1684	Switch to Kairos Futures: prop or broker feed, DOM and orders · Ctrl+Shift+F
+1685	For ABS Zones: the "Signal" series is +1 on bullish rejections and -1 on bearish ones. "Upward" above 0.5 = long signal; "downward" below -0.5 = short.
+1686	weekly positioning
+1687	Positions, orders, fills and accounts
+1688	price {0} {1}
+1689	Next USD event
+1690	It may take a few seconds.
+1691	Minimum size to highlight a trade (0 = automatic):
+1692	This symbol has no trades: use XAUUSD with perpetual flow or XAUUSDT.
+1693	Reset view
+1694	Replay from a point…
+1695	Market replay
+1696	Market replay from a point…
+1697	Quick ruler
+1698	Repeat (at most once a minute)
+1699	Restore the panel layout (watchlist and DOM on the right)
+1700	Play / pause
+1701	ROME {0}
+1702	Wheel
+1703	Save indicators as a template…
+1704	Save the chart's indicators as a template…
+1705	Save the layout as a template…
+1706	Auto scale
+1707	Linear scale
+1708	Logarithmic scale
+1709	Logarithmic scale on/off
+1710	Fires when price crosses the line (extended to the right).
+1711	Choose symbol
+1712	Keyboard shortcuts
+1713	Scroll and zoom
+1714	Screenshot (Ctrl+Shift+S)
+1715	Chart screenshot

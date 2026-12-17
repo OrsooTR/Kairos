@@ -1,0 +1,66 @@
+513	Volatility premium: difference between implied volatility (GVZ) and realized.
+514	Positive premium = options price in more movement than actually happens (normal); negative premium = the market moves more than expected, a stress regime.
+515	Volume-weighted average price since the start of the session, with bands at standard deviations of traded volume.
+516	Price above the cloud = uptrend; Tenkan/Kijun cross in the direction of the cloud = entry; the future cloud shows upcoming support and resistance.
+517	Price up and OI up = new long positions (sustained trend); price up and OI down = shorts closing (short squeeze). A sudden drop in OI signals liquidations.
+518	Before the release the card tells you what to do in both cases (above or below expectations) and whether consensus is already for or against relative to the previous number. When the number comes out it measures the surprise, adds up events released together (e.g. NFP, unemployment and wages) and shows a LONG or SHORT verdict with its strength, an arrow on the chart and a notification. In the following minutes it compares the verdict with the price reaction: ✓ if price confirms it, ⚠ if it goes against; if price moves strongly the other way, price wins.
+519	Bell-shaped profiles = balance, elongated profiles = trend. Single prints and poor highs/lows are unfinished levels the market tends to revisit.
+520	Multi-day composite volume profile with automatic detection of HVNs (high-volume nodes) and LVNs (low-volume nodes).
+521	Volume profile for each session with POC, VAH and VAL. POCs not yet revisited (naked POCs) stay extended.
+522	It can overshoot price in sharp reversals and give premature turns in a range.
+523	Extreme ratios flag crowded positioning by small traders, often read as a contrarian signal.
+524	Ratio between long and short accounts on the exchanges.
+525	Rate of Change: percentage change in price compared with N bars ago.
+526	Wilder's Relative Strength Index: ratio between the average gains and losses over N bars, scaled from 0 to 100.
+527	It requires reliable trade data; it's unavailable on symbols without flow.
+528	It requires reliable trades; signals must be validated with price structure.
+529	return from ±100
+530	return from ±2σ
+531	return inside the bands
+532	Static references watched by many traders: the central pivot separates bullish from bearish bias, R1/S1 are the first targets or the first reaction zones.
+533	It concerns the perpetuals only.
+534	Six EMAs with increasing periods. When they're ordered and spaced the trend is healthy; when they compress and intertwine the market is in balance.
+535	It needs a feed with an L2 book and trades with the aggressor side. Heavily traded levels with a thin book can give false positives: raise the multiplier or the minimum volume.
+536	It resets every session: it's unstable early in the day. After long trends the bands become very wide.
+537	Classic trend-following system. Filter the signals with the higher timeframe or with ADX above 20-25 to avoid ranges.
+538	Adds up contracts bought at market minus those sold at market in each bar, using the aggressor side of the feed's trades. Number of trades optional.
+539	Sums the resting size on the first N bid and ask levels of the feed's L2 book, computes (bid − ask) / total on every update, then averages it within each bar.
+540	Running sum of delta (Cumulative Volume Delta), drawn as candles.
+541	These are the most obvious liquidity levels: stops pile up above previous highs and below previous lows. Look for breaks with acceptance or false breakouts (sweeps) with a re-entry.
+542	Above −20 overbought, below −80 oversold. Useful for timing pullbacks in a trend.
+543	Above 61.8 the market is congested (avoid breakouts); below 38.2 it's trending. A drop from high values often precedes a move.
+544	Above 70 overbought, below 30 oversold. In an uptrend the RSI oscillates between 40 and 80 (in a downtrend between 20 and 60): use these ranges to read the regime. Divergences at highs and lows anticipate turns.
+545	Above 80 overbought, below 20 oversold, with volume confirmation. Divergences are more reliable than those of the plain RSI.
+546	Above the gamma flip dealers dampen moves (range), below it they amplify them (trend). Call and put walls often act as resistance and support.
+547	Estimates where the liquidation prices of open positions sit, starting from open interest, typical leverage and entry prices. Brighter = more estimated liquidations.
+548	Stochastic applied to the RSI: measures where the RSI sits within its recent range.
+549	Options metrics history saved by Kairos: ATM IV, skew, GEX, put/call.
+550	Market structure: higher or lower highs and lows, waves, move measurements and projections.
+551	On spot gold the volume is that of the flow used by the source: it has relative value, not absolute.
+552	There's no centralized volume for spot gold: Kairos uses that of the available flow.
+553	Tenkan (average of the 9-bar high and low), Kijun (26-bar), cloud between Senkou A and B projected 26 bars ahead, Chikou: close shifted back 26 bars.
+554	Fine timing of pullbacks: crosses below 20 in an uptrend, above 80 in a downtrend.
+555	Trailing stop that tightens as time passes; the flip signals the move is exhausted.
+556	Triple EMA: 3·EMA − 3·EMA² + EMA³. Even less lag than the DEMA.
+557	A large aggressive order can be a position being closed rather than opened: always read it with the price that follows.
+558	An iceberg on the bid during a decline is an institutional buyer defending the level: possible low. On the ask in a rally it's a seller distributing. The traded/shown ratio shows how big the hidden order is.
+559	A single touch isn't a signal: watch what happens next (acceptance above or a quick return).
+560	A close outside the band isn't a contrarian signal in itself: in a trend it's continuation. Confirm with the context (VWAP, profile, delta).
+561	A stack of buy imbalances leaves a support zone; if price breaks it on the return it's a sign of weakness.
+562	A single bar with huge volume shifts the line forever: watch the trend, not the level.
+563	A persistent imbalance toward the bid while price falls signals passive buyers absorbing; the opposite on the ask. Imbalance reversals near key levels often anticipate the bounce.
+564	It uses the trades received from the feed (no history beyond what was recorded). On high timeframes the delta of many bars cancels out: it's more useful intraday.
+565	exit from the 80/20 extremes
+566	exit from the −20/−80 zones
+567	exit from the 70/30 zones
+568	Useful for scalping and for quick exits when momentum fades.
+569	Useful on instruments with stable volatility to spot excessive extensions from the average and returns toward it.
+570	Values above 1 or below 0 mean closes outside the bands; useful for mean-reversion systems and to spot strength divergences.
+571	Check its behavior on several symbols and timeframes before using it for trading decisions.
+572	Gold implied volatility (GVZ) with IV rank and percentile over the last year.
+573	volume above twice the average
+574	Volume per bar with its moving average.
+575	Volume traded at each price level in the visible range: POC (level with the most volume) and value area (70% of the volume).
+576	Above-average volume on breakouts confirms participation; low volume on pullbacks confirms the trend. Isolated spikes signal a climax.
+577	Williams %R: position of the close relative to the high of the last N bars, from 0 to −100.
+578	Buy absorption zones at a low are defense areas; sell absorption at a high, distribution. The return to an active zone is the point to watch.

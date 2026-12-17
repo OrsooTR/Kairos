@@ -4,6 +4,8 @@ Piattaforma di charting e trading locale per Windows, nata per l'oro (XAUUSD) e 
 
 **Sito e download: https://orsootr.github.io/Kairos/** · Open source con [licenza MIT](LICENSE) · Prima di fare trading leggi le [note legali](https://orsootr.github.io/Kairos/note-legali.html).
 
+**English:** Kairos is a local charting, order-flow and futures trading app for Windows, built on free data. The app, the launcher and the [website](https://orsootr.github.io/Kairos/en/) are available in English and Italian; the language follows Windows and can be changed from the launcher's `•••` menu or in the settings. Release notes in English: [CHANGELOG.en.md](CHANGELOG.en.md). Before trading, read the [legal notes](https://orsootr.github.io/Kairos/en/legal.html).
+
 ## Avvio e aggiornamenti
 
 Tutto passa da **Kairos Launcher** (`launcher/KairosLauncher.exe`, da mettere sul Desktop):
@@ -11,7 +13,11 @@ Tutto passa da **Kairos Launcher** (`launcher/KairosLauncher.exe`, da mettere su
 - **Avvia Kairos**: apre Kairos nella sua finestra, con icona e voce propria nella barra delle applicazioni (nessun browser). Se Kairos è già aperto, porta la finestra in primo piano. La finestra ricorda dimensione e posizione.
 - **Aggiorna**: a ogni apertura il launcher confronta la versione installata con il file `VERSION` di questo repo. Quando c'è una versione nuova, il pulsante diventa arancione. L'aggiornamento spegne Kairos se è acceso, sostituisce i file e aggiorna i pacchetti Python. Restano intatti `data\` (tick registrati, layout, disegni, alert), `config.json` (token OANDA) e l'ambiente Python.
 - Se cambia anche il launcher, si sostituisce da solo e si riapre.
-- Il menu `•••` offre: controlla aggiornamenti, reinstalla i file, spegni Kairos, apri la cartella, apri il log, apri il repo.
+- Il menu `•••` offre: controlla aggiornamenti, reinstalla i file, spegni Kairos, apri la cartella, apri il log, apri il repo e la **lingua** (automatica, italiano o inglese).
+
+### Lingua
+
+App, launcher e sito sono in italiano e in inglese. Di partenza la lingua è quella di Windows: italiano se Windows è in italiano, inglese in tutti gli altri casi. Si cambia dal menu `•••` del launcher (*Lingua*) o da *Impostazioni → Aspetto → Lingua*; la scelta va in `config.json` (`"lang"`: `"it"`, `"en"` o vuoto per seguire Windows) e la finestra di Kairos già aperta si ricarica nella nuova lingua quando ci torni sopra. Il sito segue la lingua del browser e ricorda la scelta fatta con il pulsante IT / EN in alto.
 
 Chiudendo la finestra Kairos resta nell'area di notifica, vicino all'orologio: alert e registrazione dei tick continuano. Dal menu di quell'icona si riapre o si spegne. Puoi spegnerlo anche dal pulsante di accensione in alto a destra o con Ctrl+K → *Spegni Kairos*. Gli screenshot si salvano in `Immagini\Kairos`.
 
@@ -206,6 +212,7 @@ Al primo avvio si crea `config.json`. Le voci utili:
 - `trading.allow_live`: lascialo `false` per operare solo su conti demo e paper (OANDA, Interactive Brokers). Si cambia anche da *Impostazioni → Trading*.
 - `trading.broker`: `oanda` o `ibkr`, il broker della modalità mercati.
 - `futures`: connessioni salvate (credenziali cifrate), `allow_live`, `max_qty`, `daily_loss_limit`, conto simulato e template ATM. Si gestisce dall'app.
+- `lang`: lingua dell'interfaccia, `it` o `en`; vuoto per usare quella di Windows.
 - `app.close_to_tray`: con `true` (predefinito) chiudere la finestra lascia Kairos nell'area di notifica; con `false` la chiusura lo spegne.
 - `heatmap.record`: sorgenti della heatmap registrate sempre (`bf:` Binance Futures, `bs:` Binance Spot, `by:` Bybit), `heatmap.keep_days` i giorni di storia su disco.
 - `heatmap.auto_record` (di predefinito attivo): registra sempre anche i contratti futures di watchlist e grafici, i simboli crypto seguiti e le ultime `heatmap.auto_record_max` (16) sorgenti aperte nella heatmap, così il pannello è già pieno quando lo apri. Il book storico non si può scaricare gratis: la storia parte da quando Kairos inizia a registrare.
@@ -217,7 +224,6 @@ I tick ricevuti vengono salvati in `data/ticks` (pochi MB al giorno). Layout, di
 
 - Convertitore da Pine Script per portare in Kairos gli indicatori di TradingView.
 - Backtest tick per tick con walk-forward e Monte Carlo.
-- Renko, range bar e grafici a tick.
 - Rendering su GPU per gli storici molto lunghi.
 
 ## Sviluppo
@@ -225,7 +231,8 @@ I tick ricevuti vengono salvati in `data/ticks` (pochi MB al giorno). Layout, di
 - `launcher/`: sorgente C del launcher, icona ed eseguibile già compilato. Per ricompilarlo: `python -m ziglang build-exe kairos_launcher.c launcher.rc -lc -lws2_32 -lshell32 -luser32 -lgdi32 -lurlmon -lwininet -lole32 -luuid -ldwmapi -target x86_64-windows-gnu -O ReleaseSmall --subsystem windows -femit-bin=KairosLauncher.exe`.
 - `server/app.py`: l'app desktop (server e finestra nativa nello stesso processo); `server/tray.py` l'icona nell'area di notifica.
 - `server/insights.py`, `server/trading.py`, `server/journal.py`, `server/feeds/context.py`: calendario, COT, derivati e liquidazioni; trading OANDA; journal; mercati di contesto.
-- `CHANGELOG.md`: le novità che il launcher mostra a ogni aggiornamento.
+- `CHANGELOG.md` e `CHANGELOG.en.md`: le novità che il launcher mostra a ogni aggiornamento, in italiano e in inglese.
+- `tools/i18n/`: traduzioni. Il testo sorgente è l'italiano scritto nel codice; `node tools/i18n/extract.js` raccoglie i testi del frontend e del server, `python3 tools/i18n/sync.py` aggiunge quelli nuovi in `tools/i18n/chunks/addNN.txt` (con id stabili), le traduzioni stanno in `tools/i18n/tr/en/` (righe `id<TAB>testo`, `=` se uguale) e `python3 tools/i18n/build.py` crea `web/public/i18n/en.json` controllando i segnaposto `{0}`, `{1}`. Nella pagina `web/src/i18n.ts` traduce testi, attributi, canvas e finestre di dialogo; `server/i18n.py` fa lo stesso per notifiche di Windows, icona nell'area di notifica e Telegram. Per provare una lingua senza cambiarla: aggiungi `?lang=en` all'indirizzo.
 - `server/`: backend Python (FastAPI). Ci sono i feed (spot OANDA/Swissquote/Dukascopy e perpetual), l'archivio tick, la mappatura della basis e gli alert.
 - `docs/`: il sito pubblicato con GitHub Pages (HTML e CSS statici, senza build).
 - `web/`: interfaccia TypeScript con il motore grafico su canvas.

@@ -1,0 +1,70 @@
+373	Filtro di tendenza: prezzo sopra una SMA in salita = contesto rialzista. Le SMA lunghe (50, 100, 200) sono seguite da molti operatori e fanno spesso da supporto o resistenza dinamica.
+374	Flusso positivo con prezzo che sale conferma la domanda; flusso positivo con prezzo fermo indica assorbimento.
+375	forma dei profili, POC, value area e le aree con una sola stampa.
+376	Funding molto positivo = long affollati, rischio di flush ribassista; molto negativo = short affollati, rischio di squeeze.
+377	Funding rate dei perpetual: pagamento periodico tra long e short che tiene il perpetual vicino allo spot.
+378	Funzionano meglio nei giorni normali; nei giorni di notizie forti vengono attraversati senza reazione.
+379	Fuori banda in trend è forza, non eccesso: valuta il contesto.
+380	gamma flip, call wall e put wall e le reazioni del prezzo su di essi.
+381	Gli estremi possono durare: è un indicatore di posizionamento, non di timing.
+382	Gli exchange pubblicano solo una parte delle liquidazioni.
+383	Gli HVN sono zone di accettazione dove il prezzo ruota; gli LVN sono zone di rifiuto che si attraversano veloci e fanno da confine. Ottimo per stop e target.
+384	Gli orari seguono l'ora legale delle piazze: controlla il fuso impostato in Kairos.
+385	Grandi acquisti aggressivi su un supporto che tiene = domanda reale; grandi vendite al massimo che non lo rompono = offerta. Cluster di big trade spesso segnano livelli importanti.
+386	Hull Moving Average: WMA(2·WMA(N/2) − WMA(N)) lisciata su √N barre. Riduce quasi del tutto il ritardo mantenendo la curva morbida.
+387	HVN e LVN sul profilo multi-giorno e la reazione del prezzo su di essi.
+388	I breakout falliti sono frequenti in laterale: aggiungi un filtro di volume o di delta.
+389	i cluster di liquidazioni e cosa fa il prezzo subito dopo.
+390	i muri di liquidità e il loro comportamento all'arrivo del prezzo.
+391	i punti di svolta collegano solo le oscillazioni maggiori della soglia: leggi la sequenza dei massimi e dei minimi.
+392	i rettangoli delle sessioni e come Londra e New York escono dal range asiatico.
+393	i rombi verdi (compratori nascosti) e rossi (venditori nascosti) con eseguito/mostrato
+394	Il book è quello dei perpetual crypto sull'oro.
+395	Il book si registra da quando apri il grafico: lo storico non c'è. Gli ordini nel book possono essere ritirati in un attimo (spoofing): conferma sempre con i trade eseguiti.
+396	il box dei primi minuti e la direzione con cui il prezzo ne esce.
+397	il box della RTH, la fascia dell'Initial Balance e le linee tratteggiate dei livelli del giorno prima
+398	Il consenso e' gia' nei prezzi: prima dell'uscita conta la sorpresa, non il dato in se'. Revisioni dei dati precedenti, dettagli interni (es. salari dentro l'NFP) e il tono delle banche centrali possono ribaltare la reazione. Il dato effettivo arriva dal calendario o, per le principali uscite USA, dalle serie ufficiali FRED qualche minuto dopo.
+399	il delta cambia segno
+400	Il GVZ è giornaliero.
+401	Il livello assoluto non conta: si legge la pendenza e il confronto con il prezzo.
+402	Il mercato delle opzioni prezza circa il 68% di probabilità di restare dentro 1σ: gli estremi sono zone dove cercare esaurimenti.
+403	il prezzo chiude oltre la DEMA
+404	il prezzo chiude oltre la HMA
+405	il prezzo chiude oltre la media
+406	il prezzo chiude oltre la TEMA
+407	il prezzo chiude oltre la VWMA
+408	Il prezzo tende a cercare le zone dense di liquidazioni (sono liquidità). Le zone già toccate si spengono.
+409	Il range asiatico viene spesso preso da Londra; l'apertura di New York porta i movimenti più ampi sull'oro. Usa i massimi e minimi di sessione come livelli.
+410	Il risultato cambia con il numero di giorni scelto.
+411	il SAR si ribalta
+412	il Supertrend cambia direzione
+413	Il volume è quello disponibile per il simbolo: sull'oro spot è approssimato dal flusso dei perpetual.
+414	In laterale cambia lato spesso, generando perdite in serie. Aumenta il moltiplicatore sui timeframe brevi.
+415	In laterale le bande fanno da estremi di mean reversion; in trend il prezzo "cammina" sulla banda. Una forte compressione (squeeze) precede spesso un movimento direzionale.
+416	In laterale le medie si intrecciano di continuo: non usare gli incroci interni come segnali.
+417	In trend forte resta a lungo sugli estremi.
+418	Incroci %K/%D nelle zone estreme (sopra 80 o sotto 20) per il timing di ingresso nei pullback del trend principale.
+419	incrocio %K/%D
+420	incrocio delle medie
+421	incrocio DI+/DI−
+422	incrocio MACD/segnale
+423	Incrocio MACD/segnale per il momentum, passaggio dello zero per il cambio di trend, istogramma in calo per l'esaurimento dell'impulso. Divergenze sui massimi e minimi.
+424	incrocio Tenkan/Kijun
+425	Indicatore di ritardo: gli incroci arrivano dopo la svolta. In laterale l'istogramma oscilla attorno allo zero.
+426	Indicatore personalizzato: il calcolo è definito nel suo script.
+427	ingresso nelle zone di correlazione forte
+428	Ipercomprato non significa "vendi": nei trend forti l'RSI resta sopra 70 a lungo. Attendi l'uscita dalla zona.
+429	IV rank alta = opzioni care, spesso dopo movimenti forti; bassa = mercato compiacente, possibili espansioni di volatilità.
+430	L'ADX sale anche nei trend ribassisti: la direzione la danno i DI.
+431	L'Initial Balance è il primo equilibrio della giornata: rotture con volume verso le estensioni 1,5× e 2× indicano giornate di trend, ritorni dentro l'IB giornate di rotazione. ONH/ONL e PDH/PDL sono i livelli dove si concentrano stop e ordini: prima reazione, poi conferma o rottura. La chiusura RTH di ieri approssima il settlement e misura il gap d'apertura.
+432	L'orario RTH cambia per prodotto (indici 09:30-16:00, oro 08:20-13:30, tassi 08:20-15:00, petrolio 09:00-14:30 di New York): sceglilo nelle impostazioni. Il settlement ufficiale CME può differire dall'ultima chiusura.
+433	L'oro è di norma inversamente correlato a dollaro e tassi reali: quando la correlazione si rompe il mercato sta prezzando altro (rischio, domanda fisica).
+434	L'ultimo tratto si ridisegna finché non arriva un'inversione sufficiente: non usarlo come segnale in tempo reale.
+435	La conversione GLD → oro introduce una piccola approssimazione; i livelli cambiano con le scadenze.
+436	La correlazione cambia nel tempo e su campioni brevi è instabile.
+437	La distanza fissa non si adatta alla volatilità: va ricalibrata quando il regime cambia.
+438	la media più veloce attraversa la più lenta
+439	la pendenza del CVD rispetto al prezzo e le divergenze sui massimi e minimi.
+440	La probabilità è neutrale al rischio, non una previsione.
+441	La realizzata dipende dalla finestra scelta.
+442	le bande 1σ e 2σ e quanto spesso il prezzo resta all'interno.

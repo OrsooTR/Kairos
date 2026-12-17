@@ -6,6 +6,7 @@ import { el, fmtNum, fmtPrice } from '../util';
 import type { Panel, PanelCtx } from './panels';
 import { detachHead, modal } from './overlays';
 import * as NB from '../chart/newsbias';
+import { LOCALE } from '../i18n';
 
 const IMPACT: Record<string, string> = { High: 'Alto', Medium: 'Medio', Low: 'Basso', Holiday: 'Festivo' };
 
@@ -35,7 +36,7 @@ export function calendarPanel(ctx: PanelCtx): Panel {
     let day = '';
     const rows: HTMLElement[] = [];
     for (const e of list) {
-      const d = new Date(e.t), dk = d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+      const d = new Date(e.t), dk = d.toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
       if (dk !== day) { day = dk; rows.push(el('div', { class: 'list-cat' }, dk)); }
       const past = e.t < now;
       const sym = ctx.active()?.name || 'XAUUSD', a = NB.analyze(e, sym);
@@ -45,7 +46,7 @@ export function calendarPanel(ctx: PanelCtx): Panel {
         else if (a.a !== null) bias = el('div', { class: 'cal-bias' }, el('b', { class: a.score > 0 ? 'up' : a.score < 0 ? 'down' : '' }, `${NB.dirArrow(Math.sign(a.score))} ${Math.abs(a.score) < 0.6 ? 'in linea' : NB.dirWord(Math.sign(a.score))}`), ` ${sym} · sorpresa ${a.surprise >= 0 ? '+' : ''}${a.surprise.toFixed(1)}${e.actual_src ? ' · dato ' + e.actual_src : ''}`);
       }
       rows.push(el('div', { class: 'cal-row' + (past ? ' past' : '') },
-        el('span', { class: 'num' }, d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })),
+        el('span', { class: 'num' }, d.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' })),
         el('span', { class: 'imp ' + e.impact }),
         el('div', {}, el('div', {}, el('b', {}, e.country), ' ', e.title),
           el('div', { class: 'meta num' }, e.actual ? `effettivo ${e.actual} · ` : '', e.forecast ? `atteso ${e.forecast} · ` : '', e.previous ? `prec. ${e.previous}` : '', !past ? ` · tra ${countdown(e.t - now)}` : ''), bias)));
@@ -68,7 +69,7 @@ export function correlPanel(ctx: PanelCtx): Panel {
   const draw = () => {
     if (!body) return;
     const head = el('div', { class: 'form', style: 'grid-template-columns:1fr 1fr;padding-bottom:4px' },
-      el('select', { class: 'inp', onchange: (e: any) => { tf = Number(e.target.value); load(); } }, ...[[60, '1m'], [300, '5m'], [900, '15m'], [3600, '1h'], [86400, '1g']].map(([v, l]) => el('option', { value: v, selected: v === tf }, 'Rendimenti ' + l))),
+      el('select', { class: 'inp', onchange: (e: any) => { tf = Number(e.target.value); load(); } }, ...[[60, '1m'], [300, '5m'], [900, '15m'], [3600, '1h'], [86400, '1D']].map(([v, l]) => el('option', { value: v, selected: v === tf }, 'Rendimenti ' + l))),
       el('select', { class: 'inp', onchange: (e: any) => { n = Number(e.target.value); load(); } }, ...[60, 120, 250, 500].map(v => el('option', { value: v, selected: v === n }, `${v} barre`))));
     const list: HTMLElement[] = [el('div', { class: 'thead corr-grid' }, el('span', {}, 'Mercato'), el('span', { class: 'r' }, 'Ultimo'), el('span', { class: 'r' }, 'Var %'), el('span', { class: 'r' }, 'ρ con oro'))];
     for (const r of rows || []) {
@@ -124,7 +125,7 @@ export async function statsModal(sym: SymbolInfo | null) {
     const mv = ds.map(l => l[l.length - 1].c - l[0].o);
     return { d: wd[k], n: ds.length, range: r.reduce((s, x) => s + x, 0) / Math.max(1, r.length), up: mv.filter(x => x > 0).length / Math.max(1, mv.length) };
   });
-  const maxR = Math.max(...byHour.map(x => x.range)), from = new Date(bars[0].t).toLocaleDateString('it-IT'), to = new Date(bars[bars.length - 1].t).toLocaleDateString('it-IT');
+  const maxR = Math.max(...byHour.map(x => x.range)), from = new Date(bars[0].t).toLocaleDateString(LOCALE), to = new Date(bars[bars.length - 1].t).toLocaleDateString(LOCALE);
   const pct = (v: number) => `${fmtNum(v * 100, 0)}%`;
   box.replaceChildren(
     el('div', { class: 'muted' }, `Campione: ${days.size} giorni, dal ${from} al ${to} (barre orarie, orari UTC). Più storico = statistiche più affidabili.`),

@@ -1,0 +1,4 @@
+2870	Rialzista debole
+2871	Rialzista forte
+2872	Ribassista debole
+2873	Ribassista forte

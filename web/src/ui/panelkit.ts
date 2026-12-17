@@ -2,6 +2,7 @@
 import type { Cell } from '../chart/plugin';
 import { el, niceStep } from '../util';
 import { modal } from './overlays';
+import { DEC, LOCALE } from '../i18n';
 
 export const C = { up: '#2BD99F', down: '#FF5C6C', a: '#3FA9F5', b: '#FF9F1C', c: '#B388FF', d: '#00E5D4', e: '#FF6FB5', f: '#C6F432', g: '#D9DEE5', mute: '#8B95A4', grid: '#141922', axis: '#2B323E' };
 export const css = (n: string, d: string) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || d;
@@ -260,20 +261,20 @@ export class Plot {
 export function fmtShort(v: number): string {
   if (!isFinite(v)) return '—';
   const a = Math.abs(v), s = v < 0 ? '−' : '';
-  if (a >= 1e9) return s + (a / 1e9).toFixed(2).replace('.', ',') + 'B';
-  if (a >= 1e6) return s + (a / 1e6).toFixed(1).replace('.', ',') + 'M';
+  if (a >= 1e9) return s + (a / 1e9).toFixed(2).replace('.', DEC) + 'B';
+  if (a >= 1e6) return s + (a / 1e6).toFixed(1).replace('.', DEC) + 'M';
   if (a >= 1e4) return s + (a / 1e3).toFixed(0) + 'k';
   if (a >= 100) return s + a.toFixed(0);
-  if (a >= 1) return s + a.toFixed(2).replace('.', ',');
+  if (a >= 1) return s + a.toFixed(2).replace('.', DEC);
   if (a < 1e-12) return '0';
-  return s + a.toFixed(4).replace('.', ',');
+  return s + a.toFixed(4).replace('.', DEC);
 }
 export function timeFmt(span: number) {
   return (v: number) => {
     const d = new Date(v);
-    if (span > 120 * 86400_000) return d.toLocaleDateString('it-IT', { month: 'short', year: '2-digit' });
-    if (span > 3 * 86400_000) return d.toLocaleDateString('it-IT', { day: '2-digit', month: 'short' });
-    return d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+    if (span > 120 * 86400_000) return d.toLocaleDateString(LOCALE, { month: 'short', year: '2-digit' });
+    if (span > 3 * 86400_000) return d.toLocaleDateString(LOCALE, { day: '2-digit', month: 'short' });
+    return d.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
   };
 }
 export function hexAlpha(c: string, a: number) {

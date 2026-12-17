@@ -1,0 +1,240 @@
+996	Average of the change (bars, 0 = no)
+997	Moving average (periods, 0 = no)
+998	Average ΔOI
+999	Context market below the chart (DXY, silver, yields…)
+1000	Main market
+1001	Min / max
+1002	Min / max 1y
+1003	Minutes of price reaction to check
+1004	MM long
+1005	MM short
+1006	Also show 0.5σ
+1007	Also show 2σ
+1008	Show past events
+1009	Show the difference (premium)
+1010	Show titles
+1011	Expected move · IV {0}
+1012	Options expected move (1σ and 2σ bands)
+1013	Net by category
+1014	News · direction for {0}
+1015	News {0} · last: {1} {2}{3}{4}
+1016	Number of accounts with a long position divided by short accounts on the perpetuals. This is the retail crowd: extreme values flag a crowded side, often against the next move.
+1017	OI (relative scale)
+1018	Maximum OI
+1019	Open interest · {0}
+1020	Perpetual open interest
+1021	Opt. history
+1022	Options · latest point
+1023	expensive options
+1024	cheap options
+1025	GLD options
+1026	GLD options (30d ATM IV)
+1027	Options unavailable: connect Alpaca (▦ panel)
+1028	Gold / {0}
+1029	Gold %
+1030	Parkinson (high-low)
+1031	Parkinson uses the bar's high and low: more accurate with few bars
+1032	Premium percentile
+1033	COT index period (weeks)
+1034	Small traders
+1035	Premium
+1036	Premium (z)
+1037	Premium as z-score
+1038	Volatility premium
+1039	Volatility premium: implied (GVZ) versus realized
+1040	Next {0} in {1}: above {2} {3} {4}, below {5} {6}{7}
+1041	Upcoming events
+1042	Saved points
+1043	Put/call OI
+1044	Put/call open interest
+1045	When
+1046	Range priced by options for the day or week, centered on the open (22:00 UTC). Price stays inside the 1σ band about two times out of three. The table shows how much of the expected move has already been used.
+1047	Range done
+1048	Ratio
+1049	Buy / sell ratio
+1050	Account long/short ratio
+1051	Gold / market ratio
+1052	Realized
+1053	Weekly Commitments of Traders report on COMEX gold, by trader category: managed money (funds), producers, swap dealers, other large traders and small traders. COT index = where the net sits between the period's low and high.
+1054	Rows in the table
+1055	Downloading options…
+1056	Time series of the GLD options metrics saved by Kairos (one point every ~10 minutes while it's running): 30-day ATM implied volatility, 25Δ risk reversal, total gamma exposure, put/call ratio.
+1057	Wk.
+1058	Weekly
+1059	Gamma regime background (positive above the flip, negative below)
+1060	"Crowded" threshold (% every 8h)
+1061	Index extremes threshold
+1062	Only with "% change"
+1063	Name only
+1064	Overlay gold (% change)
+1065	Realized estimator
+1066	Level history (steps over time)
+1067	Options history: ATM IV, skew, GEX, put/call
+1068	Options history
+1069	Strikes with the most open interest
+1070	Taker
+1071	Rate longs pay shorts (or vice versa) every 8 hours. Positive and high = crowded upside positioning; negative = crowded downside.
+1072	In
+1073	A market linked to gold in its own pane, as price, percentage change since the start of the day, or gold/market ratio. It can be inverted (e.g. flipped DXY, to see it "in the same direction" as gold).
+1074	Unit
+1075	USD+EUR
+1076	USD+EUR+GBP
+1077	Value
+1078	Currencies
+1079	% change from the daily open
+1080	Change per bar
+1081	Weekly change
+1082	Green new longs, light green short covering, red new shorts, orange longs exiting
+1083	Vol. premium
+1084	Volatility from
+1085	Gold implied volatility (GVZ), IV rank and percentile
+1086	Gold implied volatility
+1087	Gold realized volatility (annualized from the chart bars) versus GVZ implied volatility. Implied far above realized = expensive options; below = the market moves more than options price in.
+1088	Market buy and sell volume on the Binance perpetual. Cumulative delta rising while price falls (or vice versa) signals absorption.
+1089	MM z-score {0} · next report in {1}
+1090	Risk zone around high-impact events (minutes, 0 = no)
+1091	Δ 5 days
+1092	ΔOI
+1093	Levels
+1094	released
+1095	in line
+1096	=
+1097	Market
+1098	Event
+1099	Bybit
+1100	Analysis
+1101	Correlations with gold
+1102	CFTC COT: gold positioning by category
+1103	Volatility and options
+1104	Last
+1105	% long
+1106	MM net
+1107	Δ wk.
+1108	Open interest
+1109	Funding
+1110	Reading
+1111	Account long / short
+1112	7d average
+1113	parity
+1114	Next
+1115	Binance
+1116	Window
+1117	Venue
+1118	Context
+1119	Options
+1120	step
+1121	Table
+1122	area
+1123	High
+1124	Low
+1125	All
+1126	Markets
+1127	Open
+1128	24 hours
+1129	7 days
+1130	None
+1131	Call wall
+1132	Gamma zero
+1133	Gamma zero (flip)
+1134	30d ATM IV
+1135	Put wall
+1136	25Δ risk reversal
+1137	RR 25Δ
+1138	· confirmed by price
+1139	· direction from the price reaction
+1140	· price doesn't confirm yet
+1141	· price is going against the release: price wins
+1142	{0} {1} vs {2}
+1143	{0}: release not available yet
+1144	expected
+1145	moderate
+1146	1 – 4 hours
+1147	1 – 5 minutes and tick, volume, range bars
+1148	10 – 30 minutes
+1149	Daily and above
+1150	Seconds
+1151	· L2 book
+1152	· orders
+1153	· data only
+1154	🔒 Credentials stay on this PC, encrypted with Windows (DPAPI). Kairos doesn't send them to anyone else.
+1155	connecting…
+1156	Connecting…
+1157	connected{0}{1}{2}
+1158	Feed connected
+1159	No feed connected.
+1160	Connection name
+1161	password
+1162	Data and order platform
+1163	Prop firm or broker…
+1164	Reconnect when Kairos starts
+1165	Remove the connection {0}? The credentials saved on this PC are deleted.
+1166	Remove the connection (saved credentials are deleted)
+1167	=
+1168	· {0} ms
+1169	Name
+1170	Kairos server unreachable.
+1171	Advanced
+1172	Connect
+1173	not connected
+1174	Reconnect
+1175	← Back to Kairos
+1176	Connect your data feed
+1177	direct connections kept open with the platform: the only delay left is the network to the exchange
+1178	Saved connections
+1179	Protected accounts
+1180	orders on live and funded accounts stay blocked until you unlock them in the settings
+1181	Heatmap on the L2 book
+1182	Kairos Futures runs on your prop firm's or broker's feed: level 2 book, trades with the aggressor side and direct orders, without going through other platforms. You need at least one connected feed to enter.
+1183	the liquidity heatmap built on your feed's book, level by level
+1184	market, limit, stop, stop limit, MIT, LIT, trailing, iceberg, OCO and ATM brackets with multiple targets, breakeven and trailing
+1185	Zero-lag orders
+1186	=
+1187	Every entry type
+1188	FUTURES
+1189	· ATM {0}
+1190	· BE at +{0}t
+1191	· closed {0}
+1192	· trailing {0}t
+1193	{0} {1} {2} {3}{4}{5}{6} · account {7}
+1194	{0}: no position or order on account {1}
+1195	+ New
+1196	+ Target
+1197	⚠ LIVE ACCOUNT Close {0} at market and cancel the orders?
+1198	accepted
+1199	Market buy
+1200	Cancel {0} {1} {2}{3}
+1201	Cancel all orders for the contract
+1202	Cancel all orders on all accounts
+1203	Open a futures contract in the chart
+1204	Open a futures contract in the chart.
+1205	ATM {0}: stop {1}t · target {2}{3}{4}
+1206	Trigger
+1207	Reset the simulated account
+1208	Reset the volume profile
+1209	Reset Kairos's simulated account (balance and positions)?
+1210	B×
+1211	Breakeven
+1212	Buy
+1213	Buy {0} {1} @ {2}
+1214	Buy at market {0}
+1215	Buy limit {0} @ {1}
+1216	Buy MIT {0} @ {1}
+1217	BUY MKT
+1218	Buy stop {0} @ {1}
+1219	Center
+1220	Center the ladder on the last price (double-click the prices)
+1221	Center on price
+1222	Close {0} ({1}) at market
+1223	Close the position and cancel the contract's orders
+1224	Click Buy or Bid: limit below price, stop above. On Sell or Ask the other way round. Ctrl+click: stop limit · Alt+click: MIT · drag an order to move it · wheel: scroll · double-click the prices: center · right-click: menu
+1225	Connect a feed
+1226	Connect a feed with an account or use the simulated account.
+1227	Connection
+1228	Accounts {0}
+1229	Account
+1230	Live/funded account: orders are blocked. Unlock them in Settings → Trading → "Orders on live accounts".
+1231	Account orders go to
+1232	Contract
+1233	Check and resend.
+1234	Distance from price (ticks, 0 = off)
+1235	Distance in ticks

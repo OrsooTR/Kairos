@@ -1,0 +1,240 @@
+1716	Screenshot salvato
+1717	Scrivi un indicatore tuo…
+1718	Segue il simbolo del grafico attivo nella finestra principale
+1719	Server Kairos non raggiungibile. Avvialo con Kairos.bat.
+1720	SERVER OFFLINE
+1721	SERVER OK
+1722	Shift + → (replay)
+1723	Si collega dalla modalità mercati, pannello Feed e dati.
+1724	Simboli
+1725	Simbolo del pannello
+1726	Simbolo non disponibile
+1727	Sincronizza crosshair: {0}
+1728	Soglia big trades nel nastro…
+1729	Solo verso il basso
+1730	Solo verso l'alto
+1731	Spazio (replay)
+1732	Spegnere Kairos? Si fermano anche la registrazione dei tick e gli alert.
+1733	Spegni Kairos
+1734	Spegni Kairos (ferma server, feed e alert)
+1735	Stacca il grafico in una finestra
+1736	Stacca in una finestra
+1737	Stacca in una nuova finestra: {0}
+1738	Statistiche di sessione
+1739	Statistiche di sessione e stagionalità
+1740	Stesso simbolo su tutti i grafici: {0}
+1741	Strumenti
+1742	superdom
+1743	tape
+1744	Tema {0}
+1745	Template
+1746	Template ATM (stop, target, breakeven, trailing)…
+1747	Template ATM…
+1748	Template salvato
+1749	Ticket di esecuzione istantanea
+1750	Ticket di esecuzione istantanea (OANDA o Interactive Brokers)
+1751	Ticket ordini futures
+1752	Timeframe
+1753	Timeframe {0}
+1754	Tipo di barra
+1755	Tipo di barra: tempo, tick, volume, range, renko, delta
+1756	Torna a Kairos (mercati)
+1757	Torna a Kairos (mercati) · Ctrl+Shift+F
+1758	Torna all'ultima barra
+1759	Trade chiuso
+1760	Trascina sopra la finestra principale di Kairos e rilascia dove vuoi agganciarlo (il fantasma ti mostra la posizione). Un clic lo rimette a destra.
+1761	trend
+1762	Usa il conto {0}
+1763	UTC {0}
+1764	Valore (se serve)
+1765	Var sessione
+1766	Vista
+1767	Volatilità e opzioni: livelli chiave, catena, esposizioni greche, flussi insoliti, 3D
+1768	Volatilità e opzioni: livelli, catena, esposizioni greche, flussi, superficie IV 3D
+1769	Volume flusso
+1770	width=1500,height=900
+1771	width=420,height=760
+1772	Zoom; sull'asse prezzi: scala verticale
+1773	1fr 1fr
+1774	Order flow
+1775	main
+1776	grafico
+1777	riquadro
+1778	Serie
+1779	Crea alert
+1780	Area
+1781	Calendario economico
+1782	Correlazioni
+1783	Direzione
+1784	Journal dei trade
+1785	Simbolo
+1786	Kairos · {0}
+1787	Alert creato
+1788	Condizione
+1789	hline
+1790	I miei indicatori
+1791	Alert al prezzo
+1792	Alt + clic
+1793	Alt+T / H / V / R / F
+1794	Annulla ultimo disegno
+1795	Barre OHLC
+1796	Candele vuote
+1797	Ctrl+,
+1798	Ctrl+I
+1799	Ctrl+K
+1800	Ctrl+Shift+F
+1801	Ctrl+Shift+S
+1802	Ctrl+Z
+1803	Esporta
+1804	Feed e broker
+1805	graphite
+1806	Heikin Ashi
+1807	lettere
+1808	neutro
+1809	numeri + Invio
+1810	Screenshot
+1811	Shift + trascina
+1812	Shift+F
+1813	terminal
+1814	Tipo di grafico
+1815	trade
+1816	Trend, orizzontale, verticale, rettangolo, Fibonacci
+1817	Tutti gli indicatori
+1818	Trading
+1819	Cerca simbolo
+1820	watch
+1821	1. Crea un conto paper gratuito su app.alpaca.markets (solo email, nessun deposito).
+1822	2. Nella dashboard paper: API Keys → Generate New Keys.
+1823	3. Incolla qui Key ID e Secret e premi Collega. Restano solo su questo PC.
+1824	Alpaca collegato
+1825	Alpaca non collegato
+1826	Alpaca scollegato
+1827	API Key ID
+1828	Collegato · conto {0} · chiave {1}…
+1829	Conto {0}: catena GLD con IV e greche attiva.
+1830	Le chiavi sono salvate solo su questo PC, in config.json.
+1831	Le opzioni usano di nuovo la OCC (solo open interest).
+1832	Secret Key
+1833	reale
+1834	Verifica…
+1835	Scollega
+1836	paper
+1837	Collega Alpaca
+1838	Clic destro per fissarlo nella barra in alto
+1839	Clic destro su un valore per fissarlo o toglierlo dalla barra in alto (sottolineati quelli fissati). Le barre non temporali si costruiscono dai trade delle ultime ore; più indietro range, renko e volume sono ricostruiti dalle barre a 1 minuto.
+1840	Fissato nella barra in alto · clic destro per toglierlo
+1841	kairos.tfFav
+1842	kairos.tfFav.futures
+1843	Minuti
+1844	Non temporali
+1845	Ore
+1846	Tempo
+1847	Altro
+1848	{0} in una settimana
+1849	{0} long · {1} short
+1850	{0} netto
+1851	% OI long
+1852	% OI short
+1853	◀ short
+1854	0 = netto al minimo dell'ultimo anno, 100 = al massimo
+1855	52 sett. · 3 anni {0} · z {1}
+1856	Categoria
+1857	Commitments of Traders, report disaggregato settimanale
+1858	conc
+1859	Concentrazione e trader
+1860	Concentrazione top 4
+1861	COT CFTC · oro COMEX
+1862	COT non disponibile: {0}
+1863	dati di martedì · prossimo venerdì 15:30 NY ({0})
+1864	Dopo 12 sett.
+1865	Dove si trova ogni categoria rispetto alla sua storia
+1866	Estremi e segnali
+1867	Indice 3a
+1868	indice 52 sett. {0}
+1869	Indice 52s
+1870	Indice COT 52s
+1871	Indice COT managed money
+1872	Indice COT managed money (0 = minimo, 100 = massimo) e prezzo
+1873	Indice MM
+1874	long ▶
+1875	Long e short a confronto
+1876	Managed money % long
+1877	Managed money agli estremi e oro nelle settimane dopo · media a 4 sett.: dopo estremo long {0}, dopo estremo short {1}
+1878	Managed money netto
+1879	Managed money: long, short e netto
+1880	Minimo
+1881	Numero di fondi long e short, % del managed money che è long
+1882	Numero di trader e open interest
+1883	Oro dopo 4 sett.
+1884	Percentile 1a
+1885	Percentile 3a
+1886	Percentile tutto
+1887	Posizione netta per categoria (3 anni) e prezzo dell'oro
+1888	Posizioni per categoria
+1889	Produttori netto
+1890	quota netta dei 4 più grandi long / short
+1891	Report
+1892	report del {0} · prossimo tra {1}
+1893	Scarico il report COT dalla CFTC…
+1894	Storico settimanale
+1895	Swap dealer netto
+1896	Top 4 long
+1897	Top 4 short
+1898	Top 8 long
+1899	Top 8 short
+1900	Trader L / S
+1901	Trader long
+1902	Trader short
+1903	Trader totali
+1904	Ultime 104 settimane (netto e variazione per categoria)
+1905	Variazione settimanale: long aggiunti e short aggiunti (verso il basso)
+1906	Δ long
+1907	Δ oro
+1908	Δ short
+1909	over
+1910	Panoramica
+1911	{0} annuo
+1912	{0} in 24 ore
+1913	{0} punti base sul sottostante
+1914	% conti long Binance
+1915	% positivi
+1916	1 giorno
+1917	15 min
+1918	5 min
+1919	Acquisti aggressivi
+1920	aggiornato alle {0}
+1921	Annuo
+1922	Annuo (30g)
+1923	Basis
+1924	Basis mark − index
+1925	Conti long ÷ conti short (fascia: 10° – 90° percentile Binance)
+1926	Cumulato 30g
+1927	Cumulato Binance
+1928	Cumulato Bybit
+1929	Delta cumulato dei taker contro il prezzo: le divergenze segnalano assorbimento
+1930	Delta cumulato taker
+1931	Derivati sull'oro
+1932	Flusso taker
+1933	fund
+1934	Funding 8h
+1935	Funding Binance
+1936	Funding Bybit
+1937	Funding cumulato: costo totale di tenere un long
+1938	Funding per periodo (%) — positivo: i long pagano gli short
+1939	Index
+1940	Long / short
+1941	Mark
+1942	Max / min 24h
+1943	Max 30g
+1944	Media 30g
+1945	Min 30g
+1946	OI (oz)
+1947	OI $
+1948	OI Binance
+1949	OI Bybit
+1950	Open interest (once) e prezzo
+1951	Open interest totale
+1952	Oro spot
+1953	percentile {0} · taker 1h {1}
+1954	Periodo delle serie
+1955	Perpetual Binance

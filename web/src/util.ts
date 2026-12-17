@@ -1,4 +1,5 @@
 import { aggLabel, decodeAgg, encodeAgg, type AggKind } from './chart/agg';
+import { LANG, LOCALE } from './i18n';
 export const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 export function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, any> = {}, ...kids: (Node | string | null | undefined | false)[]): HTMLElementTagNameMap[K] {
@@ -17,12 +18,12 @@ export function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<
 
 export function fmtPrice(p: number | undefined | null, digits: number): string {
   if (p === undefined || p === null || !isFinite(p)) return '—';
-  return p.toLocaleString('it-IT', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  return p.toLocaleString(LOCALE, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
 export function fmtNum(v: number | undefined | null, d = 2): string {
   if (v === undefined || v === null || !isFinite(v)) return '—';
-  return v.toLocaleString('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d });
+  return v.toLocaleString(LOCALE, { minimumFractionDigits: d, maximumFractionDigits: d });
 }
 
 export function fmtVol(v: number | undefined | null): string {
@@ -78,24 +79,29 @@ function parts(t: number) {
     ? { y: d.getUTCFullYear(), mo: d.getUTCMonth(), d: d.getUTCDate(), h: d.getUTCHours(), mi: d.getUTCMinutes(), s: d.getUTCSeconds(), wd: d.getUTCDay() }
     : { y: d.getFullYear(), mo: d.getMonth(), d: d.getDate(), h: d.getHours(), mi: d.getMinutes(), s: d.getSeconds(), wd: d.getDay() };
 }
-const MESI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
+const MESI_IT = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
+const MESI_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const GG_IT = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
+const GG_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+/* nomi di mesi e giorni nella lingua dell'interfaccia (il catalogo non li vede: sono pezzi di testo composto) */
+const mesi = () => (LANG === 'en' ? MESI_EN : MESI_IT);
 const p2 = (n: number) => String(n).padStart(2, '0');
 
 export function fmtTime(t: number, withSec = false): string {
   const p = parts(t);
   return `${p2(p.h)}:${p2(p.mi)}${withSec ? ':' + p2(p.s) : ''}`;
 }
-export function fmtDate(t: number): string { const p = parts(t); return `${p.d} ${MESI[p.mo]} ${String(p.y).slice(2)}`; }
+export function fmtDate(t: number): string { const p = parts(t); return `${p.d} ${mesi()[p.mo]} ${String(p.y).slice(2)}`; }
 export function fmtDateTime(t: number, tf: number): string {
   const p = parts(t);
-  const day = `${['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'][p.wd]} ${p.d} ${MESI[p.mo]} '${String(p.y).slice(2)}`;
+  const day = `${(LANG === 'en' ? GG_EN : GG_IT)[p.wd]} ${p.d} ${mesi()[p.mo]} '${String(p.y).slice(2)}`;
   return tf >= 86400 ? day : `${day}  ${fmtTime(t, tf < 60)}`;
 }
 export function timeLabel(t: number, step: number): string {
   const p = parts(t);
-  if (step >= 86400 * 28) return p.mo === 0 ? String(p.y) : MESI[p.mo];
-  if (step >= 86400) return p.d === 1 ? MESI[p.mo] : String(p.d);
-  if (p.h === 0 && p.mi === 0 && p.s === 0) return `${p.d} ${MESI[p.mo]}`;
+  if (step >= 86400 * 28) return p.mo === 0 ? String(p.y) : mesi()[p.mo];
+  if (step >= 86400) return p.d === 1 ? mesi()[p.mo] : String(p.d);
+  if (p.h === 0 && p.mi === 0 && p.s === 0) return `${p.d} ${mesi()[p.mo]}`;
   return fmtTime(t, step < 60);
 }
 /** Offset (ms) da sommare all'UTC per allineare i tick temporali al fuso scelto. */

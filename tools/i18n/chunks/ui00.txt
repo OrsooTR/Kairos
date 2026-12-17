@@ -1,0 +1,240 @@
+0	{0}: il prezzo {1} ha attraversato la trendline
+1	{0}: prezzo {1} ha toccato {2}
+2	abilita gli strumenti di sviluppo (F12)
+3	Alert e registrazione continuano. Riaprilo dall'icona vicino all'orologio, oppure spegnilo dal suo menu.
+4	Kairos è ancora attivo
+5	aggiunge il feed simulato
+6	immagine non valida
+7	Macro e volatilità
+8	exchangeInfo non disponibile: {0}
+9	Argento spot
+10	Dollaro / Corona svedese
+11	Dollaro / Dollaro canadese
+12	Dollaro / Franco svizzero
+13	Dollaro / Yen
+14	Euro / Dollaro
+15	Rendimento reale USA 10 anni, TIPS (giornaliero, FRED)
+16	Rendimento Treasury USA 10 anni (giornaliero, FRED)
+17	Sterlina / Dollaro
+18	Volatilità implicita dell'oro a 30 giorni, indice CBOE GVZ (giornaliero, FRED)
+19	Swissquote non raggiungibile
+20	{0} simboli disponibili · nessuno aperto
+21	Oro (tokenizzato)
+22	dati simulati
+23	Perpetual simulato con trade e book
+24	{0} / Dollaro
+25	{0} strumenti disponibili · nessuno aperto
+26	Dollaro di Hong Kong
+27	Dollaro di Singapore
+28	Dollaro USA
+29	Dollaro australiano
+30	Dollaro canadese
+31	Dollaro neozelandese
+32	errore {0}: {1}
+33	nessun conto trovato per questo token
+34	token non valido o scaduto (401)
+35	OANDA {0} · conto {1}
+36	Swissquote pubblico · ~1 aggiornamento al secondo (collega OANDA per i tick)
+37	{0} titoli disponibili · nessuno aperto
+38	collega Alpaca (gratis) per azioni ed ETF USA
+39	annullamento non supportato
+40	modifica non supportata
+41	questa connessione non permette di inviare ordini
+42	Dati simulati per provare Kairos Futures (solo in modalita' demo).
+43	Prezzi inventati: non sono il mercato vero.
+44	accesso DTC rifiutato
+45	chiuso da Kairos
+46	Dati e ordini dal server DTC di Sierra Chart: Denali, Teton, Rithmic o CQG configurati in Sierra.
+47	disconnesso dal server DTC
+48	DTC non connesso
+49	In Sierra Chart: Global Settings → SC Server Settings → abilita il DTC Protocol Server con codifica JSON. Sierra deve restare aperto.
+50	nessuna risposta di accesso dal server DTC
+51	Porta dati e ordini
+52	richiesta dati rifiutata
+53	risposta DTC inattesa alla richiesta di codifica
+54	storico rifiutato
+55	nessun feed futures collegato
+56	contratto {0} non risolto su IB
+57	dati non abbonati: {0}
+58	In TWS: File → Global Configuration → API → Settings → abilita 'Enable ActiveX and Socket Clients' e togli 'Read-Only API' per poter inviare ordini. TWS o Gateway devono restare aperti.
+59	Livelli del book
+60	massimo di book L2 contemporanei raggiunto
+61	ordine non trovato su IB
+62	TWS o IB Gateway non risponde sulla porta {0}: aprilo e abilita le API (Global Configuration → API → Settings)
+63	TWS o IB Gateway sul tuo PC: futures di tutte le borse con book L2 e ordini.
+64	manca il pacchetto ib_async: aggiorna Kairos dal launcher
+65	{0} e' un conto reale/funded: gli ordini sono bloccati finche' non accendi 'Ordini sui conti reali' nelle impostazioni di Kairos Futures
+66	{0}: conferma dell'ordine non ricevuta, controllo lo stato sul broker
+67	{0}: connessione non attiva, ordine non inviato
+68	{0}: ricerca non riuscita ({1})
+69	{0}: sottoscrizione non riuscita ({1})
+70	ATM non applicato: l'ordine chiude (o riduce) la posizione aperta
+71	bracket non completo: {0}. La posizione resta aperta, controlla stop e target.
+72	chiusura nativa non riuscita ({0}), chiudo a mercato
+73	conferma non ricevuta ({0}): verifica sul conto
+74	connessione del conto non attiva
+75	connessione non attiva
+76	connessione non trovata
+77	conto non trovato
+78	conto o contratto non trovato
+79	Conto simulato di Kairos sui dati reali del feed
+80	contratto {0} non disponibile sulle connessioni attive
+81	errore interno: {0}: {1}
+82	il conto {0} non e' abilitato a operare
+83	il server non ha risposto entro il tempo limite: controlla indirizzo, rete e credenziali
+84	lato non valido
+85	limite di perdita giornaliera raggiunto ({0} $ su {1} $): nuovi ingressi bloccati
+86	nessun prezzo disponibile
+87	nessuna posizione da invertire
+88	ordine attivato ma rifiutato: {0}
+89	ordine non piu' attivo
+90	Ordine rifiutato: {0}
+91	posizione chiusa
+92	prezzo non ancora disponibile per il trailing
+93	quantita' {0} oltre il massimo per ordine ({1}); cambialo nelle impostazioni se serve
+94	quantita' non valida
+95	serve il prezzo di attivazione
+96	serve il prezzo limite
+97	serve la distanza del trailing
+98	stop {0} a {1} e' gia' {2} il prezzo ({3}): usa un limite
+99	stop eseguito
+100	stop non ridotto: {0}
+101	stop non spostato: {0}
+102	tipo d'ordine non valido: {0}
+103	tipo di connessione sconosciuto: {0}
+104	valore non valido per {0}
+105	Farina di soia
+106	Micro Argento
+107	Micro Oro
+108	Olio di soia
+109	Oro 1 oncia
+110	accesso ProjectX non riuscito: controlla nome utente e API key
+111	API key (Impostazioni → API di ProjectX)
+112	errore ProjectX {0}
+113	hub conto
+114	hub dati
+115	Serve l'abbonamento API di ProjectX: la chiave si genera nella piattaforma della prop (TopstepX: Impostazioni → API).
+116	sessione ProjectX scaduta o chiave non valida
+117	sottoscrizione conto: {0}
+118	Topstep e le prop sulla piattaforma ProjectX. Dati in tempo reale con book e ordini.
+119	un'altra sessione con la stessa chiave ha preso i dati: riconnetto
+120	Conti anche su Tradovate: scegli in base alla piattaforma indicata da TradeDay.
+121	Conti PRO+ live: sistema indicato nell'email della prop.
+122	Conti Rithmic: utente e password dall'email di Apex. Conti Tradovate: usa Tradovate.
+123	Indirizzi API nella sezione API della piattaforma della prop.
+124	Interactive Brokers (conto personale)
+125	NinjaTrader / Tradovate (conto personale)
+126	Piattaforma ProjectX della prop: copia gli indirizzi API dalla pagina API del tuo conto.
+127	Richiede l'autorizzazione di CQG all'applicazione: in arrivo. Intanto si usa tramite Sierra Chart (DTC).
+128	Se il conto e' su ProjectX inserisci gli indirizzi API della prop; se e' su Rithmic usa Rithmic.
+129	Valuta su Rithmic o Tradovate in base al piano scelto.
+130	accesso Rithmic non riuscito: {0}
+131	Apex, MyFundedFutures, Bulenox, TradeDay e le altre prop e broker su Rithmic. Book completo e ordini.
+132	manca il pacchetto async_rithmic: aggiorna Kairos dal launcher
+133	nome del sistema non valido. Sistemi disponibili su questo gateway: {0}
+134	rifiutato dall'exchange
+135	Rithmic ha rifiutato l'accesso ({0}). Se il problema e' il nome dell'app serve quello registrato su Rithmic.
+136	Usa le credenziali Rithmic che ti ha dato la prop o il broker (le stesse di R|Trader). Il nome del sistema lo trovi in R|Trader Pro; se sbagli, Kairos ti elenca quelli disponibili.
+137	{0}: chiuso dal server ({1})
+138	{0} non connesso
+139	accesso Tradovate non riuscito: controlla utente, password, CID e Secret
+140	Conti Tradovate e NinjaTrader e le prop su Tradovate. Dati CME con book e ordini.
+141	Le chiavi CID e Secret si creano su Tradovate in Impostazioni → API Access (serve l'abbonamento API). I dati CME richiedono l'abbonamento ai dati sul conto.
+142	ordine rifiutato
+143	Tradovate chiede un captcha: accedi una volta dal sito Tradovate e riprova
+144	Tradovate non ha concesso l'accesso dopo vari tentativi
+145	in attesa del book dal feed futures
+146	sorgente non valida: {0}
+147	{0}: strumento non disponibile su Interactive Brokers
+148	Conto IB reale: per sicurezza Kairos opera solo sul paper finche' non attivi 'Ordini sui conti reali' nelle impostazioni
+149	IB ha rifiutato l'ordine: {0}
+150	Interactive Brokers non collegato: aprilo in Impostazioni → Broker
+151	ordine non trovato
+152	posizione non trovata
+153	TWS o IB Gateway non risponde su {0}:{1}: aprilo e abilita le API (Global Configuration → API → Settings)
+154	prezzo mancante
+155	quantità non valida
+156	tipo di ordine non valido
+157	^non-farm employment change
+158	Alpaca non raggiungibile: {0}
+159	contratto futures non disponibile: collega un feed
+160	contratto non disponibile sulle connessioni attive
+161	elenco ATM non valido
+162	lingua non supportata
+163	OANDA non raggiungibile: {0}
+164	Ordini sui conti reali
+165	simbolo non trovato
+166	simbolo non valido
+167	sorgente {0} non attiva
+168	valori ATM non validi
+169	venue non valida
+170	chiavi Alpaca non valide (controlla Key ID e Secret)
+171	errore {0}
+172	DPAPI non disponibile
+173	Collega prima un conto OANDA dal pannello Feed e dati
+174	Conto OANDA reale: per sicurezza Kairos opera solo sul demo finche' non attivi 'Ordini sui conti reali' in Impostazioni → Broker
+175	OANDA ha annullato l'ordine: {0}
+176	si possono spostare solo ordini limit e stop
+177	, dimezza in ~{0} barre
+178	, rientra in meno di una barra
+179	{0} {1} ({2}σ) con correlazione {3} {4}: {5} a {6}
+180	{0} {1} di {2}σ rispetto a quanto implica {3} nelle ultime {4} barre: rientro {5}
+181	{0} anticipa {1} di {2} {3} (ρ {4}, Granger p {5}): ultime {6} barre {7}
+182	{0} in linea con quanto implica {1}
+183	barra
+184	barre
+185	Divergenza
+186	favorevole
+187	in calo
+188	in discesa
+189	in rialzo
+190	in salita
+191	negativa
+192	positiva
+193	sfavorevole
+194	spread {0}/{1} a {2}σ dall'equilibrio (cointegrazione {3}{4})
+195	Trend collegato
+196	Valore relativo
+197	debole
+198	forte
+199	sopra
+200	sotto
+201	rialzista
+202	ribassista
+203	Anticipo
+204	Neutro
+205	Rialzista
+206	Ribassista
+207	?ns={0}
+208	&end={0}
+209	{0} Renko
+210	mattoni di N tick, inversione dopo 2 mattoni
+211	ogni barra copre al massimo N tick tra minimo e massimo
+212	Rk
+213	Tick
+214	una barra ogni N contratti scambiati
+215	una barra ogni N trade
+216	una barra quando acquisti meno vendite aggressive arrivano a ±N
+217	Delta
+218	Volume
+219	Range
+220	delta
+221	range
+222	renko
+223	tick
+224	· {0} nascosti
+225	· tf
+226	{0} barre rimaste
+227	{0}{1} ({2}%) {3} barre
+228	＋ Indicatori{0}
+229	600 10px {0}
+230	Avanti di un passo (→)
+231	Caricamento…
+232	Clicca il nuovo punto di partenza
+233	Costruisco le barre {0} dai tick…
+234	crosshair
+235	Dati non disponibili ({0}). Riprovo tra 10 secondi.
+236	Esci ✕
+237	Il replay funziona sulle barre a tempo: passa a un timeframe in minuti o secondi
+238	Nessun dato ancora: attendo le prime quotazioni. Riprovo da solo.
+239	Nessun tick ancora: le barre si formano con i prossimi scambi.

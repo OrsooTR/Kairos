@@ -6,6 +6,7 @@ import * as T from '../chart/ta';
 import type { Bar, BtTrade } from '../types';
 import { el, fmtNum, uid } from '../util';
 import { modal, toast } from './overlays';
+import { LOCALE } from '../i18n';
 
 export interface Script { id: string; name: string; kind: 'indicator' | 'strategy'; pane: 'main' | 'sub'; code: string; updated?: number; }
 
@@ -221,8 +222,8 @@ export async function scriptEditor(ctx: EditorCtx, openId?: string) {
         eqCanvas(r.equity),
         el('div', { class: 'muted', style: 'font-size:10.5px' }, 'Ordini eseguiti all\'apertura della barra successiva al segnale; se una barra tocca stop e target insieme conta lo stop. Spread e commissioni inclusi. Risultati passati non garantiscono quelli futuri.'),
         el('table', { class: 'j-table small' }, el('tr', {}, ...['Entrata', 'Dir.', 'Prezzo', 'Uscita', 'Prezzo', 'Motivo', 'P/L'].map(h => el('th', {}, h))),
-          ...r.trades.slice(-300).reverse().map(t => el('tr', {}, el('td', {}, new Date(t.t0).toLocaleString('it-IT')), el('td', { class: t.side > 0 ? 'up' : 'down' }, t.side > 0 ? 'L' : 'S'), el('td', { class: 'num' }, fmtNum(t.p0, 2)),
-            el('td', {}, new Date(t.t1).toLocaleString('it-IT')), el('td', { class: 'num' }, fmtNum(t.p1, 2)), el('td', {}, t.reason || ''), el('td', { class: 'num ' + (t.pl >= 0 ? 'up' : 'down') }, fmtNum(t.pl, 2))))));
+          ...r.trades.slice(-300).reverse().map(t => el('tr', {}, el('td', {}, new Date(t.t0).toLocaleString(LOCALE)), el('td', { class: t.side > 0 ? 'up' : 'down' }, t.side > 0 ? 'L' : 'S'), el('td', { class: 'num' }, fmtNum(t.p0, 2)),
+            el('td', {}, new Date(t.t1).toLocaleString(LOCALE)), el('td', { class: 'num' }, fmtNum(t.p1, 2)), el('td', {}, t.reason || ''), el('td', { class: 'num ' + (t.pl >= 0 ? 'up' : 'down') }, fmtNum(t.pl, 2))))));
     } catch (e: any) { msg.className = 'ed-msg err'; msg.textContent = 'Errore: ' + (e?.message || e); }
   };
   const draw = () => {

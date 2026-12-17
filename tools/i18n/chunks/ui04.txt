@@ -1,0 +1,240 @@
+1236	Elimina template
+1237	Eliminare il template {0}?
+1238	Eseguiti
+1239	Fino a revoca (GTC)
+1240	Flatten
+1241	Giornata (DAY)
+1242	Gli ordini inviati con questa opzione formano un gruppo: quando uno viene eseguito gli altri si annullano
+1243	Gli ordini non supportati dalla piattaforma (MIT, LIT, trailing, iceberg, OCO, bracket ATM) li gestisce Kairos in tempo reale sui prezzi del feed.
+1244	Ho messo il prezzo migliore: controlla e reinvia.
+1245	iceberg
+1246	Iceberg (limite a quantità visibile)
+1247	Immediato o annulla (IOC)
+1248	In attesa di prezzi dal feed…
+1249	in invio
+1250	In uso
+1251	Inverti
+1252	Inverti la posizione a mercato
+1253	Invertire {0}
+1254	Invertire la posizione su {0}
+1255	Kairos (simulato)
+1256	Le quote dei target si dividono la quantità eseguita; l'ultimo target prende il resto. Quando un target viene eseguito lo stop si riduce della stessa quantità.
+1257	Limite
+1258	LIT (limit if touched)
+1259	lmt {0}
+1260	Manca il prezzo di attivazione
+1261	Manca il prezzo limite
+1262	market
+1263	med {0}
+1264	Meno 1
+1265	MIT (market if touched)
+1266	Modifica template…
+1267	Nessun ATM
+1268	Nessun ATM: solo l'ordine d'ingresso
+1269	Nessun conto
+1270	Nessun conto: collega un feed futures.
+1271	Nessun ordine attivo.
+1272	Nessun ordine.
+1273	Nessun template.
+1274	Nessuna esecuzione in questa sessione.
+1275	Nessuna posizione.
+1276	Niente da chiudere
+1277	Nomi dei template
+1278	Nuovo ATM
+1279	OCO con il prossimo
+1280	oco{0}
+1281	Ogni template deve avere un nome diverso.
+1282	Ordine {0} in {1} ms · {2}
+1283	Ordine futures
+1284	Ordini {0}
+1285	P&L aperto
+1286	P&L chiuso
+1287	P&L giorno
+1288	Parte a guadagno di (tick)
+1289	Passo minimo di spostamento (tick)
+1290	Più 1
+1291	Posizioni {0}
+1292	Posizioni e ordini
+1293	Prezzo di attivazione
+1294	Prezzo limite
+1295	Quando il guadagno arriva a (tick)
+1296	Quantità visibile
+1297	Quota %
+1298	Reverse
+1299	rifiutato
+1300	S×
+1301	sd-pos {0}
+1302	Sell
+1303	Sell {0} {1} @ {2}
+1304	Sell a mercato {0}
+1305	Sell limit {0} @ {1}
+1306	Sell MIT {0} @ {1}
+1307	SELL MKT
+1308	Sell stop {0} @ {1}
+1309	Sposta lo stop a ingresso + (tick)
+1310	Stato
+1311	Stop (a mercato)
+1312	stop {0}
+1313	Stop limite
+1314	Stop loss (tick dal prezzo d'ingresso, 0 = nessuno)
+1315	stoplimit
+1316	Storico ordini
+1317	stp {0}
+1318	STP LMT
+1319	Target {0} (tick)
+1320	Template ATM (stop, target, breakeven, trailing)
+1321	Template ATM salvati
+1322	Template ATM: stop e target piazzati in automatico all'esecuzione
+1323	tick {0} = {1} $
+1324	Tipo di conto: i conti FUNDED e REALE hanno gli ordini bloccati finché non attivi l'interruttore nelle impostazioni
+1325	Togli
+1326	trail
+1327	Trailing (tick)
+1328	Trailing dello stop
+1329	Trailing stop
+1330	Tutto o niente (FOK)
+1331	Usa
+1332	Validità
+1333	Vendita a mercato
+1334	Visibile
+1335	partial
+1336	pending
+1337	working
+1338	live
+1339	Ora
+1340	down
+1341	Alt+clic
+1342	nessun conto
+1343	Nessun contratto
+1344	SuperDOM
+1345	Chiudi posizione e ordini del contratto
+1346	limit
+1347	stop
+1348	Chiudi
+1349	Salva
+1350	price
+1351	muted
+1352	Qtà
+1353	Comm.
+1354	fill
+1355	{0}{1} Confermi?
+1356	⚠ CONTO REALE
+1357	Annulla
+1358	none
+1359	Saldo
+1360	funded
+1361	Ordine non eseguito
+1362	VALUTAZIONE
+1363	Comprati
+1364	Venduti
+1365	warn
+1366	Kairos Futures
+1367	addA
+1368	addB
+1369	depA
+1370	depB
+1371	pullA
+1372	pullB
+1373	· registrata sempre
+1374	{0} {1} · {2} livelli nel book · {3}{4} Clic: includi/escludi dalla somma
+1375	＋ Mercato
+1376	Acquisti {0} · vendite {1} nella finestra visibile
+1377	Apri
+1378	Best bid e best ask
+1379	Binance Futures
+1380	Binance Spot
+1381	Bolle dei volumi
+1382	Book aggregati
+1383	Book attuale (DOM)
+1384	Book entro ±0,25%: {0} bid / {1} ask
+1385	bubbleLabels
+1386	bubbleMin
+1387	bubbleScale
+1388	Cambia mercato o aggiungi una venue
+1389	clic per vederlo sulla heatmap
+1390	Colonne e riquadri
+1391	cumDom
+1392	Dettaglio celle
+1393	Eventi nella finestra visibile ({0})
+1394	Filtro (percentile)
+1395	Imb ±0,25%
+1396	Imbalance del book
+1397	Impostazioni della heatmap
+1398	levelMult
+1399	levelsOnly
+1400	Liquidità ritirata
+1401	Live
+1402	Livelli dove si è scambiato molto più di quanto il book mostrasse
+1403	long liquidato
+1404	Mostra le bolle dei volumi
+1405	Mostra solo gli ordini grandi rispetto alla liquidità tipica del momento e nasconde il resto del book
+1406	Mostra solo le bolle sopra questo percentile di volume
+1407	Muri nuovi e muri attuali
+1408	Muri ritirati (spoofing)
+1409	Muro ask
+1410	Muro bid
+1411	Nasconde la liquidità sotto questa percentuale del massimo
+1412	Ordini grandi tolti senza essere eseguiti
+1413	Percentile delle celle che diventa il colore massimo
+1414	Piatte
+1415	Più basso = si vedono anche gli ordini piccoli
+1416	Prezzi
+1417	Profilo dei volumi
+1418	Registrata anche a pannello chiuso
+1419	Ripristina i predefiniti
+1420	Ritirati
+1421	Saturazione
+1422	Saturazione automatica
+1423	Segui il tempo reale (doppio clic sulla heatmap)
+1424	Sfere 3D
+1425	Sfumata (smussa le celle)
+1426	short liquidato
+1427	Singole venue
+1428	Soglia dei livelli
+1429	Soglia minima
+1430	Solo i livelli importanti
+1431	Somma questa venue a quelle aperte (stesso simbolo)
+1432	Sposta le etichette dei prezzi della basis tra perpetual e oro spot
+1433	subImb
+1434	subPull
+1435	subVol
+1436	Sul grafico
+1437	Un livello si vede se supera questo multiplo della liquidità mediana del book in quell'istante
+1438	Volume sulle bolle grandi
+1439	wait
+1440	Δ vista
+1441	Book cumulato
+1442	heat
+1443	Liquidazione
+1444	Muro nuovo
+1445	Muro ritirato
+1446	Volume aggressivo e CVD
+1447	Heatmap
+1448	Spread
+1449	Impostazioni
+1450	{0} px
+1451	Dimensione
+1452	Classica a spettro
+1453	Ghiaccio
+1454	Monocromatica
+1455	Professionale (blu)
+1456	Termica
+1457	Oro
+1458	{0} acq · {1} ven
+1459	axis
+1460	Book
+1461	Book ora
+1462	Imbalance del book entro ±0,25%
+1463	Liquidità
+1464	Liquidità ritirata: ask sopra, bid sotto
+1465	Ricostruisco il book completo: la heatmap si riempie da adesso (le sorgenti sempre attive hanno anche la storia).
+1466	Scambiato
+1467	Scambiato nella vista
+1468	Volume nella vista
+1469	In attesa del book…
+1470	In attesa dei dati del book…
+1471	TRASCINA PER RUOTARE · ROTELLA PER LO ZOOM · DOPPIO CLIC PER RIPRISTINARE
+1472	alert
+1473	confirm
+1474	de-DE
+1475	Deutsch

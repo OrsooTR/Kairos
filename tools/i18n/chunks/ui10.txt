@@ -1,0 +1,194 @@
+2676	Obbligazioni
+2677	Perpetual
+2678	Preferiti
+2679	Recenti
+2680	scegli ·
+2681	Serve Alpaca (conto paper gratuito): collegalo nel pannello Fonti dati.
+2682	Serve OANDA (conto demo gratuito): collegalo nel pannello Fonti dati.
+2683	Tab
+2684	Tempo reale
+2685	Togli dai preferiti
+2686	watchlist ·
+2687	Tutti
+2688	· SL {0}
+2689	· TP {0}
+2690	{0} a mercato inviato
+2691	{0} della posizione {1} a {2}
+2692	a mercato
+2693	A mercato
+2694	Apri il grafico di una coppia forex, di oro/argento spot o di un'azione USA.
+2695	Apri il grafico di XAUUSD (o di un cambio) spot per fare trading.
+2696	Apri le impostazioni del broker
+2697	Buy {0} {1} a {2}
+2698	Chiudere {0} posizion{1} su {2} a mercato?
+2699	Chiudere la posizione {0} di {1} a mercato?
+2700	Chiudere la posizione a mercato?
+2701	Chiudi tutto su {0}
+2702	Conto reale collegato: per sicurezza Kairos opera solo su demo e paper. Si sblocca in Impostazioni → Trading → "Ordini sui conti reali".
+2703	DEMO / PAPER
+2704	Equity
+2705	Esecuzione con un clic (si cambia in Impostazioni → Trading). Sul grafico: tasto destro per ordini limit/stop al prezzo; trascina stop, target e ordini; ✕ per annullare.
+2706	Indica il prezzo dell'ordine limit o stop.
+2707	Interactive Brokers non collegato: apri TWS o IB Gateway e collegalo in Impostazioni → Feed e broker.
+2708	Limit
+2709	Manca il prezzo
+2710	once
+2711	Operazione non riuscita
+2712	Ordine {0} {1} piazzato
+2713	Ordine annullato
+2714	Ordine spostato
+2715	Ordini pendenti ({0})
+2716	P/L aperto
+2717	Per fare trading dal grafico collega un conto OANDA (il demo è gratuito) oppure scegli Interactive Brokers in Impostazioni → Feed e broker.
+2718	Posizione chiusa
+2719	Posizioni aperte ({0})
+2720	Quantità ({0})
+2721	Sell {0} {1} a {2}
+2722	SL {0} · {1}
+2723	SL {0} · TP {1}
+2724	SL {0} · TP {1} ·
+2725	SL ordine {0}
+2726	SL/TP a distanza
+2727	SL/TP a prezzo
+2728	spot
+2729	spread {0}
+2730	Stop (distanza)
+2731	Stop e target come prezzo o come distanza dall'ingresso
+2732	Stop loss
+2733	Stop loss aggiornato
+2734	Stop loss rimosso
+2735	Take profit
+2736	Take profit aggiornato
+2737	Take profit rimosso
+2738	Target (distanza)
+2739	TP {0} · +{1}
+2740	TP ordine {0}
+2741	unità
+2742	In attesa dei dati…
+2743	Trascina per ruotare · rotella per lo zoom · doppio clic per ripristinare
+2744	{0} · {1} giorni · prezzo GLD {2} = XAU {3}
+2745	{0}% call
+2746	1.7fr 1fr
+2747	Alpaca (quotazioni indicative, IV e greche)
+2748	Asse in % dal prezzo
+2749	Asse in $ XAU
+2750	BF 25Δ
+2751	Butterfly 25Δ
+2752	Call
+2753	call più care: si paga il rialzo
+2754	call wall
+2755	Call wall / Put wall
+2756	Catena
+2757	Catena non disponibile.
+2758	CBOE (ritardo ~15 min)
+2759	chain
+2760	Charm
+2761	Charm exposure: delta che cambia ogni giorno col passare del tempo · totale {0} $
+2762	Collega Alpaca per averle
+2763	Con un conto paper Alpaca (gratuito) Kairos scarica la catena GLD completa con IV e greche. Senza, usa l'open interest ufficiale della OCC.
+2764	Contratti con volume alto rispetto all'open interest (≥ 0,5×), ordinati per premio scambiato
+2765	dall'IV ATM a 30 giorni
+2766	Dati delle opzioni non disponibili
+2767	Delta aperto
+2768	delta aperto {0} $ · vanna {1}
+2769	Delta exposure (DEX) per strike · totale {0} $
+2770	Distanza %
+2771	Distanza $
+2772	Distanza dal prezzo
+2773	entro {0} (1σ, in $ XAU)
+2774	Esposizioni greche
+2775	expo
+2776	flow
+2777	Flussi insoliti
+2778	fonte {0} · {1}
+2779	Fonti provate: {0}
+2780	Gamma 3D
+2781	Gamma dei market maker per strike e scadenza (in $ per 1% di movimento). Colonne ciano = gamma positivo (frenano il prezzo), magenta = negativo (lo spingono). Prime 12 scadenze entro 90 giorni.
+2782	Gamma exposure per strike · totale {0} $ per 1%
+2783	Gamma exposure totale e rapporto put/call
+2784	GEX · DEX
+2785	GEX totale
+2786	GEX totale se il prezzo fosse a… (gamma zero dove incrocia lo 0)
+2787	Giorni alla scadenza
+2788	Il prezzo è sopra il gamma zero: i market maker sono lunghi gamma e coprono comprando sui ribassi e vendendo sui rialzi. Ci si aspetta volatilità compressa e ritorno verso gli strike più pesanti.
+2789	Il prezzo è sotto il gamma zero: i market maker sono corti gamma e coprono nella direzione del movimento. Ci si aspettano movimenti più ampi e accelerazioni.
+2790	IV %
+2791	IV ATM
+2792	IV call 25Δ
+2793	IV put 25Δ
+2794	IV rank {0} · percentile {1}
+2795	Livelli chiave
+2796	Livelli chiave in prezzi XAUUSD
+2797	Lo storico dei livelli si costruisce mentre Kairos è acceso: un punto ogni 10 minuti circa quando si guardano le opzioni. Punti salvati finora: {0}.
+2798	Max pain {0}
+2799	Max pain 30g
+2800	Max pain XAU
+2801	Metriche per scadenza
+2802	Mov. atteso XAU
+2803	Movimento atteso
+2804	Movimento atteso oggi +1σ
+2805	Movimento atteso oggi −1σ
+2806	Movimento atteso settimana +1σ
+2807	Movimento atteso settimana −1σ
+2808	OCC (solo open interest, IV dal GVZ)
+2809	OI call
+2810	OI put
+2811	Open interest massimo
+2812	Open interest per strike (call sopra, put sotto), scadenze entro 90 giorni
+2813	opzioni GLD convertite in XAUUSD
+2814	Opzioni sull'ETF GLD · fonte: {0}, {1} contratti. Prezzi convertiti in XAUUSD con il rapporto oro/GLD dello stesso istante ({2}). Esposizioni con la convenzione call + / put −. GVZ: indice CBOE da FRED.
+2815	Ora i dati vengono dalla OCC: solo open interest ufficiale, con la volatilità del GVZ uguale per tutti gli strike. Livelli chiave, esposizioni e gamma 3D funzionano; catena, flussi, smile e superficie no.
+2816	P/C OI
+2817	P/C vol
+2818	Premio $
+2819	Premio call
+2820	Premio insolito per scadenza (giorni)
+2821	Premio put
+2822	Premio su contratti insoliti: call ${0} · put ${1} ·
+2823	prezzo che fa pagare meno ai venditori
+2824	Prezzo e livelli delle opzioni nel tempo
+2825	prezzo sopra: gamma positivo
+2826	prezzo sotto: gamma negativo
+2827	Profilo volumi 3D
+2828	Put
+2829	put più care: si paga la protezione
+2830	put wall
+2831	Put/Call OI
+2832	Questa vista ha bisogno dei prezzi delle opzioni
+2833	Risk reversal 10Δ
+2834	RR 10Δ
+2835	Scadenza
+2836	scadenza {0} ({1}g)
+2837	scadenza mensile
+2838	Scadenze e skew
+2839	Scarico la catena delle opzioni GLD da CBOE…
+2840	Skew 25Δ (RR)
+2841	Skew per scadenza (punti di volatilità): sopra zero le call costano più delle put
+2842	smile
+2843	Smile
+2844	Smile di volatilità: IV % per strike in $ XAU, una curva per scadenza
+2845	Storico
+2846	storico FRED
+2847	Strike
+2848	Strike (XAU)
+2849	strike con più contratti aperti: magnete
+2850	strike con più gamma di call / di put
+2851	strike con più gamma di call: resistenza
+2852	strike con più gamma di put: supporto
+2853	Strike GLD
+2854	Superficie IV 3D
+2855	surface
+2856	term
+2857	Term structure della volatilità implicita
+2858	Vanna
+2859	Vanna exposure: delta da coprire se l'IV sale di 1 punto · totale {0} $
+2860	Volatilità e opzioni sull'oro
+2861	volatilità implicita 30g
+2862	Volatilità implicita e skew nel tempo
+2863	Volatilità implicita per prezzo d'esercizio e scadenza. Ali alte = mercato che paga le code; pendenza verso destra = rialzi più cari.
+2864	Volume call
+2865	Volume di oggi per strike
+2866	volume P/C {0} · max pain {1}
+2867	Volume put
+2868	Volumi per prezzo e per giorno del grafico attivo{0}: le creste sono i livelli accettati, le valli quelli rifiutati.
+2869	t|tick|v|vol|r|range|rk|renko|dl|delta|δ

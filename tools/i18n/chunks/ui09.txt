@@ -1,0 +1,240 @@
+2436	Editor di script
+2437	Eliminare "{0}"?
+2438	Esegui backtest
+2439	exit
+2440	fine dati
+2441	float
+2442	Il mio indicatore
+2443	Indicatore in un riquadro sotto
+2444	Indicatore salvato
+2445	Indicatore scritto da te nell'editor di script (Ctrl+K → Editor di script).
+2446	Indicatore sul grafico
+2447	input
+2448	La strategia deve definire una funzione onBar(i).
+2449	Media per trade
+2450	Motivo
+2451	Nessun errore · provato su {0} barre
+2452	Nessuno script salvato.
+2453	Nuova strategia
+2454	Nuovo indicatore
+2455	Operazioni
+2456	Ordini eseguiti all'apertura della barra successiva al segnale; se una barra tocca stop e target insieme conta lo stop. Spread e commissioni inclusi. Risultati passati non garantiscono quelli futuri.
+2457	plot
+2458	Quantità (once per l'oro)
+2459	Risultato netto
+2460	Salva e aggiungi (Ctrl+S)
+2461	select
+2462	Senza nome
+2463	Serie {0}
+2464	Spread in punti di prezzo
+2465	strategia
+2466	Strategia (backtest)
+2467	Strategia salvata
+2468	Verifica
+2469	bars
+2470	+ Collega un feed futures
+2471	0 = in base alla densità
+2472	Altezza di righe e pulsanti
+2473	Animazioni e lampeggi dei prezzi
+2474	Annulla gli ordini del contratto
+2475	Ariosa
+2476	Attiva
+2477	attive
+2478	Automatica (Windows)
+2479	Avviso a ogni esecuzione
+2480	Broker della modalità mercati
+2481	Broker per i mercati
+2482	BUY/BID: limite sotto il prezzo, stop sopra · SELL/ASK al contrario
+2483	Candele in rialzo
+2484	Candele in ribasso
+2485	candleDown
+2486	candles
+2487	candleUp
+2488	Carattere dei numeri
+2489	Carico…
+2490	cartella data e config.json accanto a Kairos (le credenziali sono cifrate)
+2491	Cascadia Mono
+2492	Centra il SuperDOM sul prezzo
+2493	Cerca simbolo / contratto
+2494	chart
+2495	chartBg
+2496	chartTrade
+2497	Clic sul SuperDOM
+2498	Click trading con un clic
+2499	Client ID
+2500	collega dal pannello Feed e dati
+2501	collegato · {0} · {1}
+2502	Colore d'accento (Kairos Futures)
+2503	Colore d'accento (mercati)
+2504	Colore del tema
+2505	Colore della griglia
+2506	Colori di partenza: quelli qui sotto li sovrascrivono
+2507	Comandi e ricerca
+2508	Come il tema
+2509	comfy
+2510	Commissione simulata per contratto ($)
+2511	Compatta
+2512	Comportamento
+2513	Compra / vendi a mercato (scorciatoie di trading attive)
+2514	Conferma ogni ordine
+2515	Conferma sempre sui conti reali e funded
+2516	confirmLive
+2517	confirmOrders
+2518	Consigliato
+2519	Consolas
+2520	Conti reali bloccati
+2521	Conti reali sbloccati
+2522	Continua
+2523	Conto paper
+2524	Croce del mouse
+2525	Croce sincronizzata tra i grafici
+2526	Ctrl / Alt + clic sul DOM
+2527	Dati e configurazione
+2528	defaultTf
+2529	defaultType
+2530	Densità
+2531	Disposizione dei pannelli
+2532	Distingue a colpo d'occhio la modalità futures
+2533	domAutoCenter
+2534	domRows
+2535	Esecuzione
+2536	Feed e prop futures
+2537	feeds
+2538	File non valido
+2539	Filigrana del simbolo
+2540	footprint
+2541	Footprint
+2542	Forex e oro dal grafico spot (token del conto)
+2543	Forex, oro/argento e azioni USA tramite TWS o IB Gateway
+2544	futAccent
+2545	Grafico
+2546	Graphite · blu
+2547	gridColor
+2548	Griglia visibile
+2549	heikin
+2550	hidden
+2551	hollow
+2552	IBM Plex Mono
+2553	Importa
+2554	In TWS: File → Global Configuration → API → Settings → "Enable ActiveX and Socket Clients" e togli "Read-Only API". Per i futures su IB usa invece la sezione Feed e prop futures qui sopra.
+2555	Indicatori del grafico
+2556	Indirizzo
+2557	Informazioni
+2558	Interactive Brokers collegato
+2559	Interfaccia
+2560	Interfaccia, volumi, order flow
+2561	Limite di perdita giornaliera ($)
+2562	Lingua
+2563	Lingua dell'interfaccia
+2564	look
+2565	Magnete su OHLC per i disegni
+2566	Massimo contratti per ordine
+2567	Modalità mercati
+2568	monoFont
+2569	Neutro · candele bianche e grigie
+2570	No
+2571	non collegato ·
+2572	non concesse
+2573	normal
+2574	Normale
+2575	notif
+2576	Notifiche
+2577	Notifiche di Windows
+2578	Notifiche di Windows per gli alert
+2579	Nuovi grafici
+2580	oneClick
+2581	Ora locale
+2582	Orari del grafico
+2583	Ordini sui conti reali (OANDA, IB)
+2584	Ordini sui conti reali e funded
+2585	Ordini sui conti reali OANDA / Interactive Brokers della modalità mercati. Scrivi REALE per confermare:
+2586	Passa da Kairos a Kairos Futures e ritorno
+2587	Porta (7497 paper, 7496 reale)
+2588	Preferenze di aspetto e comportamento
+2589	Preferenze importate
+2590	Preferenze ripristinate
+2591	Pulsanti B e S sul mirino, Ctrl+clic compra e Ctrl+Maiusc+clic vende al prezzo: limit dalla parte favorevole, stop dalla parte opposta
+2592	Puntini
+2593	Quantità predefinita
+2594	Raggiunto il limite Kairos blocca i nuovi ingressi del conto (0 = nessun limite)
+2595	Rialzo / acquisti
+2596	Ribasso / vendite
+2597	Righe del SuperDOM
+2598	Righello
+2599	Ripristina
+2600	Ripristinare tutte le preferenze ai valori iniziali?
+2601	Ripristino
+2602	Roboto Mono
+2603	Saldo iniziale del conto simulato
+2604	Scorciatoie
+2605	Scorciatoie di trading
+2606	Server non raggiungibile.
+2607	Sfondo
+2608	Shift+B / Shift+S
+2609	Shift+B compra, Shift+S vende a mercato, Shift+F chiude, Shift+X annulla gli ordini del contratto
+2610	Shift+X
+2611	showGrid
+2612	Sì
+2613	Si cambia anche dal launcher. «Automatica» usa la lingua di Windows
+2614	soundAlerts
+2615	soundFills
+2616	Sposta l'ordine (DOM e grafico)
+2617	Stai per permettere a Kairos di inviare ordini sui conti FUTURES reali e funded. Ogni ordine sarà eseguito con denaro vero. Scrivi REALE per confermare:
+2618	Stesso simbolo su tutti i grafici
+2619	Stop limite / MIT
+2620	Suoni e avvisi
+2621	Suono alle esecuzioni
+2622	Suono degli alert
+2623	SuperDOM e ticket a destra, posizioni sotto
+2624	Tastiera
+2625	Tema
+2626	Tema di base
+2627	Terminal · verde e rosso
+2628	theme
+2629	Timeframe (15 = 15m, 1h, 4h, 1d)
+2630	Timeframe predefinito
+2631	toastFills
+2632	Trading dal grafico
+2633	Trascina un ordine
+2634	Tratteggiata
+2635	Versione
+2636	visible
+2637	Volume e CVD sui nuovi grafici
+2638	volumeOnNew
+2639	Watchlist e DOM a destra
+2640	CONTO REALE
+2641	Interactive Brokers
+2642	keys
+2643	Cerca un contratto: NQ, ES, GC, CL, 6E…
+2644	Cerca un simbolo…
+2645	Clic per aprire · clic destro per togliere dalla lista · lettere sulla tastiera per cercare
+2646	Togli dalla watchlist
+2647	&amp;
+2648	&gt;
+2649	&lt;
+2650	&quot;
+2651	Ft
+2652	{0} risultati
+2653	Aggiungi ai preferiti
+2654	Aggiungi alla watchlist (Ctrl+Invio)
+2655	Aggiunto alla watchlist
+2656	Alpaca
+2657	apri ·
+2658	Apri in una finestra separata (Maiusc+Invio)
+2659	Azioni
+2660	Catalogo non raggiungibile.
+2661	Cerco…
+2662	Ctrl
+2663	detach
+2664	empty
+2665	in {0}
+2666	In evidenza
+2667	Indici
+2668	Invio
+2669	locked
+2670	Macro
+2671	Maiusc
+2672	Metalli
+2673	Nessun risultato per "{0}"{1}.
+2674	Non ancora disponibile
+2675	nuova finestra ·

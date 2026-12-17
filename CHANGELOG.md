@@ -1,5 +1,12 @@
 # Novità di Kairos
 
+## 0.14.0
+- **Kairos in inglese**: app, launcher e sito sono in italiano e in inglese. Di partenza vale la lingua di Windows (italiano se Windows è in italiano, inglese negli altri casi); si cambia dal menu ••• del launcher, voce Lingua, o da Impostazioni → Aspetto → Lingua. La finestra di Kairos già aperta passa alla nuova lingua quando ci torni sopra
+- Tradotti tutti i testi dell'interfaccia, i messaggi del server e delle connessioni futures, le guide dei 69 indicatori, i testi disegnati sui grafici (date comprese), le notifiche di Windows degli alert, il menu dell'icona vicino all'orologio e i messaggi Telegram. Numeri e date seguono il formato della lingua scelta
+- Sito in inglese su /en/, con il pulsante IT / EN in alto a destra: alla prima visita segue la lingua del browser, poi ricorda la scelta. Screenshot dell'app in inglese e note legali tradotte (in caso di differenze vale la versione italiana)
+- Launcher 1.4.0: menu Lingua, testi in italiano e in inglese, novità di versione nella lingua scelta
+- Il giornaliero nei selettori di timeframe (intermarket, heatmap, statistiche) si chiama 1D come nella barra in alto
+
 ## 0.13.4
 - Dollar Index: se lo storico orario di Dukascopy non arriva, si usano i 30 giorni a 1 minuto (prima restavano solo 5 giorni, e l'analisi intermarket a 1h trovava poche barre)
 - Analisi intermarket: nei grafici le linee passano sopra le ore in cui un mercato è chiuso (weekend del forex) invece di spezzarsi; «in linea» solo per divergenze sotto 0,25σ, coerente con la freccia del segnale

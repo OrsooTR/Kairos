@@ -1,0 +1,240 @@
+2436	Script editor
+2437	Delete "{0}"?
+2438	Run backtest
+2439	exit
+2440	end of data
+2441	=
+2442	My indicator
+2443	Indicator in a pane below
+2444	Indicator saved
+2445	Indicator you wrote in the script editor (Ctrl+K → Script editor).
+2446	Indicator on the chart
+2447	input
+2448	The strategy must define an onBar(i) function.
+2449	Average per trade
+2450	Reason
+2451	No errors · tested on {0} bars
+2452	No saved scripts.
+2453	New strategy
+2454	New indicator
+2455	Trades
+2456	Orders are filled at the open of the bar after the signal; if a bar touches stop and target together, the stop counts. Spread and commissions included. Past results don't guarantee future ones.
+2457	plot
+2458	Quantity (ounces for gold)
+2459	Net result
+2460	Save and add (Ctrl+S)
+2461	=
+2462	Untitled
+2463	Series {0}
+2464	Spread in price points
+2465	strategy
+2466	Strategy (backtest)
+2467	Strategy saved
+2468	Check
+2469	=
+2470	+ Connect a futures feed
+2471	0 = based on density
+2472	Height of rows and buttons
+2473	Animations and price flashes
+2474	Cancel the contract's orders
+2475	Spacious
+2476	Enable
+2477	enabled
+2478	Automatic (Windows)
+2479	Notice on every fill
+2480	Markets mode broker
+2481	Broker for markets
+2482	BUY/BID: limit below price, stop above · SELL/ASK the other way round
+2483	Up candles
+2484	Down candles
+2485	=
+2486	=
+2487	=
+2488	Number font
+2489	Loading…
+2490	data folder and config.json next to Kairos (credentials are encrypted)
+2491	Cascadia Mono
+2492	Center the SuperDOM on price
+2493	Search symbol / contract
+2494	=
+2495	=
+2496	=
+2497	SuperDOM click
+2498	One-click trading
+2499	Client ID
+2500	connect from the Feeds and data panel
+2501	connected · {0} · {1}
+2502	Accent color (Kairos Futures)
+2503	Accent color (markets)
+2504	Theme color
+2505	Grid color
+2506	Starting colors: the ones below override them
+2507	Commands and search
+2508	Same as theme
+2509	=
+2510	Simulated commission per contract ($)
+2511	Compact
+2512	Behavior
+2513	Buy / sell at market (trading shortcuts enabled)
+2514	Confirm every order
+2515	Always confirm on live and funded accounts
+2516	=
+2517	=
+2518	Recommended
+2519	Consolas
+2520	Live accounts blocked
+2521	Live accounts unlocked
+2522	Continue
+2523	Paper account
+2524	Mouse crosshair
+2525	Crosshair synced across charts
+2526	Ctrl / Alt + click on the DOM
+2527	Data and configuration
+2528	=
+2529	=
+2530	Density
+2531	Panel layout
+2532	Tells futures mode apart at a glance
+2533	=
+2534	=
+2535	Execution
+2536	Futures feeds and props
+2537	=
+2538	Invalid file
+2539	Symbol watermark
+2540	=
+2541	Footprint
+2542	Forex and gold from the spot chart (account token)
+2543	Forex, gold/silver and US stocks through TWS or IB Gateway
+2544	=
+2545	Chart
+2546	Graphite · blue
+2547	=
+2548	Visible grid
+2549	=
+2550	=
+2551	=
+2552	IBM Plex Mono
+2553	Import
+2554	In TWS: File → Global Configuration → API → Settings → "Enable ActiveX and Socket Clients" and uncheck "Read-Only API". For futures on IB use the Futures feeds and props section above instead.
+2555	Chart indicators
+2556	Address
+2557	About
+2558	Interactive Brokers connected
+2559	Interface
+2560	Interface, volumes, order flow
+2561	Daily loss limit ($)
+2562	Language
+2563	Interface language
+2564	=
+2565	Magnet to OHLC for drawings
+2566	Maximum contracts per order
+2567	Markets mode
+2568	=
+2569	Neutral · white and gray candles
+2570	No
+2571	not connected ·
+2572	not granted
+2573	=
+2574	Normal
+2575	=
+2576	Notifications
+2577	Windows notifications
+2578	Windows notifications for alerts
+2579	New charts
+2580	=
+2581	Local time
+2582	Chart times
+2583	Orders on live accounts (OANDA, IB)
+2584	Orders on live and funded accounts
+2585	Orders on live OANDA / Interactive Brokers accounts in markets mode. Type REALE to confirm:
+2586	Switch from Kairos to Kairos Futures and back
+2587	Port (7497 paper, 7496 live)
+2588	Appearance and behavior preferences
+2589	Preferences imported
+2590	Preferences restored
+2591	B and S buttons on the crosshair, Ctrl+click buys and Ctrl+Shift+click sells at the price: limit on the favorable side, stop on the opposite side
+2592	Dotted
+2593	Default quantity
+2594	When the limit is reached Kairos blocks new entries on the account (0 = no limit)
+2595	Up / buys
+2596	Down / sells
+2597	SuperDOM rows
+2598	Ruler
+2599	Restore
+2600	Restore all preferences to their initial values?
+2601	Reset
+2602	Roboto Mono
+2603	Simulated account starting balance
+2604	Shortcuts
+2605	Trading shortcuts
+2606	Server unreachable.
+2607	Background
+2608	Shift+B / Shift+S
+2609	Shift+B buys, Shift+S sells at market, Shift+F closes, Shift+X cancels the contract's orders
+2610	Shift+X
+2611	=
+2612	Yes
+2613	You can also change it from the launcher. «Automatic» uses the Windows language
+2614	=
+2615	=
+2616	Move the order (DOM and chart)
+2617	You're about to let Kairos send orders on live and funded FUTURES accounts. Every order will be filled with real money. Type REALE to confirm:
+2618	Same symbol on all charts
+2619	Stop limit / MIT
+2620	Sounds and notices
+2621	Sound on fills
+2622	Alert sound
+2623	SuperDOM and ticket on the right, positions below
+2624	Keyboard
+2625	Theme
+2626	Base theme
+2627	Terminal · green and red
+2628	=
+2629	Timeframe (15 = 15m, 1h, 4h, 1d)
+2630	Default timeframe
+2631	=
+2632	Chart trading
+2633	Drag an order
+2634	Dashed
+2635	Version
+2636	=
+2637	Volume and CVD on new charts
+2638	=
+2639	Watchlist and DOM on the right
+2640	LIVE ACCOUNT
+2641	Interactive Brokers
+2642	=
+2643	Search a contract: NQ, ES, GC, CL, 6E…
+2644	Search a symbol…
+2645	Click to open · right-click to remove from the list · keyboard letters to search
+2646	Remove from watchlist
+2647	=
+2648	=
+2649	=
+2650	=
+2651	Ft
+2652	{0} results
+2653	Add to favorites
+2654	Add to watchlist (Ctrl+Enter)
+2655	Added to watchlist
+2656	Alpaca
+2657	open ·
+2658	Open in a separate window (Shift+Enter)
+2659	Stocks
+2660	Catalog unreachable.
+2661	Searching…
+2662	Ctrl
+2663	=
+2664	=
+2665	in {0}
+2666	Featured
+2667	Indices
+2668	Enter
+2669	=
+2670	Macro
+2671	Shift
+2672	Metals
+2673	No results for "{0}"{1}.
+2674	Not available yet
+2675	new window ·

@@ -1,0 +1,240 @@
+1476	English
+1477	es-ES
+1478	Español
+1479	fillText
+1480	fr-FR
+1481	Français
+1482	it-IT
+1483	Italiano
+1484	ja-JP
+1485	ko-KR
+1486	measureText
+1487	pl-PL
+1488	placeholder
+1489	Polski
+1490	Português
+1491	prompt
+1492	pt-BR
+1493	ru-RU
+1494	strokeText
+1495	TEXTAREA
+1496	title
+1497	tr-TR
+1498	Türkçe
+1499	zh-CN
+1500	· atteso {0}
+1501	· bloccato
+1502	{0} · clic per aprire la cartella
+1503	{0} · clic qui per rimetterlo
+1504	{0} · clic: apri/chiudi · trascina l'intestazione del pannello per spostarlo
+1505	{0} {1} · controllato ogni 15 secondi a barra chiusa, finché Kairos è acceso (anche ridotto nell'area di notifica).
+1506	{0} {1} {2}: {3}{4} · salvato nel journal
+1507	{0} attraversa {1}
+1508	{0} graf.
+1509	{0} ha toccato {1}{2}
+1510	{0} ms
+1511	{0} su {1}
+1512	{0}Futures
+1513	{0}Indicatori
+1514	{0}Intermarket
+1515	{0}ms
+1516	{0}MS
+1517	{0}Opzioni
+1518	{0}Pannelli ▾
+1519	{0}Sincronizza crosshair tra i grafici
+1520	{0}Stesso simbolo su tutti i grafici
+1521	{0}Trading
+1522	← Mercati
+1523	⇄ Segue il grafico
+1524	⇄ Simbolo fisso
+1525	⇱ Rimetti in Kairos
+1526	⧉ Nuova finestra: {0}
+1527	⧉ Nuova finestra: COT
+1528	⧉ Nuova finestra: Derivati
+1529	⧉ Nuova finestra: grafico attivo
+1530	⧉ Nuova finestra: Heatmap della liquidità
+1531	⧉ Nuova finestra: Liquidazioni
+1532	⧉ Nuova finestra: Volatilità e opzioni
+1533	🔔 Alert
+1534	Aggiungi {0}
+1535	Aggiungi indicatore…
+1536	Aiuto
+1537	Alert a {0}
+1538	Alert quando il prezzo attraversa questa linea
+1539	Alert su {0}
+1540	Alert sulla trendline
+1541	alerts
+1542	altro monitor
+1543	Analisi intermarket
+1544	Analisi intermarket: confronta l'asset con i mercati collegati, modelli statistici e sentiment (Ctrl+Shift+I)
+1545	Annulla strumento / deseleziona
+1546	Applica indicatori: {0}
+1547	Applica layout: {0}
+1548	Applicazione
+1549	Apri {0} {1}
+1550	attiva
+1551	Avanti di un passo
+1552	Barre {0}
+1553	Basis perp
+1554	big{0}
+1555	book completo stile Bookmap, bolle 3D
+1556	Cambia simbolo (digita lettere)
+1557	Cambia tema: Neutro / Terminal / Graphite
+1558	Cambia timeframe (15 = 15m, 1h, 4h, 1d)
+1559	Canc
+1560	Cerca comandi
+1561	Cerca in tutti gli asset (forex, indici, crypto, azioni, ETF…)
+1562	Cerca tra {0} indicatori…
+1563	Cerca un contratto con le lettere della tastiera (es. NQ) o dalla watchlist.
+1564	Cerca un contratto: NQ, ES, MNQ, GC, CL, 6E, ZN, NQH7…
+1565	Chiudere tutte le posizioni a mercato e annullare tutti gli ordini su tutti i conti?
+1566	Chiudere tutte le posizioni e annullare tutti gli ordini?
+1567	Chiudi tutte le posizioni di tutti i conti
+1568	Chiudi TUTTE le posizioni e annulla tutti gli ordini
+1569	Clic sul nome
+1570	Comandi (Ctrl+K)
+1571	Comando, simbolo, indicatore…
+1572	Contratto e watchlist (o digita lettere)
+1573	corr
+1574	Cosa vuoi fare?
+1575	COT CFTC
+1576	CTRL K
+1577	Ctrl+Shift+I
+1578	Cursore (Esc)
+1579	data
+1580	Delta sessione
+1581	Derivati
+1582	Derivati perpetual
+1583	derivs
+1584	detached={0}{1}
+1585	Dimensione riga del footprint in punti di prezzo (0 = automatica):
+1586	Dimensione riga footprint…
+1587	disattiva
+1588	Doppio clic sull'asse
+1589	Editor di script (indicatori e strategie)
+1590	Editor di script e backtest
+1591	Editor JavaScript con anteprima sul grafico
+1592	Elimina disegni del simbolo
+1593	Elimina disegno selezionato
+1594	Elimina template…
+1595	Elimina tutti i disegni del simbolo
+1596	Elimina un template…
+1597	Eliminare tutti i disegni di questo simbolo?
+1598	error
+1599	Esc
+1600	Esc (replay)
+1601	Esporta barre del grafico in CSV
+1602	Esporta barre in CSV
+1603	Esporta tick in CSV…
+1604	Esportazione non riuscita
+1605	Esporto i tick…
+1606	eventi reali e mappa stimata
+1607	Feed
+1608	Feed collegati e conto degli ordini
+1609	Feed e prop: collega, ricollega, rimuovi…
+1610	File salvato
+1611	Fine
+1612	Finestra flottante: {0}
+1613	Finestre
+1614	Footprint (bid × ask)
+1615	Footprint non disponibile
+1616	fpos
+1617	Frecce
+1618	fticket
+1619	funding, OI, long/short, taker
+1620	Fuso del grafico
+1621	fut-chip{0}{1}
+1622	futures
+1623	Giorni di tick da esportare (massimo 7):
+1624	GRAFICO {0}
+1625	Graphite
+1626	Griglia {0} grafic{1}
+1627	Griglia 1 grafico
+1628	Griglia 2 grafici
+1629	Griglia 4 grafici
+1630	heatmap
+1631	Heatmap attivata
+1632	Heatmap della liquidità
+1633	Heatmap della liquidità (book completo, bolle 3D, iceberg)
+1634	Heatmap della liquidità: book completo, bolle dei volumi, iceberg, vista 3D
+1635	hray
+1636	Il book viene registrato da adesso: la mappa si riempie col passare del tempo.
+1637	Il prezzo attraversa la serie
+1638	Impostazioni (Ctrl+,)
+1639	In entrambe le direzioni
+1640	Indicatore tolto
+1641	Indicatori
+1642	Indicatori {0}
+1643	Indicatori sul grafico: accendi, spegni, togli, rimetti
+1644	journal
+1645	Journal
+1646	Kairos
+1647	Kairos · {0} {1}
+1648	Kairos · Heatmap della liquidità
+1649	Kairos · Journal
+1650	Kairos · Statistiche {0}
+1651	KAIROS {0}
+1652	Kairos alert
+1653	kairos-{0}-{1}-{2}.csv
+1654	kairos-{0}-{1}.png
+1655	kairos-{0}-tick-{1}g.csv
+1656	KAIROS{0}
+1657	La serie attraversa un valore
+1658	Layout {0}
+1659	Layout e template
+1660	Linea orizzontale a {0}
+1661	livelli, catena, greche, flussi
+1662	local
+1663	Magnete su OHLC
+1664	markets
+1665	Max sessione
+1666	Min sessione
+1667	modelli e sentiment
+1668	Mostra/nascondi disegni
+1669	Nascondi le operazioni del backtest
+1670	Nella cartella Download.
+1671	Nella legenda: mostra/nascondi l'indicatore (doppio clic: impostazioni)
+1672	Nessun feed
+1673	NEW YORK
+1674	Nome del template di indicatori:
+1675	Nome del template di layout:
+1676	options
+1677	ora locale
+1678	Orari in {0}
+1679	Pannelli
+1680	Pannelli di analisi: opzioni, COT, derivati, liquidazioni
+1681	pannello laterale
+1682	Pannello trading (OANDA / Interactive Brokers)
+1683	Passa a Kairos Futures
+1684	Passa a Kairos Futures: feed della prop o del broker, DOM e ordini · Ctrl+Shift+F
+1685	Per ABS Zones: la serie "Segnale" vale +1 sui rifiuti rialzisti e -1 su quelli ribassisti. "Verso l'alto" sopra 0,5 = segnale long; "verso il basso" sotto -0,5 = short.
+1686	posizionamento settimanale
+1687	Posizioni, ordini, eseguiti e conti
+1688	prezzo {0} {1}
+1689	Prossimo evento USD
+1690	Può volerci qualche secondo.
+1691	Quantità minima per evidenziare un trade (0 = automatico):
+1692	Questo simbolo non ha trade: usa XAUUSD con flusso perpetual o XAUUSDT.
+1693	Reimposta vista
+1694	Replay da un punto…
+1695	Replay di mercato
+1696	Replay di mercato da un punto…
+1697	Righello rapido
+1698	Ripeti (al massimo una volta al minuto)
+1699	Ripristina la disposizione dei pannelli (watchlist e DOM a destra)
+1700	Riproduci / pausa
+1701	ROMA {0}
+1702	Rotella
+1703	Salva gli indicatori come template…
+1704	Salva gli indicatori del grafico come template…
+1705	Salva il layout come template…
+1706	Scala automatica
+1707	Scala lineare
+1708	Scala logaritmica
+1709	Scala logaritmica on/off
+1710	Scatta quando il prezzo attraversa la linea (estesa verso destra).
+1711	Scegli simbolo
+1712	Scorciatoie da tastiera
+1713	Scorri e zoom
+1714	Screenshot (Ctrl+Shift+S)
+1715	Screenshot del grafico

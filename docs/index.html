@@ -12,6 +12,11 @@
 <meta property="og:description" content="App gratuita e open source per Windows. Dati gratuiti, heatmap della liquidità, SuperDOM e ordini futures diretti verso la tua prop o il tuo broker.">
 <meta property="og:image" content="https://orsootr.github.io/Kairos/assets/img/og.png">
 <meta property="og:url" content="https://orsootr.github.io/Kairos/">
+<meta property="og:locale" content="it_IT">
+<link rel="alternate" hreflang="it" href="https://orsootr.github.io/Kairos/">
+<link rel="alternate" hreflang="en" href="https://orsootr.github.io/Kairos/en/">
+<link rel="alternate" hreflang="x-default" href="https://orsootr.github.io/Kairos/en/">
+<script>/* lingua: scelta salvata, altrimenti quella del browser */try{var s=localStorage.getItem('kairos.lang'),n=((navigator.languages&&navigator.languages[0])||navigator.language||'').toLowerCase();if(s?s==='en':n.slice(0,2)!=='it')location.replace('en/');}catch(e){}</script>
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="assets/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/site.css">
@@ -29,6 +34,7 @@
       <a href="#domande">Domande</a>
       <a href="https://github.com/OrsooTR/Kairos">GitHub</a>
     </nav>
+    <div class="lang" role="group" aria-label="Lingua del sito"><a href="./" data-lang="it" aria-current="page" lang="it" title="Italiano">IT</a><a href="en/" data-lang="en" hreflang="en" lang="en" title="English">EN</a></div>
     <a class="btn small primary" href="https://github.com/OrsooTR/Kairos/raw/main/launcher/KairosLauncher.exe" download>Scarica</a>
   </div>
 </header>
@@ -44,7 +50,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Scarica per Windows</a>
         <a class="btn ghost" href="https://github.com/OrsooTR/Kairos">Codice su GitHub</a>
       </div>
-      <p class="facts">Versione <b data-version>0.13.4</b>, per Windows 10 e 11 a 64 bit. Il launcher pesa 123 KB e installa il resto da solo.</p>
+      <p class="facts">Versione <b data-version>0.14.0</b>, per Windows 10 e 11 a 64 bit. Il launcher pesa 130 KB e installa il resto da solo. In italiano e in inglese.</p>
     </div>
   </section>
 
@@ -124,6 +130,7 @@
             <li>Alert su prezzo, trendline e indicatori, anche su Telegram</li>
             <li>Journal dei trade con screenshot automatico e statistiche</li>
             <li>Impostazioni per colori, densità, conferme degli ordini, suoni e scorciatoie</li>
+            <li>Interfaccia in italiano e in inglese, secondo la lingua di Windows</li>
           </ul>
         </div>
       </div>
@@ -210,11 +217,11 @@
       </header>
       <ol class="steps">
         <li><div><h3>Scarica KairosLauncher.exe</h3><p>Mettilo sul Desktop. È l'unico file da scaricare: il resto lo prende il launcher da questo repository.</p>
-          <span class="hash">SHA-256 54a8e0be92b3ad4a4201cb8ee2d890fc3a5c1f99079ec022c133e6c50ea9713a</span>
+          <span class="hash">SHA-256 6851c2a9362ce4a31245dbc583ebe2861f2f6fc94f242c7e2afb66d06d5645ce</span>
           <p style="margin-top:8px;font-size:15px">Per controllarlo, in PowerShell: <code>Get-FileHash .\KairosLauncher.exe</code></p></div></li>
         <li><div><h3>Aprilo e conferma l'avviso di Windows</h3><p>Il launcher non ha una firma digitale a pagamento, quindi SmartScreen può fermarlo la prima volta: clicca «Ulteriori informazioni» e poi «Esegui comunque». Il codice sorgente del launcher è pubblico nella cartella <code>launcher</code> del repository.</p></div></li>
         <li><div><h3>Premi Installa</h3><p>Kairos si installa nella tua cartella utente. Se manca Python, il launcher installa Python 3.12 solo per il tuo utente, poi scarica i pacchetti necessari.</p></div></li>
-        <li><div><h3>Avvia e collega i tuoi dati</h3><p>Kairos parte subito con i dati gratuiti. Per i futures premi Futures in alto e collega la piattaforma della tua prop o del tuo broker. Gli aggiornamenti li propone il launcher a ogni apertura e non toccano dati e impostazioni.</p></div></li>
+        <li><div><h3>Avvia e collega i tuoi dati</h3><p>Kairos parte subito con i dati gratuiti. Per i futures premi Futures in alto e collega la piattaforma della tua prop o del tuo broker. Gli aggiornamenti li propone il launcher a ogni apertura e non toccano dati e impostazioni. La lingua segue quella di Windows; la cambi dal menu ••• del launcher o dalle impostazioni di Kairos.</p></div></li>
       </ol>
     </div>
   </section>
@@ -242,6 +249,7 @@
         <details><summary>La mia prop permette di usare Kairos?</summary><div><p>Dipende dalla prop. Alcune vietano software di terze parti, l'accesso via API o il trading automatico sui conti di valutazione e funded. Controlla le regole del tuo conto prima di collegarlo: la responsabilità di rispettarle è tua.</p></div></details>
         <details><summary>Cosa vuol dire «zero lag»?</summary><div><p>Che tra Kairos e la piattaforma non c'è niente in mezzo: la connessione resta aperta e l'ordine parte appena premi il pulsante. Il tempo di rete verso i server della piattaforma e dell'exchange resta e dipende dalla tua linea. Kairos lo misura e lo mostra.</p></div></details>
         <details><summary>Perché Rithmic chiede un nome dell'app?</summary><div><p>Rithmic accetta solo applicazioni registrate. Se rifiuta il nome «Kairos», nelle impostazioni avanzate della connessione puoi inserire il nome che Rithmic assegna dopo la sua verifica di conformità.</p></div></details>
+        <details><summary>In che lingue è?</summary><div><p>Italiano e inglese. Kairos e il launcher partono nella lingua di Windows (italiano su Windows in italiano, inglese in tutti gli altri casi); la cambi dal menu ••• del launcher, alla voce Lingua, o dalle impostazioni di Kairos. Questo sito segue la lingua del browser e ricorda la scelta che fai con il pulsante IT / EN in alto.</p></div></details>
         <details><summary>Funziona su Mac o Linux?</summary><div><p>L'app desktop e il launcher sono per Windows. Il server è in Python e l'interfaccia è web, quindi da sviluppatore puoi avviarlo anche altrove, ma non è una configurazione supportata.</p></div></details>
         <details><summary>Come segnalo un problema o propongo una funzione?</summary><div><p>Apri una issue su <a href="https://github.com/OrsooTR/Kairos/issues">GitHub</a>. Allega il file <code>data\kairos.log</code> (dal launcher: menu ••• e poi «Apri il log») e non includere mai password o chiavi.</p></div></details>
       </div>

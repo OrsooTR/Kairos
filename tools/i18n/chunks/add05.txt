@@ -1,0 +1,54 @@
+2902	TopstepX: API key da Impostazioni → API (abbonamento API di ProjectX).
+2903	Alpaca: prezzo GLD non disponibile
+2904	OCC: nessun dato per
+2905	OCC: prezzo dell'oro non disponibile per la conversione
+2906	Apri il pannello dedicato
+2907	Clic: mostra/nascondi · doppio clic: impostazioni
+2908	Gestisci indicatori: accendi, spegni, togli, rimetti (Ctrl+I)
+2909	Nascosto su questo timeframe
+2910	Replay: clicca sul grafico il punto da cui ripartire
+2911	Tabella sul grafico
+2912	… altre {0} righe
+2913	Indici: 09:30-16:00 · tassi: 08:20-15:00 · oro/argento: 08:20-13:30 · petrolio: 09:00-14:30
+2914	Nessuno rilevato (serve il book L2 del feed)
+2915	Più grandi
+2916	— prezzo {0}
+2917	Nessun muro attivo
+2918	Nessuna zona attiva
+2919	Gamma negativo: movimenti amplificati
+2920	Gamma positivo: movimenti frenati
+2921	Nessun evento in arrivo con questi filtri
+2922	OI attuale
+2923	Punti salvati: {0}. Lo storico cresce mentre Kairos è acceso.
+2924	Mancano: {0}
+2925	Bitcoin · Binance + Bybit insieme
+2926	Cerca: BTC, ETH, SOL, XAU…
+2927	Ethereum · Binance + Bybit insieme
+2928	Oro · Binance + Bybit insieme
+2929	Oro: mostra i prezzi XAUUSD spot (basis)
+2930	Rotella: zoom del tempo · Maiusc+rotella o rotella sui prezzi: zoom del prezzo · Trascina: sposta · Doppio clic: torna al live
+2931	Derivati: funding, open interest, long/short, flusso taker
+2932	Disegna: {0}
+2933	Grafico: {0}
+2934	Indicatori: {0}
+2935	Indicatori: accendi, spegni, togli, rimetti (Ctrl+I) · tutti gli indicatori (/)
+2936	Layout: {0}
+2937	Liquidazioni: eventi reali e mappa stimata
+2938	Neutro: candele bianche e grigie
+2939	Pannello: {0}
+2940	Tema: Neutro / Terminal / Graphite
+2941	Terminal: candele verdi e rosse
+2942	Concentrazione: quota netta dei 4 e degli 8 operatori più grandi (% OI)
+2943	Fonte: CFTC, report Disaggregated Futures Only, oro COMEX (codice 088691). Le posizioni si riferiscono al martedì e vengono pubblicate il venerdì. Indice COT = posizione del netto tra minimo e massimo del periodo. Prezzo: oro spot giornaliero di Kairos.
+2944	Fonti: API pubbliche di Binance Futures e Bybit (perpetual XAUUSDT, quotati in USDT). Funding: tasso pagato ogni 8 ore. Basis = mark − index. Open interest in once e in dollari.
+2945	Evidenziato: {0}
+2946	Aggiungi: scrivi il nome (VWAP, RSI, ABS…)
+2947	Campione: {0} giorni, dal {1} al {2} (barre orarie, orari UTC). Più storico = statistiche più affidabili.
+2948	Fonte: calendario pubblico di ForexFactory. Orari nel fuso del tuo PC. Per vederli sul grafico aggiungi l'indicatore "Calendario economico".
+2949	Errore: {0}
+2950	Scorciatoia: Alt + clic sul grafico. Gli alert girano sul server e scattano anche con la finestra chiusa; per Telegram compila bot_token e chat_id in config.json.
+2951	Spento: ogni ordine dal DOM, dal grafico e dal ticket chiede conferma
+2952	Spento: ordini solo su conti simulati, demo e di valutazione
+2953	Spento: solo conti demo e paper
+2954	Cerca: XAUUSD, EURUSD, BTC, Apple, S&P 500, petrolio…
+2955	▶ Prezzo XAUUSD

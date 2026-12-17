@@ -1,0 +1,70 @@
+373	Trend filter: price above a rising SMA = bullish context. Long SMAs (50, 100, 200) are watched by many traders and often act as dynamic support or resistance.
+374	Positive flow with price rising confirms demand; positive flow with price flat signals absorption.
+375	profile shapes, POC, value area and single-print areas.
+376	Very positive funding = crowded longs, risk of a downside flush; very negative = crowded shorts, risk of a squeeze.
+377	Perpetual funding rate: periodic payment between longs and shorts that keeps the perpetual close to spot.
+378	They work best on normal days; on heavy news days they get crossed without a reaction.
+379	Outside the band in a trend is strength, not excess: weigh the context.
+380	gamma flip, call wall and put wall and price reactions at them.
+381	Extremes can last: it's a positioning indicator, not a timing one.
+382	Exchanges publish only part of the liquidations.
+383	HVNs are acceptance zones where price rotates; LVNs are rejection zones that get crossed quickly and act as boundaries. Great for stops and targets.
+384	Session times follow the markets' daylight saving time: check the time zone set in Kairos.
+385	Large aggressive buys on a support that holds = real demand; large sells at the high that don't break it = supply. Big trade clusters often mark important levels.
+386	Hull Moving Average: WMA(2·WMA(N/2) − WMA(N)) smoothed over √N bars. It removes almost all lag while keeping the curve smooth.
+387	HVNs and LVNs on the multi-day profile and price reaction at them.
+388	Failed breakouts are common in a range: add a volume or delta filter.
+389	liquidation clusters and what price does right after.
+390	liquidity walls and how they behave when price arrives.
+391	swing points only connect swings larger than the threshold: read the sequence of highs and lows.
+392	the session rectangles and how London and New York break out of the Asian range.
+393	green diamonds (hidden buyers) and red ones (hidden sellers) with traded/shown
+394	The book is the crypto perpetuals' book on gold.
+395	The book is recorded from when you open the chart: there's no history. Orders in the book can be pulled in an instant (spoofing): always confirm with executed trades.
+396	the box of the first minutes and the direction price breaks out of it.
+397	the RTH box, the Initial Balance band and the dashed lines of the previous day's levels
+398	Consensus is already priced in: before the release it's the surprise that counts, not the number itself. Revisions to previous data, internal details (e.g. wages inside NFP) and central bank tone can reverse the reaction. The actual number comes from the calendar or, for the main US releases, from the official FRED series a few minutes later.
+399	delta changes sign
+400	The GVZ is daily.
+401	The absolute level doesn't matter: read the slope and the comparison with price.
+402	The options market prices about a 68% probability of staying inside 1σ: the extremes are zones to look for exhaustion.
+403	price closes beyond the DEMA
+404	price closes beyond the HMA
+405	price closes beyond the average
+406	price closes beyond the TEMA
+407	price closes beyond the VWMA
+408	Price tends to seek dense liquidation zones (they're liquidity). Zones already touched switch off.
+409	The Asian range is often taken out by London; the New York open brings the widest moves in gold. Use session highs and lows as levels.
+410	The result changes with the number of days chosen.
+411	the SAR flips
+412	the Supertrend changes direction
+413	Volume is what's available for the symbol: on spot gold it's approximated by the perpetuals' flow.
+414	In a range it switches side often, producing losing streaks. Increase the multiplier on short timeframes.
+415	In a range the bands act as mean-reversion extremes; in a trend price "walks" the band. A strong compression (squeeze) often precedes a directional move.
+416	In a range the averages intertwine constantly: don't use the inner crossovers as signals.
+417	In a strong trend it stays at the extremes for a long time.
+418	%K/%D crosses in the extreme zones (above 80 or below 20) to time entries on pullbacks in the main trend.
+419	%K/%D cross
+420	moving average cross
+421	DI+/DI− cross
+422	MACD/signal cross
+423	MACD/signal cross for momentum, zero-line cross for trend changes, a shrinking histogram for a fading impulse. Divergences at highs and lows.
+424	Tenkan/Kijun cross
+425	Lagging indicator: crosses come after the turn. In a range the histogram oscillates around zero.
+426	Custom indicator: the calculation is defined in its script.
+427	entry into the strong correlation zones
+428	Overbought doesn't mean "sell": in strong trends the RSI stays above 70 for a long time. Wait for it to leave the zone.
+429	High IV rank = expensive options, often after strong moves; low = complacent market, possible volatility expansions.
+430	The ADX rises in downtrends too: the DIs give the direction.
+431	The Initial Balance is the day's first equilibrium: breaks with volume toward the 1.5× and 2× extensions point to trend days, returns inside the IB to rotation days. ONH/ONL and PDH/PDL are where stops and orders cluster: first reaction, then confirmation or break. Yesterday's RTH close approximates the settlement and measures the opening gap.
+432	RTH hours change by product (indices 09:30-16:00, gold 08:20-13:30, rates 08:20-15:00, crude 09:00-14:30 New York time): choose it in the settings. The official CME settlement may differ from the last close.
+433	Gold is normally inversely correlated with the dollar and real yields: when the correlation breaks, the market is pricing something else (risk, physical demand).
+434	The last leg redraws until a large enough reversal arrives: don't use it as a real-time signal.
+435	The GLD → gold conversion introduces a small approximation; levels change with expiries.
+436	Correlation changes over time and is unstable on short samples.
+437	The fixed distance doesn't adapt to volatility: recalibrate it when the regime changes.
+438	the faster average crosses the slower one
+439	the slope of CVD versus price and the divergences at highs and lows.
+440	The probability is risk-neutral, not a forecast.
+441	Realized volatility depends on the chosen window.
+442	the 1σ and 2σ bands and how often price stays inside them.

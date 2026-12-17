@@ -374,6 +374,21 @@ def create_app(cfg: dict, demo: bool) -> FastAPI:
         data = await core.ticks(s, start, end)
         return JSONResponse(content=json.loads(dumps({"s": s, **data})))
 
+    @app.get("/api/lang")
+    async def get_lang():
+        from .i18n import LANGS, current_lang, system_lang
+        user = load_config()
+        return {"lang": current_lang(user), "system": system_lang(), "chosen": user.get("lang") or "", "langs": LANGS}
+
+    @app.post("/api/lang")
+    async def set_lang(body: dict):
+        from .i18n import LANGS
+        v = str(body.get("lang") or "").lower()
+        if v and v not in LANGS:
+            raise HTTPException(400, "lingua non supportata")
+        save_user_config(["lang"], v)       # vuoto = lingua di Windows
+        return {"ok": True, "lang": v}
+
     @app.get("/api/status")
     async def status():
         st = json.loads(dumps(core.hub.status()))

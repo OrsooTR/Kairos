@@ -3,6 +3,7 @@ import { getJSON } from '../api';
 import { el } from '../util';
 import { closeModals, modal, toast } from './overlays';
 import { catIcon, symIcon } from './symicon';
+import { LOCALE } from '../i18n';
 
 export interface CatItem { key: string; sym: string; name: string; cat: string; sub?: string; venue?: string; icon?: any; live?: boolean; needs?: string }
 export interface CatRes { items: CatItem[]; counts: Record<string, number>; total: number; cats: { k: string; label: string }[] }
@@ -76,7 +77,7 @@ export function symbolSearch(ctx: SearchCtx, prefill = '') {
       if (!rows.length) list.append(el('div', { class: 'ss-empty' }, res ? `Nessun risultato per "${q}"${cat ? ' in ' + (CAT_LABEL[cat] || cat) : ''}.` : 'Cerco…'));
     }
     sel = Math.min(sel, Math.max(0, rows.length - 1)); mark();
-    foot.replaceChildren(el('span', {}, res ? `${res.total.toLocaleString('it-IT')} risultati` : ''), el('span', { class: 'flex1' }),
+    foot.replaceChildren(el('span', {}, res ? `${res.total.toLocaleString(LOCALE)} risultati` : ''), el('span', { class: 'flex1' }),
       el('span', { html: '<kbd>↑</kbd><kbd>↓</kbd> scegli · <kbd>Invio</kbd> apri · <kbd>Ctrl</kbd>+<kbd>Invio</kbd> watchlist · <kbd>Maiusc</kbd>+<kbd>Invio</kbd> nuova finestra · <kbd>Tab</kbd> categoria' }));
   };
 

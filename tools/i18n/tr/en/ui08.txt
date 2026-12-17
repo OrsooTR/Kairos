@@ -1,0 +1,240 @@
+2196	No signal: choose at least one market.
+2197	Granger causality p-value: below 0.05 the market's lags help predict the base
+2198	Palladium
+2199	European benchmark oil
+2200	US oil
+2201	WTI crude
+2202	competing platform
+2203	Platinum
+2204	risk appetite
+2205	risk appetite (carry trade)
+2206	Share of the base's moves explained by the market
+2207	Copper
+2208	REAL10Y
+2209	Log returns on closed candles aligned by time. Sentiment = weighted average of the signals (divergence, relative value with cointegration, lead with Granger, linked trend), reduced when the relationships are weak. It's a statistical reading of the past, not a certain forecast or investment advice.
+2210	10-year real yield
+2211	US real yield: the opportunity cost of holding gold
+2212	Recent return of the base not explained by the market, in σ
+2213	alternative reserve to the dollar
+2214	alternative store of value
+2215	Lag with the highest correlation: + the market leads the base, − it follows
+2216	Russell 2000
+2217	Choose a base asset.
+2218	second crypto by market cap
+2219	Sensitivity: how much the base moves for a 1% move in the market
+2220	Intermarket sentiment
+2221	small caps
+2222	Solana
+2223	Strength of evidence {0}% · {1} {2} · {3} bars
+2224	Spearman
+2225	Spread (z-score)
+2226	Spread {0} / {1} (z-score)
+2227	Spread z
+2228	=
+2229	yields
+2230	US yields
+2231	US yields and safe-haven demand
+2232	tech
+2233	tends to move the opposite way
+2234	Engle-Granger test on log prices: does the pair return to a long-run equilibrium?
+2235	10-year Treasury
+2236	Long Treasuries (TLT)
+2237	USD{0}
+2238	currency of a large commodity exporter
+2239	twin European currency
+2240	twin currency
+2241	oil-linked currency
+2242	recent ρ
+2243	stocks
+2244	+ Manual
+2245	Add
+2246	open
+2247	open,close,symbol,direction,quantity,entry,exit,stop,pl,r,session,tags,notes
+2248	Loading the journal…
+2249	Close
+2250	Delete this journal entry?
+2251	Filter by symbol, session, tag…
+2252	Out of session
+2253	Journal unavailable: {0}
+2254	Journal saved
+2255	The curve appears after the first closed trades.
+2256	Average win / loss
+2257	No screenshot: Kairos captures it on its own when OANDA trades close if the symbol's chart is open.
+2258	New manual trade
+2259	P/L (empty = calculated)
+2260	Total P/L
+2261	Why you entered, what happened, what you would do again…
+2262	Average R
+2263	Setup
+2264	Initial stop
+2265	Tags
+2266	Comma-separated tags (e.g. breakout, ABS, NY open)
+2267	Execution grade
+2268	Win
+2269	Delete
+2270	Dir.
+2271	Entry
+2272	Max drawdown
+2273	Profit factor
+2274	Qty
+2275	Exit
+2276	Winners
+2277	Stop
+2278	Day
+2279	{0} events · {1} of the total
+2280	{0} events · {1} ounces
+2281	{0} events · long ${1} / short ${2}
+2282	{0} ago
+2283	{0} liquidations in the last {1} hours
+2284	{0} minutes
+2285	{0} hours
+2286	=
+2287	=
+2288	3 days
+2289	Demo
+2290	List
+2291	List (newest first, {0} of {1}) · the largest 5% highlighted
+2292	liquidated {0}× more than the other side
+2293	Liquidations over time ($, {0} intervals) and price of each event
+2294	Real liquidations: Binance forceOrder and Bybit allLiquidation streams, recorded to disk by Kairos while it's running. Estimated map: every rise in open interest is assumed to open positions with 10×, 25×, 50×, 100× leverage; a level disappears when price reaches it. It's an estimate, not venue data.
+2295	=
+2296	Levels with the most liquidations
+2297	Long $
+2298	Cumulative longs
+2299	Longs to be liquidated
+2300	Longs liquidated
+2301	Long liquidated
+2302	Estimated level map
+2303	Estimated map: positions opened with 10×–100× leverage not yet liquidated
+2304	Over time
+2305	No liquidations recorded in this window. Kairos records them while it's running, from the live Binance and Bybit streams.
+2306	Ounces
+2307	By price
+2308	By venue
+2309	XAUUSDT perpetuals · real events and estimated levels
+2310	Estimated weight
+2311	Largest
+2312	Price profile: where positions were liquidated
+2313	share of liquidated value
+2314	Imbalance
+2315	Short $
+2316	Cumulative shorts
+2317	Shorts to be liquidated
+2318	Shorts liquidated
+2319	Short liquidated
+2320	Above price: short stops (push up if touched)
+2321	Below price: long stops (push down if touched)
+2322	Total liquidated
+2323	Last liquidation
+2324	Last hour
+2325	Value $
+2326	Cumulative liquidated value by side
+2327	=
+2328	only
+2329	⧉ Detach
+2330	Open in a separate window (e.g. on another monitor)
+2331	No results
+2332	=
+2333	=
+2334	=
+2335	=
+2336	No data
+2337	{0} hours of ticks to download.
+2338	+BASIS
+2339	1. Open a free demo account at oanda.com (email and name are enough, no deposit).
+2340	2. In your OANDA profile: Manage API Access → Generate token.
+2341	3. Paste the token here and press Connect.
+2342	=
+2343	Add to watchlist…
+2344	Add symbol
+2345	Alert
+2346	Alpaca · GLD options with IV and greeks (free)
+2347	Open a symbol
+2348	Enable Windows notifications
+2349	active
+2350	Crosses
+2351	Stocks and ETFs
+2352	Spot basis ← perpetual
+2353	Binance XAUUSDT perpetual
+2354	=
+2355	Bybit XAUUSDT perpetual
+2356	=
+2357	=
+2358	Connected · account {0} · {1}
+2359	connecting…
+2360	Account {0} ({1}): XAUUSD now streams tick by tick.
+2361	Demo account (practice)
+2362	Live account
+2363	Cum
+2364	Simulated demo
+2365	Depth of market
+2366	disabled
+2367	Download {0}/{1} hours · {2} ticks
+2368	Download started
+2369	=
+2370	Feeds and data
+2371	Agricultural futures
+2372	Crypto futures
+2373	Index futures
+2374	Metals futures
+2375	Interest rate futures
+2376	Energy futures
+2377	Currency futures
+2378	=
+2379	Days back
+2380	Free, no account. The last 10 days download on their own; here you can get more for backtests and second timeframes.
+2381	You already have all the requested history.
+2382	The perpetuals' order flow is shifted by this difference on the spot chart.
+2383	Stored: {0} days ({1} → {2}), {3} MB
+2384	Paste your OANDA API token here
+2385	Indices and macro
+2386	Empty list: add symbols with +
+2387	Message (optional)
+2388	No book for this symbol. The real gold book comes from the Binance and Bybit XAUUSDT perpetuals.
+2389	No Dukascopy ticks stored
+2390	not active
+2391	New alert on {0} {1}
+2392	OANDA · real-time XAUUSD ticks (free)
+2393	OANDA connected
+2394	OANDA not connected
+2395	OANDA disconnected
+2396	=
+2397	Pause
+2398	This symbol has quotes only. Open spot XAUUSD (perpetual flow) or XAUUSDT.
+2399	Resume
+2400	Repeat every time
+2401	average delay {0} ms
+2402	Rises above
+2403	Download
+2404	fired {0}
+2405	Falls below
+2406	Book imbalance: (bid - ask) / total
+2407	Dukascopy tick history
+2408	Time & sales
+2409	Every tick received is recorded in data/ticks: the local history grows on its own.
+2410	vs {0}
+2411	XAUUSD spot
+2412	XAUUSD goes back to Swissquote + Dukascopy.
+2413	=
+2414	=
+2415	demo
+2416	Add to watchlist
+2417	Watchlist
+2418	Crypto
+2419	Forex
+2420	Commodities
+2421	Connect OANDA
+2422	=
+2423	=
+2424	+ Indicator
+2425	+ Strategy
+2426	10,000 bars
+2427	20,000 bars
+2428	5,000 bars
+2429	Added to the active chart.
+2430	Running backtest…
+2431	Backtest on {0} bars in {1} ms. Trades are drawn on the chart.
+2432	Chart bars
+2433	=
+2434	=
+2435	Commission per unit

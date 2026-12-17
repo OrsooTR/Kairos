@@ -1,0 +1,240 @@
+1716	Screenshot saved
+1717	Write your own indicator…
+1718	Follows the symbol of the active chart in the main window
+1719	Kairos server unreachable. Start it with Kairos.bat.
+1720	SERVER OFFLINE
+1721	SERVER OK
+1722	Shift + → (replay)
+1723	Connect it from markets mode, Feeds and data panel.
+1724	Symbols
+1725	Panel symbol
+1726	Symbol unavailable
+1727	Sync crosshair: {0}
+1728	Big trade threshold in the tape…
+1729	Downward only
+1730	Upward only
+1731	Space (replay)
+1732	Shut down Kairos? Tick recording and alerts stop too.
+1733	Shut down Kairos
+1734	Shut down Kairos (stops server, feeds and alerts)
+1735	Detach the chart into a window
+1736	Detach into a window
+1737	Detach into a new window: {0}
+1738	Session statistics
+1739	Session statistics and seasonality
+1740	Same symbol on all charts: {0}
+1741	Tools
+1742	=
+1743	=
+1744	Theme {0}
+1745	Templates
+1746	ATM templates (stop, target, breakeven, trailing)…
+1747	ATM templates…
+1748	Template saved
+1749	Instant execution ticket
+1750	Instant execution ticket (OANDA or Interactive Brokers)
+1751	Futures order ticket
+1752	Timeframe
+1753	Timeframe {0}
+1754	Bar type
+1755	Bar type: time, tick, volume, range, renko, delta
+1756	Back to Kairos (markets)
+1757	Back to Kairos (markets) · Ctrl+Shift+F
+1758	Go to the last bar
+1759	Trade closed
+1760	Drag it over the main Kairos window and release where you want to dock it (the ghost shows you the position). One click puts it back on the right.
+1761	=
+1762	Use account {0}
+1763	UTC {0}
+1764	Value (if needed)
+1765	Session change
+1766	View
+1767	Volatility and options: key levels, chain, greek exposures, unusual flows, 3D
+1768	Volatility and options: levels, chain, greek exposures, flows, 3D IV surface
+1769	Flow volume
+1770	=
+1771	=
+1772	Zoom; on the price axis: vertical scale
+1773	=
+1774	Order flow
+1775	=
+1776	chart
+1777	pane
+1778	Series
+1779	Create alert
+1780	Area
+1781	Economic calendar
+1782	Correlations
+1783	Direction
+1784	Trade journal
+1785	Symbol
+1786	Kairos · {0}
+1787	Alert created
+1788	Condition
+1789	=
+1790	My indicators
+1791	Price alert
+1792	Alt + click
+1793	Alt+T / H / V / R / F
+1794	Undo last drawing
+1795	OHLC bars
+1796	Hollow candles
+1797	Ctrl+,
+1798	Ctrl+I
+1799	Ctrl+K
+1800	Ctrl+Shift+F
+1801	Ctrl+Shift+S
+1802	Ctrl+Z
+1803	Export
+1804	Feeds and brokers
+1805	=
+1806	Heikin Ashi
+1807	letters
+1808	neutral
+1809	numbers + Enter
+1810	Screenshot
+1811	Shift + drag
+1812	Shift+F
+1813	=
+1814	Chart type
+1815	trade
+1816	Trend, horizontal, vertical, rectangle, Fibonacci
+1817	All indicators
+1818	Trading
+1819	Search symbol
+1820	=
+1821	1. Create a free paper account at app.alpaca.markets (email only, no deposit).
+1822	2. In the paper dashboard: API Keys → Generate New Keys.
+1823	3. Paste the Key ID and Secret here and press Connect. They stay on this PC only.
+1824	Alpaca connected
+1825	Alpaca not connected
+1826	Alpaca disconnected
+1827	API Key ID
+1828	Connected · account {0} · key {1}…
+1829	Account {0}: GLD chain with IV and greeks active.
+1830	The keys are saved only on this PC, in config.json.
+1831	Options use the OCC again (open interest only).
+1832	Secret Key
+1833	live
+1834	Checking…
+1835	Disconnect
+1836	paper
+1837	Connect Alpaca
+1838	Right-click to pin it to the top bar
+1839	Right-click a value to pin it to or remove it from the top bar (pinned ones are underlined). Non-time bars are built from the trades of the last few hours; further back, range, renko and volume bars are rebuilt from 1-minute bars.
+1840	Pinned to the top bar · right-click to remove it
+1841	=
+1842	=
+1843	Minutes
+1844	Non-time
+1845	Hours
+1846	Time
+1847	More
+1848	{0} in a week
+1849	{0} long · {1} short
+1850	{0} net
+1851	% OI long
+1852	% OI short
+1853	◀ short
+1854	0 = net at the low of the last year, 100 = at the high
+1855	52 wk. · 3 years {0} · z {1}
+1856	Category
+1857	Commitments of Traders, weekly disaggregated report
+1858	conc
+1859	Concentration and traders
+1860	Top 4 concentration
+1861	CFTC COT · COMEX gold
+1862	COT unavailable: {0}
+1863	Tuesday data · next Friday 15:30 NY ({0})
+1864	After 12 wk.
+1865	Where each category sits relative to its history
+1866	Extremes and signals
+1867	Index 3y
+1868	52-wk index {0}
+1869	52w index
+1870	52w COT index
+1871	Managed money COT index
+1872	Managed money COT index (0 = low, 100 = high) and price
+1873	MM index
+1874	long ▶
+1875	Longs and shorts compared
+1876	Managed money % long
+1877	Managed money at extremes and gold in the following weeks · 4-wk average: after a long extreme {0}, after a short extreme {1}
+1878	Managed money net
+1879	Managed money: long, short and net
+1880	Low
+1881	Number of long and short funds, % of managed money that is long
+1882	Number of traders and open interest
+1883	Gold after 4 wk.
+1884	Percentile 1y
+1885	Percentile 3y
+1886	Percentile all
+1887	Net position by category (3 years) and gold price
+1888	Positions by category
+1889	Producers net
+1890	net share of the 4 largest longs / shorts
+1891	Report
+1892	report of {0} · next in {1}
+1893	Downloading the COT report from the CFTC…
+1894	Weekly history
+1895	Swap dealers net
+1896	Top 4 long
+1897	Top 4 short
+1898	Top 8 long
+1899	Top 8 short
+1900	Traders L / S
+1901	Long traders
+1902	Short traders
+1903	Total traders
+1904	Last 104 weeks (net and change by category)
+1905	Weekly change: longs added and shorts added (downward)
+1906	Δ long
+1907	Δ gold
+1908	Δ short
+1909	=
+1910	Overview
+1911	{0} per year
+1912	{0} in 24 hours
+1913	{0} basis points over the underlying
+1914	% long accounts Binance
+1915	% positive
+1916	1 day
+1917	15 min
+1918	5 min
+1919	Aggressive buys
+1920	updated at {0}
+1921	Annual
+1922	Annual (30d)
+1923	Basis
+1924	Basis mark − index
+1925	Long accounts ÷ short accounts (band: Binance 10th – 90th percentile)
+1926	Cumulative 30d
+1927	Cumulative Binance
+1928	Cumulative Bybit
+1929	Cumulative taker delta versus price: divergences signal absorption
+1930	Cumulative taker delta
+1931	Gold derivatives
+1932	Taker flow
+1933	=
+1934	Funding 8h
+1935	Funding Binance
+1936	Funding Bybit
+1937	Cumulative funding: total cost of holding a long
+1938	Funding per period (%) — positive: longs pay shorts
+1939	Index
+1940	Long / short
+1941	Mark
+1942	24h high / low
+1943	30d high
+1944	30d average
+1945	30d low
+1946	OI (oz)
+1947	OI $
+1948	OI Binance
+1949	OI Bybit
+1950	Open interest (ounces) and price
+1951	Total open interest
+1952	Spot gold
+1953	percentile {0} · taker 1h {1}
+1954	Series period
+1955	Binance perpetual

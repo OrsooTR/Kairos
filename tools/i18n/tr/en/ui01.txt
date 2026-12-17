@@ -1,0 +1,240 @@
+240	New starting point
+241	Play / pause (Space)
+242	Downloading the free Dukascopy history… the chart will fill in shortly.
+243	choose the starting point
+244	No trades on this source: bars use price changes (volume = number of ticks)
+245	Dukascopy history downloading: the chart completes itself
+246	Ticks unavailable ({0}). Retrying in 10 seconds.
+247	Speed (steps per second)
+248	Renko
+249	Vol
+250	=
+251	=
+252	=
+253	=
+254	Exit replay
+255	=
+256	Others
+257	Banks hedging swaps and OTC products sold to clients.
+258	Speculative funds and CTAs: they follow the trend and move the price in the medium term.
+259	Large traders that don't fit the other categories (family offices, treasuries…).
+260	Long liquidation
+261	Miners, refiners, jewelers: they hedge price risk, usually short.
+262	New longs
+263	New shorts
+264	Small
+265	Small traders (non-reportable)
+266	Positions below the reporting threshold: often the retail crowd.
+267	price and OI rising: buyers entering
+268	price and OI falling: longs liquidating
+269	price rising but OI falling: shorts covering
+270	price falling and OI rising: sellers entering
+271	Prod.
+272	Short covering
+273	Swap
+274	Other large traders
+275	Producers and merchants
+276	Swap dealers
+277	Managed money
+278	=
+279	{0} bars {1} vol {2}
+280	{0}{1} ({2}%) {3} ticks
+281	=
+282	Date range
+283	Price range
+284	Trendline
+285	Horizontal line
+286	Vertical line
+287	Long position
+288	Short position
+289	Ray
+290	Horizontal ray
+291	Rectangle
+292	Fibonacci retracement
+293	Stop {0} {1} ({2})
+294	Target {0} {1} ({2})
+295	Text
+296	Fixed range volume profile
+297	Anchored VWAP
+298	Long
+299	Short
+300	=
+301	=
+302	=
+579	=
+580	=
+581	Contracts bought minus sold at market in each bar (from the feed's trades, with the aggressor side) and number of trades. Bars with delta opposite to the candle signal absorption.
+582	=
+583	=
+584	Delta per bar in ticks and contracts
+585	DOM imb
+586	Traded
+587	Traded ≥ shown ×
+588	IB extensions (×1.5 and ×2)
+589	Window (seconds)
+590	Opening gap
+591	Days to show
+592	Day before
+593	IB {0}
+594	Detected icebergs (trades + book)
+595	Yesterday (H / L / C)
+596	waiting
+597	Initial Balance
+598	Initial Balance (minutes)
+599	Horizontal level lines
+600	Previous RTH levels
+601	Levels where much more volume traded than the book showed while the level held: hidden orders that reload. Green = hidden buyer on the bid, red = hidden seller on the ask.
+602	Levels per side
+603	Overnight high and low
+604	Moving average
+605	Show the number of trades
+606	Shown
+607	not started
+608	Overnight
+609	For each bar: average imbalance between bid and ask size on the first N levels of the feed's book. Positive = more buyers waiting, negative = more sellers.
+610	RTH today
+611	CME session
+612	Regular session (New York)
+613	Regular session (RTH) and overnight (ETH) of CME futures in New York time, Initial Balance with extensions, overnight high/low, previous RTH high, low and close (settlement estimate).
+614	CME sessions: RTH, overnight, Initial Balance, yesterday's levels
+615	Est. settl.
+616	Overnight session background
+617	Imbalance %
+618	DOM imbalance (L2 book)
+619	Minimum traded volume
+620	Δ ticks
+621	Futures
+622	Iceberg
+623	-DI
+624	+DI
+625	99.5 = show the largest 0.5% of trades
+626	ABS {0}{1}
+627	Aggressive buys minus aggressive sells. On the spot chart it uses the perpetual's flow.
+628	ADX and DMI
+629	Aggregate within ms
+630	Width
+631	Anchor
+632	Rings
+633	Asia (UTC, e.g. 0-8)
+634	Average True Range
+635	Reset
+636	Band 1 (σ)
+637	Band 2 (σ)
+638	Bollinger Bands
+639	Bands and channels
+640	Bars with high volume, small body and delta against the move: the aggressors get absorbed. Zones stay until price closes beyond them.
+641	Big trades
+642	Big trades · threshold {0}
+643	Big trades (large aggressive orders)
+644	Max bubbles per candle (0 = all)
+645	Bubbles on the largest aggressive trades, grouping same-side trades arriving within a few milliseconds. The filter drops the small ones: by percentile, quantity or dollar value, and at most a few bubbles per candle.
+646	Bollinger %B and width
+647	Camarilla
+648	Donchian Channels
+649	Keltner Channels
+650	Candle center
+651	Circles
+652	Chikou
+653	Choppiness Index
+654	Classic
+655	Color by delta (if available)
+656	Commodity Channel Index
+657	Body ≤ ATR ×
+658	Cross
+659	Cumulative Volume Delta (CVD)
+660	Minimum delta % of volume
+661	Delta per bar
+662	Right
+663	Deviation %
+664	Deviations
+665	Maximum size (px)
+666	Duration (minutes)
+667	EMA {0}
+668	Env
+669	Percentage envelope
+670	Extend naked POC
+671	Extension (hours)
+672	Fibonacci
+673	Filter
+674	Ichimoku
+675	Ichimoku Kinko Hyo
+676	Increment
+677	Moving average crossover with signals
+678	Lower
+679	Start
+680	Day start (UTC hour)
+681	Session start (UTC hour)
+682	Overbought
+683	Oversold
+684	Kijun
+685	Slow
+686	LinReg
+687	Previous day and week levels
+688	London (UTC)
+689	Max
+690	RSI average (0 = no)
+691	Double exponential moving average (DEMA)
+692	Triple exponential moving average (TEMA)
+693	Hull moving average (HMA)
+694	Exponential moving average (EMA)
+695	Weighted moving average (WMA)
+696	Volume-weighted moving average (VWMA)
+697	Simple moving average (SMA)
+698	Moving averages
+699	Min
+700	Opening minute
+701	Multiplier
+702	ATR multiplier
+703	Money Flow Index
+704	Show week
+705	Show value area
+706	Show broken zones
+707	New York (UTC)
+708	nPOC
+709	Number of averages
+710	On Balance Volume
+711	Opening range
+712	Opening hour (UTC)
+713	Exact time
+714	Parabolic SAR
+715	Step
+716	Slope
+717	Linear regression slope
+718	Percentile (only trades larger than …%)
+719	Percentage
+720	ATR period
+721	Pivot
+722	Daily pivot points
+723	First period
+724	Session profile: POC, VAH, VAL and naked POC
+725	Size on the largest bubbles
+726	Rate of Change
+727	Ribbon
+728	Exponential moving average ribbon
+729	ROC %
+730	Stochastic RSI
+731	Senkou B
+732	Sess. POC
+733	Asia, London, New York sessions
+734	Week
+735	Left
+736	%K smoothing
+737	ADX smoothing
+738	Source
+739	Offset
+740	Statistics
+741	Stochastic
+742	Stoch
+743	StochRSI
+744	Upper
+745	Supertrend
+746	Tape speed
+747	Tenkan
+748	Keeps only the largest in each candle
+749	Uses real trades when available (perpetual or projected flow), otherwise spreads each bar's volume.
+750	Minimum value $
+751	Minimum value in $
+752	Fast
+753	Tape speed (trades per bar)
+754	Volume ≥ average ×
+755	Visible range volume profile

@@ -1,0 +1,66 @@
+513	Premio di volatilità: differenza tra volatilità implicita (GVZ) e realizzata.
+514	Premio positivo = le opzioni prezzano più movimento di quello reale (normale); premio negativo = il mercato si muove più del previsto, regime di stress.
+515	Prezzo medio ponderato per volume dall'inizio della sessione, con bande a deviazioni standard del volume scambiato.
+516	Prezzo sopra la nuvola = trend rialzista; incrocio Tenkan/Kijun nella direzione della nuvola = ingresso; la nuvola futura mostra supporti e resistenze in arrivo.
+517	Prezzo su e OI su = nuove posizioni long (trend sostenuto); prezzo su e OI giù = chiusura di short (short squeeze). Un crollo improvviso dell'OI indica liquidazioni.
+518	Prima dell'uscita la scheda dice cosa fare nei due casi (sopra o sotto le attese) e se il consenso e' gia' a favore o contro rispetto al dato precedente. Quando esce il dato misura la sorpresa, somma gli eventi usciti insieme (es. NFP, disoccupazione e salari) e mostra il verdetto LONG o SHORT con la forza, una freccia sul grafico e una notifica. Nei minuti successivi confronta il verdetto con la reazione del prezzo: ✓ se la conferma, ⚠ se va contro; se il prezzo va con forza nella direzione opposta conta il prezzo.
+519	Profili a campana = equilibrio, profili allungati = trend. Single print e poor high/low sono livelli lasciati in sospeso che il mercato tende a rivisitare.
+520	Profilo volumi composito di più giorni con individuazione automatica di HVN (nodi ad alto volume) e LVN (a basso volume).
+521	Profilo volumi per ogni sessione con POC, VAH e VAL. I POC non ancora ritoccati (naked POC) restano prolungati.
+522	Può superare il prezzo (overshoot) nelle inversioni secche e dare svolte premature in laterale.
+523	Rapporti estremi indicano posizionamento affollato dei piccoli operatori, spesso da leggere in chiave contraria.
+524	Rapporto tra conti long e short sugli exchange.
+525	Rate of Change: variazione percentuale del prezzo rispetto a N barre fa.
+526	Relative Strength Index di Wilder: rapporto tra la media dei rialzi e dei ribassi su N barre, scalato da 0 a 100.
+527	Richiede dati di trade affidabili; sui simboli senza flusso non è disponibile.
+528	Richiede trade affidabili; i segnali vanno validati con la struttura di prezzo.
+529	rientro da ±100
+530	rientro da ±2σ
+531	rientro nelle bande
+532	Riferimenti statici seguiti da molti operatori: il pivot centrale separa il bias rialzista da quello ribassista, R1/S1 sono i primi obiettivi o le prime zone di reazione.
+533	Riguarda solo i perpetual.
+534	Sei EMA con periodi crescenti. Quando sono ordinate e distanziate il trend è sano; quando si comprimono e si intrecciano il mercato è in equilibrio.
+535	Serve un feed con book L2 e trade con lato dell'aggressore. Livelli molto scambiati con book sottile possono dare falsi positivi: alza il moltiplicatore o il volume minimo.
+536	Si azzera a ogni sessione: a inizio giornata è instabile. Dopo trend lunghi le bande diventano molto larghe.
+537	Sistema di trend following classico. Filtra i segnali con il timeframe superiore o con l'ADX sopra 20-25 per evitare il laterale.
+538	Somma i contratti comprati a mercato meno quelli venduti a mercato in ogni barra, usando il lato dell'aggressore dei trade del feed. Opzionale il numero di trade.
+539	Somma le quantità in attesa sui primi N livelli di bid e di ask del book L2 del feed e calcola (bid − ask) / totale per ogni aggiornamento, poi ne fa la media dentro ogni barra.
+540	Somma progressiva del delta (Cumulative Volume Delta), disegnata a candele.
+541	Sono i livelli di liquidità più ovvi: sopra i massimi e sotto i minimi precedenti si accumulano gli stop. Cerca rotture con accettazione o falsi breakout (sweep) con rientro.
+542	Sopra −20 ipercomprato, sotto −80 ipervenduto. Utile per il timing dei pullback nel trend.
+543	Sopra 61,8 il mercato è in congestione (evita i breakout); sotto 38,2 è in trend. Un rientro da valori alti spesso precede un movimento.
+544	Sopra 70 ipercomprato, sotto 30 ipervenduto. In trend rialzista l'RSI oscilla tra 40 e 80 (in ribasso tra 20 e 60): usa questi intervalli per capire il regime. Le divergenze sui massimi e minimi anticipano le svolte.
+545	Sopra 80 ipercomprato, sotto 20 ipervenduto, con la conferma del volume. Le divergenze sono più affidabili di quelle dell'RSI semplice.
+546	Sopra il gamma flip i dealer smorzano i movimenti (range), sotto li amplificano (trend). Call wall e put wall fanno spesso da resistenza e supporto.
+547	Stima dove si trovano i prezzi di liquidazione delle posizioni aperte, partendo da open interest, leve tipiche e prezzi di ingresso. Più chiaro = più liquidazioni stimate.
+548	Stocastico applicato all'RSI: misura dove si trova l'RSI nel suo range recente.
+549	Storico salvato da Kairos delle metriche delle opzioni: IV ATM, skew, GEX, put/call.
+550	Struttura del mercato: massimi e minimi crescenti o decrescenti, onde, misure dei movimenti e proiezioni.
+551	Sull'oro spot il volume è quello del flusso usato dalla fonte: ha valore relativo, non assoluto.
+552	Sull'oro spot non esiste un volume centralizzato: Kairos usa quello del flusso disponibile.
+553	Tenkan (media di massimo e minimo a 9), Kijun (a 26), nuvola tra Senkou A e B proiettata 26 barre avanti, Chikou: chiusura spostata indietro di 26.
+554	Timing fine dei pullback: incroci sotto 20 in trend rialzista, sopra 80 in trend ribassista.
+555	Trailing stop che si stringe con il passare del tempo; il ribaltamento segnala l'esaurimento del movimento.
+556	Triple EMA: 3·EMA − 3·EMA² + EMA³. Ritardo ancora minore della DEMA.
+557	Un grande ordine aggressivo può essere una chiusura di posizione e non un'apertura: leggilo sempre con il prezzo successivo.
+558	Un iceberg sul bid durante un ribasso è un compratore istituzionale che difende il livello: possibile minimo. Sull'ask in un rialzo è un venditore che distribuisce. Il rapporto eseguito/mostrato indica quanto è grande l'ordine nascosto.
+559	Un singolo tocco non è un segnale: guarda cosa succede dopo (accettazione sopra o rientro rapido).
+560	Una chiusura fuori banda non è di per sé un segnale contrario: in trend è continuazione. Conferma con il contesto (VWAP, profilo, delta).
+561	Una pila di imbalance in acquisto lascia una zona di supporto; se il prezzo la rompe al ritorno è segno di debolezza.
+562	Una singola barra con volume enorme sposta la linea per sempre: guarda la tendenza, non il livello.
+563	Uno squilibrio persistente verso il bid mentre il prezzo scende segnala compratori passivi che assorbono; al contrario sull'ask. Le inversioni dello squilibrio vicino a livelli chiave anticipano spesso il rimbalzo.
+564	Usa i trade ricevuti dal feed (non c'è storico oltre a quello registrato). Sui timeframe alti il delta di molte barre si compensa: è più utile in intraday.
+565	uscita dagli estremi 80/20
+566	uscita dalle zone −20/−80
+567	uscita dalle zone 70/30
+568	Utile per scalping e per uscite rapide quando il momentum si esaurisce.
+569	Utile su strumenti con volatilità stabile per individuare estensioni eccessive dalla media e ritorni verso di essa.
+570	Valori sopra 1 o sotto 0 indicano chiusure fuori banda; utile per sistemi di mean reversion e per individuare divergenze di forza.
+571	Verifica il comportamento su più simboli e timeframe prima di usarlo per decisioni operative.
+572	Volatilità implicita dell'oro (GVZ) con IV rank e percentile sull'ultimo anno.
+573	volume oltre il doppio della media
+574	Volume per barra con la sua media mobile.
+575	Volume scambiato a ogni livello di prezzo nell'intervallo visibile: POC (livello con più volume) e value area (70% del volume).
+576	Volume sopra media nei breakout conferma la partecipazione; volume basso nei ritracciamenti conferma il trend. Picchi isolati segnalano climax.
+577	Williams %R: posizione della chiusura rispetto al massimo delle ultime N barre, da 0 a −100.
+578	Zone di assorbimento in acquisto su un minimo sono aree di difesa; in vendita su un massimo di distribuzione. Il ritorno su una zona attiva è il punto da osservare.

@@ -4,6 +4,7 @@ import { liqLevels } from '../chart/indicators2';
 import * as data from '../data';
 import { el } from '../util';
 import { bigWindow, box, C, card, dataTable, grid, onDataChange, Plot, tabBar } from './panelkit';
+import { LOCALE } from '../i18n';
 
 const WINS: [number, string][] = [[1, '1 ora'], [4, '4 ore'], [24, '24 ore'], [72, '3 giorni'], [168, '7 giorni']];
 const venueOf = (k: string) => (k.startsWith('binance') ? 'Binance' : k.startsWith('bybit') ? 'Bybit' : k.startsWith('demo') ? 'Demo' : k.split(':')[0]);
@@ -34,7 +35,7 @@ export function liqPanel() {
       card('Long liquidati', '$' + big(lU), `${longs.length} eventi · ${pct(tot ? (100 * lU) / tot : NaN, 0)} del totale`, C.down),
       card('Short liquidati', '$' + big(sU), `${shorts.length} eventi · ${pct(tot ? (100 * sU) / tot : NaN, 0)} del totale`, C.up),
       card('Sbilanciamento', tot ? (lU >= sU ? 'Long' : 'Short') : '—', tot ? `liquidati ${num(Math.max(lU, sU) / Math.max(1, Math.min(lU, sU)), 1)}× più dell'altro lato` : '', lU >= sU ? C.down : C.up),
-      card('Più grande', biggest ? '$' + big(biggest.usd) : '—', biggest ? `${biggest.s < 0 ? 'long' : 'short'} a ${num(biggest.p, 2)} · ${new Date(biggest.t).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })} · ${biggest.v}` : ''),
+      card('Più grande', biggest ? '$' + big(biggest.usd) : '—', biggest ? `${biggest.s < 0 ? 'long' : 'short'} a ${num(biggest.p, 2)} · ${new Date(biggest.t).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' })} · ${biggest.v}` : ''),
       card('Ultima ora', '$' + big(sumU(h1)), `${h1.length} eventi · long $${big(sumU(h1.filter(x => x.s < 0)))} / short $${big(sumU(h1.filter(x => x.s > 0)))}`),
       card('Ultima liquidazione', last ? countdown(now - last.t) + ' fa' : '—', last ? `${last.s < 0 ? 'long' : 'short'} $${big(last.usd)} a ${num(last.p, 2)}` : ''),
       card('Per venue', [...byV.entries()].map(([k, v]) => `${k} ${pct((100 * v) / Math.max(1, tot), 0)}`).join(' · ') || '—', 'quota del valore liquidato'),
@@ -74,7 +75,7 @@ export function liqPanel() {
       const rows = [...list].reverse().slice(0, 600);
       const big1 = [...list].sort((a, b) => b.usd - a.usd)[Math.floor(list.length * 0.05)]?.usd ?? Infinity;
       w.view.append(box(`Elenco (le più recenti prime, ${rows.length} di ${list.length}) · in evidenza il 5% più grande`, dataTable([{ k: 't', label: 'Ora' }, { k: 'v', label: 'Venue' }, { k: 's', label: 'Lato' }, { k: 'p', label: 'Prezzo', num: true }, { k: 'q', label: 'Once', num: true }, { k: 'u', label: 'Valore $', num: true }],
-        rows.map(x => ({ cells: [new Date(x.t).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }), x.v, { t: x.s < 0 ? 'Long liquidato' : 'Short liquidato', c: x.s < 0 ? C.down : C.up }, num(x.p, 2), num(x.q, 3), { t: big(x.usd), b: x.usd >= big1 }],
+        rows.map(x => ({ cells: [new Date(x.t).toLocaleString(LOCALE, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }), x.v, { t: x.s < 0 ? 'Long liquidato' : 'Short liquidato', c: x.s < 0 ? C.down : C.up }, num(x.p, 2), num(x.q, 3), { t: big(x.usd), b: x.usd >= big1 }],
           sort: [x.t, x.v, x.s, x.p, x.q, x.usd], cls: x.usd >= big1 ? 'hl' : '' })), { maxH: 600 })));
     }
     if (tab === 'map') {

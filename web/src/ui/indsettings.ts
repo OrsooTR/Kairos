@@ -5,6 +5,7 @@ import type { IndStyle, PlotStyle } from '../chart/plugin';
 import { TF_GROUPS } from '../chart/plugin';
 import { el } from '../util';
 import { closeModals, modal, toast } from './overlays';
+import { DEC } from '../i18n';
 
 const SWATCHES = ['#E8EAED', '#9AA3AF', '#5B8CFF', '#22C3D6', '#3FA9F5', '#2BD99F', '#8BD94F', '#FFD166', '#FF9F1C', '#FF6B6B', '#E040FB', '#B388FF'];
 const KINDS: [string, string][] = [['line', 'Linea'], ['step', 'Gradini'], ['area', 'Area'], ['hist', 'Istogramma'], ['dots', 'Punti'], ['cross', 'Croci']];
@@ -85,7 +86,7 @@ export function indSettings(c: Chart, u: string, ctx: SettingsCtx) {
             colorPick(o.color || (/^#/.test(pl.color) ? pl.color : '#9AA3AF'), v => setP({ color: v })),
             el('select', { class: 'inp sm', title: 'Tipo', onchange: (e: any) => setP({ kind: e.target.value }) }, ...KINDS.map(([k, l]) => el('option', { value: k, selected: (o.kind || pl.kind) === k }, l))),
             (() => { const W = [0.5, 1, 1.5, 2, 2.5, 3, 4], cur = o.width ?? pl.width ?? 1.5, best = W.reduce((a, b) => (Math.abs(b - cur) < Math.abs(a - cur) ? b : a));
-              return el('select', { class: 'inp sm', title: 'Spessore', onchange: (e: any) => setP({ width: parseFloat(e.target.value) }) }, ...W.map(w => el('option', { value: w, selected: best === w }, String(w).replace('.', ',') + ' px'))); })(),
+              return el('select', { class: 'inp sm', title: 'Spessore', onchange: (e: any) => setP({ width: parseFloat(e.target.value) }) }, ...W.map(w => el('option', { value: w, selected: best === w }, String(w).replace('.', DEC) + ' px'))); })(),
             el('select', { class: 'inp sm', title: 'Tratto', onchange: (e: any) => setP({ dash: e.target.value }) }, ...DASHES.map(([k, l]) => el('option', { value: k, selected: (o.dash || (pl.dash?.length ? (pl.dash[0] < 2 ? 'dotted' : 'dashed') : 'solid')) === k }, l))),
           );
           tbl.append(row);

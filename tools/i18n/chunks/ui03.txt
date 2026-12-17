@@ -1,0 +1,240 @@
+996	Media della variazione (barre, 0 = no)
+997	Media mobile (periodi, 0 = no)
+998	Media ΔOI
+999	Mercato di contesto sotto il grafico (DXY, argento, tassi…)
+1000	Mercato principale
+1001	Min / max
+1002	Min / max 1a
+1003	Minuti di reazione del prezzo da controllare
+1004	MM long
+1005	MM short
+1006	Mostra anche 0,5σ
+1007	Mostra anche 2σ
+1008	Mostra eventi passati
+1009	Mostra la differenza (premio)
+1010	Mostra titoli
+1011	Movimento atteso · IV {0}
+1012	Movimento atteso dalle opzioni (bande 1σ e 2σ)
+1013	Netto per categoria
+1014	Notizie · direzione per {0}
+1015	Notizie {0} · ultima: {1} {2}{3}{4}
+1016	Numero di conti con posizione long diviso conti short sui perpetual. È la folla retail: valori estremi segnalano un lato affollato, spesso contrario al movimento successivo.
+1017	OI (scala relativa)
+1018	OI massimo
+1019	Open interest · {0}
+1020	Open interest dei perpetual
+1021	Opz. storico
+1022	Opzioni · ultimo punto
+1023	opzioni care
+1024	opzioni economiche
+1025	Opzioni GLD
+1026	Opzioni GLD (IV ATM 30g)
+1027	Opzioni non disponibili: collega Alpaca (▦ pannello)
+1028	Oro / {0}
+1029	Oro %
+1030	Parkinson (massimo-minimo)
+1031	Parkinson usa massimo e minimo della barra: più preciso con poche barre
+1032	Percentile premio
+1033	Periodo dell'indice COT (settimane)
+1034	Piccoli operatori
+1035	Premio
+1036	Premio (z)
+1037	Premio come z-score
+1038	Premio di volatilità
+1039	Premio di volatilità: implicita (GVZ) contro realizzata
+1040	Prossima {0} tra {1}: sopra {2} {3} {4}, sotto {5} {6}{7}
+1041	Prossimi eventi
+1042	Punti salvati
+1043	Put/call OI
+1044	Put/call open interest
+1045	Quando
+1046	Range che le opzioni prezzano per il giorno o la settimana, centrato sull'apertura (22:00 UTC). Il prezzo resta dentro la banda 1σ circa due volte su tre. La tabella mostra quanta parte del movimento atteso è già stata usata.
+1047	Range fatto
+1048	Rapporto
+1049	Rapporto acquisti / vendite
+1050	Rapporto long/short dei conti
+1051	Rapporto oro / mercato
+1052	Realizzata
+1053	Report settimanale Commitments of Traders sull'oro COMEX, per categoria di operatore: managed money (fondi), produttori, swap dealer, altri grandi operatori e piccoli. Indice COT = dove si trova il netto tra minimo e massimo del periodo.
+1054	Righe nella tabella
+1055	Scarico le opzioni…
+1056	Serie nel tempo delle metriche delle opzioni GLD salvate da Kairos (un punto ogni ~10 minuti mentre è acceso): volatilità implicita ATM a 30 giorni, risk reversal 25Δ, gamma exposure totale, rapporto put/call.
+1057	Sett.
+1058	Settimanale
+1059	Sfondo del regime di gamma (positivo sopra il flip, negativo sotto)
+1060	Soglia "affollato" (% ogni 8h)
+1061	Soglia estremi indice
+1062	Solo con "Variazione %"
+1063	Solo nome
+1064	Sovrapponi l'oro (variazione %)
+1065	Stimatore della realizzata
+1066	Storico dei livelli (gradini nel tempo)
+1067	Storico delle opzioni: IV ATM, skew, GEX, put/call
+1068	Storico opzioni
+1069	Strike con più open interest
+1070	Taker
+1071	Tasso che i long pagano agli short (o viceversa) ogni 8 ore. Positivo e alto = posizionamento affollato al rialzo; negativo = affollato al ribasso.
+1072	Tra
+1073	Un mercato collegato all'oro nel suo riquadro, come prezzo, variazione percentuale dall'inizio della giornata o rapporto oro/mercato. Si può invertire (es. DXY capovolto, per vederlo "nello stesso verso" dell'oro).
+1074	Unità
+1075	USD+EUR
+1076	USD+EUR+GBP
+1077	Valore
+1078	Valute
+1079	Variazione % dall'apertura del giorno
+1080	Variazione per barra
+1081	Variazione settimanale
+1082	Verde nuovi long, verde chiaro short covering, rosso nuovi short, arancio long in uscita
+1083	Vol. premium
+1084	Volatilità da
+1085	Volatilità implicita dell'oro (GVZ), IV rank e percentile
+1086	Volatilità implicita oro
+1087	Volatilità realizzata dell'oro (annualizzata dalle barre del grafico) contro quella implicita del GVZ. Implicita molto sopra la realizzata = opzioni care; sotto = il mercato si muove più di quanto le opzioni prezzano.
+1088	Volume a mercato in acquisto e in vendita sul perpetual Binance. Il delta cumulato che sale mentre il prezzo scende (o viceversa) indica assorbimento.
+1089	z-score MM {0} · prossimo report tra {1}
+1090	Zona di rischio attorno agli eventi ad alto impatto (minuti, 0 = no)
+1091	Δ 5 giorni
+1092	ΔOI
+1093	Livelli
+1094	uscito
+1095	in linea
+1096	hist
+1097	Mercato
+1098	Evento
+1099	Bybit
+1100	Analisi
+1101	Correlazioni con l'oro
+1102	COT CFTC: posizionamento sull'oro per categoria
+1103	Volatilità e opzioni
+1104	Ultimo
+1105	% long
+1106	MM netto
+1107	Δ sett.
+1108	Open interest
+1109	Funding
+1110	Lettura
+1111	Long / short conti
+1112	Media 7g
+1113	parità
+1114	Prossimo
+1115	Binance
+1116	Finestra
+1117	Venue
+1118	Contesto
+1119	Opzioni
+1120	step
+1121	Tabella
+1122	area
+1123	Alto
+1124	Basso
+1125	Tutte
+1126	Mercati
+1127	Apertura
+1128	24 ore
+1129	7 giorni
+1130	Nessuna
+1131	Call wall
+1132	Gamma zero
+1133	Gamma zero (flip)
+1134	IV ATM 30g
+1135	Put wall
+1136	Risk reversal 25Δ
+1137	RR 25Δ
+1138	· confermato dal prezzo
+1139	· direzione dalla reazione del prezzo
+1140	· il prezzo per ora non conferma
+1141	· il prezzo va contro il dato: conta il prezzo
+1142	{0} {1} vs {2}
+1143	{0}: dato non ancora disponibile
+1144	attesa
+1145	moderato
+1146	1 – 4 ore
+1147	1 – 5 minuti e barre tick, volume, range
+1148	10 – 30 minuti
+1149	Giornaliero e oltre
+1150	Secondi
+1151	· book L2
+1152	· ordini
+1153	· solo dati
+1154	🔒 Le credenziali restano su questo PC, cifrate con Windows (DPAPI). Kairos non le invia a nessun altro.
+1155	collegamento…
+1156	Collegamento…
+1157	collegato{0}{1}{2}
+1158	Feed collegato
+1159	Nessun feed collegato.
+1160	Nome della connessione
+1161	password
+1162	Piattaforma dati e ordini
+1163	Prop firm o broker…
+1164	Ricollega all'avvio di Kairos
+1165	Rimuovere la connessione {0}? Le credenziali salvate su questo PC vengono cancellate.
+1166	Rimuovi la connessione (le credenziali salvate vengono cancellate)
+1167	text
+1168	· {0} ms
+1169	Nome
+1170	Server Kairos non raggiungibile.
+1171	Avanzate
+1172	Collega
+1173	non collegato
+1174	Ricollega
+1175	← Torna a Kairos
+1176	Collega il tuo data feed
+1177	connessioni dirette sempre aperte con la piattaforma: il ritardo resta solo quello di rete verso l'exchange
+1178	Connessioni salvate
+1179	Conti protetti
+1180	gli ordini sui conti reali e funded restano bloccati finché non li sblocchi tu nelle impostazioni
+1181	Heatmap sul book L2
+1182	Kairos Futures lavora sul feed della tua prop o del tuo broker: book di livello 2, trade con il lato dell'aggressore e ordini diretti, senza passare da altre piattaforme. Serve almeno un feed collegato per entrare.
+1183	la heatmap della liquidità costruita sul book del tuo feed, livello per livello
+1184	mercato, limite, stop, stop limite, MIT, LIT, trailing, iceberg, OCO e bracket ATM con più target, breakeven e trailing
+1185	Ordini a zero lag
+1186	Ricollego {0} connession{1} salvat{2}…
+1187	Tutte le entrate
+1188	FUTURES
+1189	· ATM {0}
+1190	· BE a +{0}t
+1191	· chiuso {0}
+1192	· trailing {0}t
+1193	{0} {1} {2} {3}{4}{5}{6} · conto {7}
+1194	{0}: nessuna posizione o ordine sul conto {1}
+1195	+ Nuovo
+1196	+ Target
+1197	⚠ CONTO REALE Chiudere {0} a mercato e annullare gli ordini?
+1198	accettato
+1199	Acquisto a mercato
+1200	Annulla {0} {1} {2}{3}
+1201	Annulla tutti gli ordini del contratto
+1202	Annulla tutti gli ordini di tutti i conti
+1203	Apri un contratto futures nel grafico
+1204	Apri un contratto futures nel grafico.
+1205	ATM {0}: stop {1}t · target {2}{3}{4}
+1206	Attivazione
+1207	Azzera il conto simulato
+1208	Azzera il profilo dei volumi
+1209	Azzerare il conto simulato di Kairos (saldo e posizioni)?
+1210	B×
+1211	Breakeven
+1212	Buy
+1213	Buy {0} {1} @ {2}
+1214	Buy a mercato {0}
+1215	Buy limit {0} @ {1}
+1216	Buy MIT {0} @ {1}
+1217	BUY MKT
+1218	Buy stop {0} @ {1}
+1219	Centra
+1220	Centra la scala sull'ultimo prezzo (doppio clic sui prezzi)
+1221	Centra sul prezzo
+1222	Chiudere {0} ({1}) a mercato
+1223	Chiudi la posizione e annulla gli ordini del contratto
+1224	Clic su Buy o Bid: limit sotto il prezzo, stop sopra. Su Sell o Ask al contrario. Ctrl+clic: stop limit · Alt+clic: MIT · trascina un ordine per spostarlo · rotella: scorri · doppio clic sui prezzi: centra · tasto destro: menu
+1225	Collega un feed
+1226	Collega un feed con un conto o usa il conto simulato.
+1227	Connessione
+1228	Conti {0}
+1229	Conto
+1230	Conto reale/funded: gli ordini sono bloccati. Si sbloccano in Impostazioni → Trading → "Ordini sui conti reali".
+1231	Conto su cui vanno gli ordini
+1232	Contratto
+1233	Controlla e reinvia.
+1234	Distanza dal prezzo (tick, 0 = spento)
+1235	Distanza in tick

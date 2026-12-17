@@ -1,0 +1,70 @@
+303	{0} The SMA reacts twice: when a new price comes in and when the old one drops out.
+304	{0} The TEMA is almost a smoothed price: on its own it filters little.
+305	%B: position of the close inside the Bollinger Bands (1 = upper band, 0 = lower).
+306	Tape accelerations come with real breakouts and liquidations; a slow tape during a move signals weak participation.
+307	ADX above 25 and rising = trend in progress, favor continuation strategies; below 20 = sideways, favor mean reversion. The DI+/DI− cross shows the dominant side.
+308	Add it to the chart and compare its series with price. Open the script editor to see or edit the code.
+309	Even twitchier than the stochastic: it hits the extremes very often.
+310	Open inside the previous value area = rotation day; outside = possible directional day. Naked POCs are frequent targets.
+311	Selling absorbed at a low = possible defense of the level; buying absorbed at a high = passive supply. Look for confirmation on the next bar.
+312	Average Directional Index with DI+ and DI−. The ADX measures trend strength (not direction); DI+ and DI− show who's winning.
+313	Average True Range: average of the true range (high − low, gaps included) over N bars.
+314	Expected move bands computed from options implied volatility (1σ and 2σ) for the chosen expiry.
+315	Bars with high delta and price standing still are the most informative, not the ones with delta and price in the same direction.
+316	Opening range breakout in the direction of the context, or re-entry into the range as a false-start signal.
+317	N-bar breakout for trend systems (Turtle style); the midline as a trailing stop. In a range the flat channel marks the levels to defend.
+318	It changes when you scroll or zoom the chart: it's a profile of the visible range, not of a session.
+319	trend/range regime change
+320	delta sign change
+321	flow sign change
+322	funding sign change
+323	premium sign change
+324	slope sign change
+325	fund positioning sign change
+326	Looks for divergences between price and 1-minute CVD with several methods and draws the zones where aggression didn't move price.
+327	close outside the channel
+328	close outside the envelope
+329	close outside the bands
+330	Closes outside the channel signal directional strength. Bollinger inside Keltner = squeeze (low volatility), useful to prepare for the breakout.
+331	Choppiness Index: compares the sum of the ATRs with the total range of the period. High = sideways market, low = directional.
+332	Liquidation clusters often mark the end of a move (capitulation) or accelerations. Large liquidations followed by a re-entry = exhausted move.
+333	Connects highs and lows that exceed a reversal threshold, ignoring smaller swings.
+334	Shades the Asia, London and New York session ranges with the high and low of each.
+335	how price reacts to the previous day's high and low (break or sweep).
+336	Like the EMA, to follow the trend with less lag. Useful together with a slow average to read the short-term slope.
+337	how the indicator's series move relative to price.
+338	CFTC Commitments of Traders: weekly net position of managed money (funds) and producers in gold futures.
+339	Commodity Channel Index: distance of the typical price from its average divided by the mean deviation, scaled so that ±100 are the normal extremes.
+340	Trend confirmation and divergences: OBV making new highs before price often anticipates the breakout.
+341	Compares gold's moves with its drivers: gold rising while the dollar rises is notable relative strength.
+342	Compare it with the SMA of the same period: VWMA above SMA means rallies happen on more volume (accumulation), below the opposite.
+343	It counts accounts, not position size.
+344	Rolling correlation of gold returns with a context market (DXY, real yields, silver…).
+345	From the footprint, finds several consecutive levels where buys exceed sells (or vice versa) by a set ratio: stacked imbalances.
+346	Tuesday data published on Friday: a slow indicator, for the weekly context.
+347	Strong delta in the direction of the candle confirms the move; delta opposite to the candle (faded color) is absorption: whoever is pushing can't move price.
+348	Strong positive delta on a bearish bar = buyers being absorbed; delta that doesn't confirm a new high = divergence.
+349	Difference between fast and slow EMA (MACD line), its EMA (signal) and the histogram of the difference between the two.
+350	Difference between aggressive buy and sell volume on the perpetuals, per bar.
+351	Difference between volume bought and sold aggressively in each bar.
+352	Size stops and targets by volatility (e.g. stop at 1.5 ATR), compute position size and spot compressions before breakouts.
+353	It depends on the value N bars ago: an old spike leaving the window creates artificial moves.
+354	It depends on the footprint row size.
+355	It depends on how orders are split up on the source platform.
+356	Trend direction and dynamic stop: stay in the position until the line is broken on a close. Great as a filter for other signals.
+357	Distance of price from VWAP measured in standard deviations (z-score).
+358	Price/CVD divergences: a new price high with lower CVD signals fading aggressive buying. CVD rising with price flat signals absorption.
+359	Splits each CME trading day (from 18:00 New York) into overnight and regular session (RTH) at the chosen time. In the first hour of RTH (or the set minutes) it measures the Initial Balance; it keeps the overnight high and low and the previous RTH's high, low and close.
+360	Double EMA: 2·EMA − EMA(EMA). It removes the lag of the double smoothing, so it tracks price more closely.
+361	where the largest trades cluster and how price reacts right after.
+362	Two averages (fast and slow) with arrows at the crossovers: golden cross upward, death cross downward.
+363	It's the day's "fair" price for institutions: above VWAP buyers are in control. The 1σ and 2σ bands are extension zones where you look for reactions or profit taking.
+364	This is the OI of the crypto perpetuals on gold, not of the COMEX futures market.
+365	It's linear: it doesn't capture curves and V-shaped reversals well.
+366	It's always "in a position": in a range it flips constantly. Use it to manage trades, not to open them.
+367	It's a model estimate, not real exchange data.
+368	EMA with bands at ±k times the ATR. Compared with Bollinger it uses the average range instead of the standard deviation, so it's steadier.
+369	It always enters late relative to the turn and gives back part of the move: it only works if trends are wide compared with the noise.
+370	extension beyond the outer VWAP band
+371	Highlights limit orders much larger than the book average, over time.
+372	Highlights bars with a lot of aggressive volume on one side but a small price move: someone is absorbing with limit orders.

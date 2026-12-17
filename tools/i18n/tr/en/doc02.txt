@@ -1,0 +1,70 @@
+443	Context sources have different hours and granularity from gold.
+444	the event lines, the scenarios before the release and the verdict with the arrow after it.
+445	the imbalance stacks and how the zones are defended when price returns.
+446	price reactions at the day's P, R and S levels.
+447	High-volume zones (HVN) attract and hold price; low-volume zones (LVN) get crossed quickly. The POC is a magnet.
+448	the absorption zones and whether price respects them on the return.
+449	the zones where delta is strong but price doesn't move.
+450	the bright zones still active: they're the most likely liquidity targets.
+451	Read how options positioning changes day by day: GEX turning negative or skew flipping are regime changes.
+452	Read the slope above all: a change in the HMA's color or direction signals the short-term momentum turn very early.
+453	Trailing line at k·ATR from the median price that switches side when the close crosses it. Green below price in an uptrend, red above in a downtrend.
+454	Vertical lines on macro events with importance, consensus, previous and actual. Each event has a rule: whether a higher number strengthens the currency (CPI, NFP, PMI, rates) or weakens it (unemployment, jobless claims), with a weight and a typical surprise. The direction is then translated for the chart symbol: a strong USD pushes gold down, USDJPY up, EURUSD down; high US inflation weighs on indices and crypto.
+455	Real perpetual liquidations (Binance, Bybit) as circles on the chart: green for shorts liquidated, red for longs.
+456	Levels computed from the previous day's high, low and close (classic pivot, Fibonacci or Camarilla).
+457	Levels derived from GLD options converted into gold prices: gamma flip, call wall, put wall, strikes with the most OI and max pain.
+458	the imbalance changes side
+459	History starts from when you began using Kairos.
+460	Letter-based Market Profile (Time Price Opportunity): counts how many times price visited each level per session, with POC, value area and initial balance.
+461	highs and lows of the context market
+462	OBV highs and lows
+463	open interest highs and lows
+464	highs and lows of the metric
+465	highs and lows of the series
+466	implied volatility highs and lows
+467	High and low of the first minutes of the chosen session (opening range), with extensions.
+468	High and low of the last N bars, with the midline. It's the purest definition of a breakout.
+469	The previous day's and week's high, low and close, extended across the chart.
+470	N-period average with two bands at ±k standard deviations of price. The width follows volatility: it widens in impulses and tightens in compressions.
+471	Arithmetic average of the last N closes: every bar weighs the same. It shifts by one bar with each new candle, dropping the oldest.
+472	Average with two bands at a fixed percentage distance.
+473	Exponential average: weighs recent bars more with a 2/(N+1) factor, so it reacts before the SMA for the same period.
+474	Volume-weighted moving average: bars with more trading weigh more. If volume is uniform it matches the SMA.
+475	Linear weighted average: the latest bar weighs N, the previous one N-1 and so on. More responsive than the SMA, less than the HMA.
+476	Measures momentum: the zero cross marks a change in direction of the N-bar move, the extremes mark accelerations.
+477	It measures time, not volume: combine it with the volume profile.
+478	It measures width, not direction.
+479	Very fast and noisy: on its own it generates too many signals. Use it only in the direction of the trend.
+480	Very fast: it stays at the extremes in trends.
+481	Money Flow Index: RSI calculated on money flow (typical price × volume). It ranges from 0 to 100.
+482	Shows the largest individual aggressive trades (by percentile, quantity or notional), with circles proportional to size and colored by side.
+483	Shows a context market (DXY, silver, yields, GVZ…) below the chart.
+484	Stable walls act as support and resistance; walls that vanish as price arrives signal spoofing.
+485	tape above twice the average
+486	On days with news in the first hour the range means little.
+487	In markets with gaps or spikes (news) the ATR swells and the channel stays wide for several bars.
+488	On trend days the z-score stays high for a long time.
+489	It doesn't give the trend direction.
+490	It has no bounds: values of ±300 are possible in violent moves.
+491	Number of trades per bar with its average: measures how fast the tape is.
+492	new N-bar high or low
+493	Every average lags price: in a range it produces many false crosses. The shorter the period, the more responsive and noisy it is.
+494	Above +100 or below −100 signals out-of-the-ordinary moves: in a trend they mean continuation, in a range extremes to fade on the return.
+495	Beyond ±2 price is statistically stretched relative to the session's value: a zone for profit taking or mean reversion. The return toward 0 is the natural target.
+496	On Balance Volume: adds volume on up bars and subtracts it on down bars.
+497	Perpetual open interest: number of open contracts.
+498	Trade in the direction of the ordered fan and look for entries on pullbacks to the fast averages. A fan opening after a compression signals the start of a directional phase.
+499	Great for following impulses and pullbacks: in strong trends retracements often stop at the 21 or 50 EMA. Use it as a reference trailing line to manage positions.
+500	Wilder's Parabolic SAR: dots that accelerate toward price with a factor that grows at every new extreme. When price touches them they flip.
+501	Parameters designed for the daily chart: on intraday they need adapting. Inside the cloud the market is undecided.
+502	zero cross
+503	cross above or below 1
+504	Slope of the linear regression line of the last N closes, per bar.
+505	Positive and growing slope = accelerating uptrend; the zero cross marks the statistical change of direction.
+506	For each price on the first book levels it compares the volume traded against that level (aggressive trades) with the maximum size shown in the time window. If the level holds and traded volume is many times what was shown, there's a hidden order reloading.
+507	For responsive trend systems on intraday timeframes, as a trailing stop line or breakout confirmation.
+508	volatility peaks and troughs
+509	POC and value area over the visible range: price slows at the peaks and speeds up through the gaps.
+510	POC, VAH and VAL of each session and the naked POCs still open.
+511	Fund positioning at historical extremes (COT index near 0 or 100) signals crowded markets; producers take the other side.
+512	Position of the close within the range of the last N bars (%K) with its average (%D). It ranges from 0 to 100.

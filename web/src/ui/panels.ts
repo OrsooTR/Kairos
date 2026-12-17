@@ -5,6 +5,7 @@ import { el, fmtNum, fmtPrice, fmtTime, fmtVol, icon } from '../util';
 import { picker, toast } from './overlays';
 import { alpacaBox } from './alpaca';
 import { symIcon } from './symicon';
+import { LOCALE } from '../i18n';
 
 export interface PanelCtx {
   symbols: () => SymbolInfo[];
@@ -215,7 +216,7 @@ export function alertsPanel(ctx: PanelCtx): Panel {
           a.type === 'ind' ? el('span', {}, `${a.label || a.ind?.id || 'indicatore'}${a.target === 'value' ? ' vs ' + a.value : ''} · ${a.tf ? (a.tf >= 3600 ? a.tf / 3600 + 'h' : a.tf / 60 + 'm') : ''}`)
             : a.type === 'line' ? el('span', {}, 'trendline ', el('span', { class: 'num' }, fmtPrice(a.price, s?.digits ?? 2)))
             : el('span', { class: 'num' }, fmtPrice(a.price, s?.digits ?? 2))),
-          el('div', { class: 'meta' }, a.active ? 'attivo' : a.fired ? `scattato ${new Date(a.fired).toLocaleString('it-IT')}` : 'disattivato', a.msg ? ' · ' + a.msg : '')),
+          el('div', { class: 'meta' }, a.active ? 'attivo' : a.fired ? `scattato ${new Date(a.fired).toLocaleString(LOCALE)}` : 'disattivato', a.msg ? ' · ' + a.msg : '')),
         el('div', { style: 'display:flex;gap:4px;align-items:center' },
           el('button', { class: 'btn sm', onclick: async () => { await api.updAlert(a.id, { active: !a.active }); await ctx.reloadAlerts(); draw(); } }, a.active ? 'Pausa' : 'Riattiva'),
           el('button', { class: 'btn sm', title: 'Elimina', onclick: async () => { await api.delAlert(a.id); await ctx.reloadAlerts(); draw(); } }, '✕')));

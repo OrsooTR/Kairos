@@ -10,6 +10,7 @@ import { drawTable } from './hud';
 import { AggBuilder, decodeAgg, medianSpan, pathFromBar, type ABar, type AggSpec } from './agg';
 import { delta, vol } from './ta';
 import { fgOn, monoContext, neutral, THEMES, type ChartTheme, FONT, MONO } from './theme';
+import { LOCALE } from '../i18n';
 
 interface Pane { id: string; ratio: number; top: number; height: number; min: number; max: number; auto: boolean; log: boolean; }
 interface IndInst { uid: string; def: IndDef; inputs: Record<string, any>; pane: string; hidden: boolean; out?: Out; style: IndStyle; }
@@ -974,7 +975,7 @@ export class Chart {
     const rows = out.plots.filter(pl => pl.legend !== false && !ind.style.plots?.[pl.key]?.hide && out.s[pl.key]).map(pl => {
       const s = out.s[pl.key], v = s[i], pv = s[i - 1], d = v - pv;
       const pr = ind.style.prec ?? -1;
-      const f = (x: number) => (pr >= 0 ? x.toLocaleString('it-IT', { minimumFractionDigits: pr, maximumFractionDigits: pr }) : ind.pane === 'main' ? fmtPrice(x, dig) : fmtAxis(x));
+      const f = (x: number) => (pr >= 0 ? x.toLocaleString(LOCALE, { minimumFractionDigits: pr, maximumFractionDigits: pr }) : ind.pane === 'main' ? fmtPrice(x, dig) : fmtAxis(x));
       return [{ t: pl.label, c: this.col(ind.style.plots?.[pl.key]?.color || pl.colors?.[i] || pl.color) }, isFinite(v) ? f(v) : '—',
         isFinite(d) ? { t: (d >= 0 ? '+' : '') + f(d), c: d >= 0 ? th.up : th.down } : '—'];
     });
@@ -1179,7 +1180,7 @@ export class Chart {
 
   private indRow(ind: IndInst, i: number) {
     const pr = ind.style.prec ?? -1;
-    const fmt = (v: number) => (pr >= 0 ? v.toLocaleString('it-IT', { minimumFractionDigits: pr, maximumFractionDigits: pr }) : ind.pane === 'main' ? fmtPrice(v, this.sym?.digits ?? 2) : fmtAxis(v));
+    const fmt = (v: number) => (pr >= 0 ? v.toLocaleString(LOCALE, { minimumFractionDigits: pr, maximumFractionDigits: pr }) : ind.pane === 'main' ? fmtPrice(v, this.sym?.digits ?? 2) : fmtAxis(v));
     const vals = ind.style.legendVals === false ? '' : (ind.out?.plots || []).filter(p => p.legend !== false && !ind.style.plots?.[p.key]?.hide).map(p => {
       const v = ind.out!.s[p.key]?.[i];
       const col = this.col(ind.style.plots?.[p.key]?.color || p.colors?.[i] || p.color);
@@ -1190,7 +1191,7 @@ export class Chart {
     const off = !this.vis(ind) && !ind.hidden ? ' <span class="muted" title="Nascosto su questo timeframe">· tf</span>' : '';
     const tbl = this.tablePos(ind) !== 'off';
     return `<div class="row ${ind.hidden || off ? 'hidden-ind' : ''}" data-uid="${ind.uid}"><span class="ind-dot" style="background:${dotCol}"></span><span class="ind-name">${ind.def.short || ind.def.name}${args ? ' ' + args : ''}${off}</span>${ind.hidden ? '' : vals}` +
-      `<span class="acts"><button data-a="info" class="info" title="Come funziona e come si usa">i</button>${ind.def.panel ? '<button data-a="panel" title="Apri il pannello dedicato">▦</button>' : ''}<button data-a="table" class="${tbl ? 'on' : ''}" title="Tabella sul grafico">▤</button><button data-a="hide" title="Mostra/nascondi">◐</button><button data-a="set" title="Impostazioni">⚙</button><button data-a="del" title="Rimuovi">✕</button></span></div>`;
+      `<span class="acts"><button data-a="info" class="info" title="Come funziona e come si usa">i</button>${ind.def.panel ? '<button data-a="panel" title="Apri il pannello dedicato">▦</button>' : ''}<button data-a="table" class="${tbl ? 'on' : ''}" title="Tabella sul grafico">▤</button><button data-a="hide" title="Mostra o nascondi">◐</button><button data-a="set" title="Impostazioni">⚙</button><button data-a="del" title="Rimuovi">✕</button></span></div>`;
   }
   private bindLegend(root: HTMLElement) {
     root.querySelectorAll<HTMLElement>('.leg-add').forEach(btn => {
@@ -1547,7 +1548,7 @@ export class Chart {
     const c = document.createElement('canvas'); c.width = this.canvas.width; c.height = this.canvas.height;
     const g = c.getContext('2d')!; g.drawImage(this.canvas, 0, 0);
     g.scale(this.dpr, this.dpr); g.font = '600 13px Inter, sans-serif'; g.fillStyle = this.theme.text; g.textBaseline = 'top';
-    g.fillText(`${this.sym?.name || ''} ${this.sym?.venue || ''} · ${tfLabel(this.tf)} · ${new Date().toLocaleString('it-IT')}`, 10, 8);
+    g.fillText(`${this.sym?.name || ''} ${this.sym?.venue || ''} · ${tfLabel(this.tf)} · ${new Date().toLocaleString(LOCALE)}`, 10, 8);
     return c.toDataURL('image/png');
   }
 

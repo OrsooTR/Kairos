@@ -1,0 +1,54 @@
+2902	TopstepX: API key from Settings → API (ProjectX API subscription).
+2903	Alpaca: GLD price unavailable
+2904	OCC: no data for
+2905	OCC: gold price unavailable for the conversion
+2906	Open the dedicated panel
+2907	Click: show/hide · double-click: settings
+2908	Manage indicators: turn on, turn off, remove, restore (Ctrl+I)
+2909	Hidden on this timeframe
+2910	Replay: click the point on the chart to restart from
+2911	Table on the chart
+2912	… {0} more rows
+2913	Indices: 09:30-16:00 · rates: 08:20-15:00 · gold/silver: 08:20-13:30 · crude: 09:00-14:30
+2914	None detected (needs the feed's L2 book)
+2915	Largest
+2916	— price {0}
+2917	No active walls
+2918	No active zones
+2919	Negative gamma: moves amplified
+2920	Positive gamma: moves dampened
+2921	No upcoming events with these filters
+2922	Current OI
+2923	Saved points: {0}. History grows while Kairos is running.
+2924	Missing: {0}
+2925	Bitcoin · Binance + Bybit combined
+2926	Search: BTC, ETH, SOL, XAU…
+2927	Ethereum · Binance + Bybit combined
+2928	Gold · Binance + Bybit combined
+2929	Gold: show spot XAUUSD prices (basis)
+2930	Wheel: time zoom · Shift+wheel or wheel on the prices: price zoom · Drag: pan · Double-click: back to live
+2931	Derivatives: funding, open interest, long/short, taker flow
+2932	Draw: {0}
+2933	Chart: {0}
+2934	Indicators: {0}
+2935	Indicators: turn on, turn off, remove, restore (Ctrl+I) · all indicators (/)
+2936	Layout: {0}
+2937	Liquidations: real events and estimated map
+2938	Neutral: white and gray candles
+2939	Panel: {0}
+2940	Theme: Neutral / Terminal / Graphite
+2941	Terminal: green and red candles
+2942	Concentration: net share of the 4 and 8 largest traders (% OI)
+2943	Source: CFTC, Disaggregated Futures Only report, COMEX gold (code 088691). Positions refer to Tuesday and are published on Friday. COT index = where the net sits between the period's low and high. Price: Kairos's daily spot gold.
+2944	Sources: public Binance Futures and Bybit APIs (XAUUSDT perpetuals, quoted in USDT). Funding: rate paid every 8 hours. Basis = mark − index. Open interest in ounces and dollars.
+2945	Highlighted: {0}
+2946	Add: type the name (VWAP, RSI, ABS…)
+2947	Sample: {0} days, from {1} to {2} (hourly bars, UTC times). More history = more reliable statistics.
+2948	Source: ForexFactory public calendar. Times in your PC's time zone. To see them on the chart add the "Economic calendar" indicator.
+2949	Error: {0}
+2950	Shortcut: Alt + click on the chart. Alerts run on the server and fire even with the window closed; for Telegram fill in bot_token and chat_id in config.json.
+2951	Off: every order from the DOM, the chart and the ticket asks for confirmation
+2952	Off: orders only on simulated, demo and evaluation accounts
+2953	Off: demo and paper accounts only
+2954	Search: XAUUSD, EURUSD, BTC, Apple, S&P 500, oil…
+2955	▶ XAUUSD price

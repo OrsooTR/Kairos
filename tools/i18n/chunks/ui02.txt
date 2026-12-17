@@ -1,0 +1,240 @@
+756	VWAP con bande di deviazione
+757	VWAP e livelli
+758	Williams %R
+759	Z-score del prezzo rispetto al VWAP
+760	Z-VWAP
+761	Zig Zag
+762	Zone di assorbimento
+763	Linea
+764	Trade
+765	· {0} test
+766	Dimensione riga (0 = auto)
+767	Larghezza %
+768	Quantità minima
+769	Segnale
+770	Sessioni
+771	Volume e order flow
+772	Lato
+773	Sessione
+774	Colori
+775	Punti
+776	Asia
+777	Londra
+778	New York
+779	Acquisti
+780	Percentile
+781	Periodo
+782	Vendite
+783	Colore
+784	Aspetto
+785	Medio
+786	Netto
+787	Mostra
+788	line
+789	Tipo
+790	Stile
+791	open
+792	Candele
+793	Massimo
+794	Oscillatori
+795	Trend
+796	Volatilità
+797	Istogramma
+798	Media
+799	Posizione
+800	Spessore
+801	close
+802	high
+803	Acquisto
+804	Nessuno
+805	Vendita
+806	{0} buy · {1} sell
+807	{0} single print nella sessione in corso
+808	{0}× {1} imb
+809	ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz
+810	ABS {0} · {1}{2}
+811	ABS 1m
+812	ABS Zones attive
+813	ABS Zones: assorbimento su CVD 1m (multi-metodo)
+814	acquisti esauriti
+815	Analisi sempre sul minuto, visibile su ogni timeframe: divergenze prezzo/CVD, volume assorbito ed esaurimento del delta. Zone attive finché il prezzo non chiude oltre; triangoli = ritorno nella zona e rifiuto.
+816	Asia / Londra / New York
+817	Buy più vicina sotto
+818	Cluster di liquidazione stimati
+819	Colore del profilo
+820	Da
+821	Dal footprint: almeno N livelli consecutivi con squilibrio diagonale ≥ rapporto. Le zone restano attive finché il prezzo non le attraversa.
+822	divergenza CVD
+823	Divergenze prezzo / CVD
+824	Esaurimento del delta
+825	Giornaliero (22 UTC)
+826	HVN sopra
+827	HVN sotto
+828	Imbalance impilate
+829	Imbalance impilate (stacked imbalance)
+830	Lettere
+831	Leva minima considerata
+832	Linee HVN/LVN su tutto il grafico
+833	liq {0}
+834	Liq map
+835	Liquidazioni dei perpetual (reali)
+836	Livelli consecutivi
+837	Livelli del book con quantità molto sopra la mediana che restano esposti per un po'. Linea piena = muro ancora presente; tratteggiata = ritirato o consumato.
+838	LVN sopra
+839	LVN sotto
+840	Mappa stimata dei livelli di liquidazione
+841	Market profile
+842	Market profile (TPO) per sessione
+843	minLev
+844	minScore
+845	Mostra muri spariti
+846	Mostra zone passate (rotte)
+847	Mostra zone superate
+848	Muri
+849	Muri di liquidità nel book
+850	Muri nel book
+851	Ogni liquidazione forzata sui perpetual XAUUSDT di Binance e Bybit, proiettata sul grafico spot. Rosso = long liquidati, verde = short liquidati. A destra il profilo per prezzo.
+852	Open interest da
+853	Periodo TPO (minuti)
+854	Peso
+855	più grande: {0} ${1} a {2}
+856	POC {0}g
+857	Presente da almeno (s)
+858	Profilo a lettere ogni 30 minuti per sessione Asia, Londra e New York (o giornaliero): POC, value area 70%, initial balance e single print.
+859	Profilo dei volumi degli ultimi N giorni con nodi ad alto volume (HVN, dove il prezzo si ferma) e a basso volume (LVN, dove il prezzo scorre).
+860	Profilo per prezzo a destra
+861	Punteggio minimo
+862	Quantità ≥ mediana ×
+863	Rapporto squilibrio
+864	Resistenza
+865	Segnali di rifiuto
+866	Sell più vicina sopra
+867	Sensibilità (0,5 – 2)
+868	Stacked
+869	Stima dove si trovano le liquidazioni: ogni aumento di open interest apre posizioni al prezzo corrente, con leve 10×–100×. I livelli spariscono quando il prezzo li tocca. È una stima, non un dato della venue.
+870	Supporto
+871	Test
+872	Value area
+873	vendite esaurite
+874	Volume alto assorbito
+875	volume assorbito
+876	Volume profile {0}g
+877	Volume profile composito multi-giorno (HVN e LVN)
+878	VP comp.
+879	Zona
+880	Zone attive
+881	Ask
+882	Bid
+883	binance
+884	bybit
+885	Prezzo
+886	XAUUSDT
+887	Eventi
+888	Livello
+889	Quantità
+890	sell
+891	Contrasto
+892	Liquidazioni
+893	long
+894	short
+895	Giorni
+896	Distanza
+897	· att. {0}
+898	· consenso {0}
+899	(GVZ)
+900	(inv.)
+901	% annualizzato
+902	% dell'open interest
+903	% di conti long
+904	% ogni 8 ore
+905	% usato
+906	↑ sopra le attese · ↓ sotto · ✓ confermato dal prezzo
+907	a favore
+908	Aggiungi argento
+909	Aggiungi DXY
+910	Aggiungi IV ATM 30g dalle opzioni (storico locale)
+911	Aggiungi S&P 500
+912	Aggiungi tassi reali 10 anni
+913	Altri strike con più gamma
+914	Analisi direzionale (long/short) per il simbolo del grafico
+915	Bande
+916	Barre
+917	Barre per la realizzata
+918	Beta
+919	Bias
+920	Calcolo
+921	Calendario
+922	Calendario economico sul grafico
+923	call
+924	Call wall e put wall
+925	Categorie
+926	cCall
+927	cFlip
+928	Chiusura su chiusura
+929	Colora per regime prezzo / OI
+930	Colore giornaliero
+931	Colore OI
+932	Colore settimanale
+933	colorW
+934	Con distanza dal prezzo
+935	Contesto oro
+936	Contratti aperti sui perpetual XAUUSDT. Con la lettura del regime: OI e prezzo che salgono insieme = nuovi long; prezzo su e OI giù = short che chiudono; prezzo giù e OI su = nuovi short; entrambi giù = long che escono.
+937	contro
+938	Corr
+939	Correlazione dei rendimenti barra per barra tra l'oro e uno o più mercati. Vicino a −1 = si muovono in senso opposto (tipico con dollaro e tassi reali). Beta = quanto si muove l'oro per 1% del mercato.
+940	Correlazione mobile con i mercati di contesto
+941	Costo totale di tenere un long dall'inizio del grafico
+942	COT · {0}
+943	cPut
+944	Cumulato %
+945	Dal centro
+946	Dalle opzioni sull'ETF GLD (CBOE, ritardo ~15 min) riportate in prezzi XAUUSD. Sopra il gamma zero i market maker frenano il prezzo, sotto lo amplificano. Call e put wall fanno spesso da resistenza e supporto. Con "storico" i livelli seguono il tempo come linee a gradini.
+947	Dati
+948	Dato
+949	Delta (acquisti − vendite)
+950	Delta cumulato
+951	Dist. %
+952	Dist. $
+953	Dopo l'uscita il verdetto viene confrontato con il movimento del prezzo in questi minuti
+954	Entrambe
+955	Entrambi
+956	Etichette
+957	Etichette a destra
+958	Eventi macro (CPI, NFP, FOMC…) dal calendario gratuito di ForexFactory con analisi direzionale: prima dell'uscita dice cosa fare se il dato esce sopra o sotto le attese, dopo l'uscita misura la sorpresa, la somma agli eventi usciti insieme e la confronta con la reazione del prezzo.
+959	Exp. move
+960	Fasce di correlazione forte (|ρ| > 0,5)
+961	Fasce sotto la soglia e sopra 100 − soglia
+962	Fascia dei valori estremi (10° – 90° percentile)
+963	flip
+964	Flusso aggressivo dei taker (acquisti contro vendite)
+965	Flusso taker · Binance
+966	Freccia della direzione dopo l'uscita
+967	Funding cumulato (linea)
+968	Funding medio
+969	Funding rate dei perpetual
+970	Gamma exposure totale
+971	GEX {0}{1}
+972	Giornaliero
+973	GVZ = volatilità a 30 giorni che le opzioni prezzano sull'oro. IV rank = posizione tra minimo e massimo dell'ultimo anno; IV percentile = quota di giorni dell'anno con volatilità più bassa.
+974	Impatto minimo
+975	Implicita
+976	Implicita (GVZ)
+977	Indice {0}s
+978	Indice COT
+979	Inverti (scala capovolta)
+980	IV 30g {0}{1} · GEX {2} · {3} {4}
+981	IV percentile 1 anno
+982	IV percentile 1a
+983	IV rank 1 anno
+984	IV rank 1a
+985	le attese
+986	Livelli delle opzioni: gamma zero, call wall, put wall, OI, max pain
+987	Livelli opzioni (XAU)
+988	Lo storico si costruisce mentre Kairos è acceso
+989	Long e short (managed money)
+990	Max pain (scadenza ~30g)
+991	Max pain {0}/{1}
+992	Media (barre, 0 = no)
+993	Media {0}
+994	Media {0}g
+995	Media del GVZ (giorni, 0 = no)

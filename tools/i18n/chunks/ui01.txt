@@ -1,0 +1,240 @@
+240	Nuovo punto di partenza
+241	Riproduci / pausa (Spazio)
+242	Scarico lo storico gratuito Dukascopy… il grafico si riempie da solo tra poco.
+243	scegli il punto di partenza
+244	Senza trade su questa fonte: le barre usano i cambi di prezzo (volume = numero di tick)
+245	Storico Dukascopy in download: il grafico si completa da solo
+246	Tick non disponibili ({0}). Riprovo tra 10 secondi.
+247	Velocità (passi al secondo)
+248	Renko
+249	Vol
+250	default
+251	pointer
+252	{0}px
+253	{0}{1}px
+254	Esci dal replay
+255	bottom
+256	Altri
+257	Banche che coprono swap e prodotti OTC venduti ai clienti.
+258	Fondi speculativi e CTA: seguono il trend, sono loro a spostare il prezzo a medio termine.
+259	Grandi operatori che non rientrano nelle altre categorie (family office, tesorerie…).
+260	Long in uscita
+261	Miniere, raffinerie, gioiellieri: coprono il rischio di prezzo, di solito corti.
+262	Nuovi long
+263	Nuovi short
+264	Piccoli
+265	Piccoli operatori (non riportabili)
+266	Posizioni sotto la soglia di segnalazione: spesso la folla retail.
+267	prezzo e OI salgono: entrano compratori
+268	prezzo e OI scendono: liquidano i long
+269	prezzo sale ma l'OI scende: chiudono gli short
+270	prezzo scende e l'OI sale: entrano venditori
+271	Prod.
+272	Short covering
+273	Swap
+274	Altri grandi operatori
+275	Produttori e commercianti
+276	Swap dealer
+277	Managed money
+278	en-US
+279	{0} barre {1} vol {2}
+280	{0}{1} ({2}%) {3} tick
+281	body
+282	Intervallo di date
+283	Intervallo di prezzo
+284	Linea di tendenza
+285	Linea orizzontale
+286	Linea verticale
+287	Posizione long
+288	Posizione short
+289	Raggio
+290	Raggio orizzontale
+291	Rettangolo
+292	Ritracciamento di Fibonacci
+293	Stop {0} {1} ({2})
+294	Target {0} {1} ({2})
+295	Testo
+296	Volume profile a intervallo fisso
+297	VWAP ancorato
+298	Long
+299	Short
+300	left
+301	right
+302	center
+579	cIb
+580	cOn
+581	Contratti comprati meno venduti a mercato in ogni barra (dai trade del feed, con il lato dell'aggressore) e numero di trade. Le barre con delta opposto alla candela segnalano assorbimento.
+582	cPrev
+583	cRth
+584	Delta per barra in tick e contratti
+585	DOM imb
+586	Eseguito
+587	Eseguito ≥ mostrato ×
+588	Estensioni IB (×1,5 e ×2)
+589	Finestra (secondi)
+590	Gap d'apertura
+591	Giorni da mostrare
+592	Giorno prima
+593	IB {0}
+594	Iceberg rilevati (trade + book)
+595	Ieri (H / L / C)
+596	in attesa
+597	Initial Balance
+598	Initial Balance (minuti)
+599	Linee orizzontali dei livelli
+600	Livelli della RTH precedente
+601	Livelli dove è stato eseguito molto più volume di quello mostrato nel book, mentre il livello restava in piedi: ordini nascosti che si ricaricano. Verde = compratore nascosto sul bid, rosso = venditore nascosto sull'ask.
+602	Livelli per lato
+603	Massimo e minimo overnight
+604	Media mobile
+605	Mostra il numero di trade
+606	Mostrato
+607	non iniziata
+608	Overnight
+609	Per ogni barra: media dello squilibrio tra quantità in bid e in ask sui primi N livelli del book del feed. Positivo = più compratori in attesa, negativo = più venditori.
+610	RTH oggi
+611	Sessione CME
+612	Sessione regolare (New York)
+613	Sessione regolare (RTH) e overnight (ETH) dei futures CME in ora di New York, Initial Balance con estensioni, massimo/minimo overnight, massimo, minimo e chiusura della RTH precedente (stima del settlement).
+614	Sessioni CME: RTH, overnight, Initial Balance, livelli di ieri
+615	Settl. stim.
+616	Sfondo della sessione overnight
+617	Squilibrio %
+618	Squilibrio del DOM (book L2)
+619	Volume eseguito minimo
+620	Δ tick
+621	Futures
+622	Iceberg
+623	-DI
+624	+DI
+625	99,5 = mostra lo 0,5% dei trade più grandi
+626	ABS {0}{1}
+627	Acquisti aggressivi meno vendite aggressive. Sul grafico spot usa il flusso del perpetual.
+628	ADX e DMI
+629	Aggrega entro ms
+630	Ampiezza
+631	Ancoraggio
+632	Anelli
+633	Asia (UTC, es. 0-8)
+634	Average True Range
+635	Azzeramento
+636	Banda 1 (σ)
+637	Banda 2 (σ)
+638	Bande di Bollinger
+639	Bande e canali
+640	Barre con volume alto, corpo piccolo e delta contrario al movimento: chi aggredisce viene assorbito. Le zone restano finché il prezzo non chiude oltre.
+641	Big trades
+642	Big trades · soglia {0}
+643	Big trades (ordini aggressivi grandi)
+644	Bolle massime per candela (0 = tutte)
+645	Bolle sui trade aggressivi più grandi, aggregando quelli dello stesso lato arrivati entro pochi millisecondi. Il filtro scarta i piccoli: per percentile, quantità o valore in dollari, e al massimo poche bolle per candela.
+646	Bollinger %B e ampiezza
+647	Camarilla
+648	Canali di Donchian
+649	Canali di Keltner
+650	Centro candela
+651	Cerchi
+652	Chikou
+653	Choppiness Index
+654	Classici
+655	Colora per delta (se disponibile)
+656	Commodity Channel Index
+657	Corpo ≤ ATR ×
+658	Cross
+659	Cumulative Volume Delta (CVD)
+660	Delta minimo % del volume
+661	Delta per barra
+662	Destra
+663	Deviazione %
+664	Deviazioni
+665	Dimensione massima (px)
+666	Durata (minuti)
+667	EMA {0}
+668	Env
+669	Envelope percentuale
+670	Estendi naked POC
+671	Estensione (ore)
+672	Fibonacci
+673	Filtro
+674	Ichimoku
+675	Ichimoku Kinko Hyo
+676	Incremento
+677	Incrocio di medie con segnali
+678	Inf
+679	Inizio
+680	Inizio giornata (ora UTC)
+681	Inizio sessione (ora UTC)
+682	Ipercomprato
+683	Ipervenduto
+684	Kijun
+685	Lenta
+686	LinReg
+687	Livelli del giorno e della settimana precedenti
+688	Londra (UTC)
+689	Max
+690	Media del RSI (0 = no)
+691	Media esponenziale doppia (DEMA)
+692	Media esponenziale tripla (TEMA)
+693	Media mobile di Hull (HMA)
+694	Media mobile esponenziale (EMA)
+695	Media mobile ponderata (WMA)
+696	Media mobile ponderata per volume (VWMA)
+697	Media mobile semplice (SMA)
+698	Medie mobili
+699	Min
+700	Minuto apertura
+701	Moltiplicatore
+702	Moltiplicatore ATR
+703	Money Flow Index
+704	Mostra settimana
+705	Mostra value area
+706	Mostra zone rotte
+707	New York (UTC)
+708	nPOC
+709	Numero medie
+710	On Balance Volume
+711	Opening range
+712	Ora apertura (UTC)
+713	Orario esatto
+714	Parabolic SAR
+715	Passo
+716	Pendenza
+717	Pendenza della regressione lineare
+718	Percentile (solo i trade più grandi del …%)
+719	Percentuale
+720	Periodo ATR
+721	Pivot
+722	Pivot point giornalieri
+723	Primo periodo
+724	Profilo di sessione: POC, VAH, VAL e naked POC
+725	Quantità sulle bolle più grandi
+726	Rate of Change
+727	Ribbon
+728	Ribbon di medie esponenziali
+729	ROC %
+730	RSI stocastico
+731	Senkou B
+732	Sess. POC
+733	Sessioni Asia, Londra, New York
+734	Settimana
+735	Sinistra
+736	Smussatura %K
+737	Smussatura ADX
+738	Sorgente
+739	Spostamento
+740	Statistiche
+741	Stocastico
+742	Stoch
+743	StochRSI
+744	Sup
+745	Supertrend
+746	Tape speed
+747	Tenkan
+748	Tiene solo le più grandi di ogni candela
+749	Usa i trade reali quando disponibili (perpetual o flusso proiettato), altrimenti distribuisce il volume di ogni barra.
+750	Valore minimo $
+751	Valore minimo in $
+752	Veloce
+753	Velocità del nastro (trade per barra)
+754	Volume ≥ media ×
+755	Volume profile intervallo visibile

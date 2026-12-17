@@ -1,0 +1,21 @@
+2881	«Windows» segue la lingua del sistema. Si cambia anche dal menu ••• del launcher
+2882	Windows
+2883	Windows · {0}
+2884	Apr
+2885	Aug
+2886	Dec
+2887	Feb
+2888	Fri
+2889	Jan
+2890	Jul
+2891	Jun
+2892	May
+2893	Mon
+2894	Nov
+2895	Oct
+2896	Sat
+2897	Sep
+2898	Sun
+2899	Thu
+2900	Tue
+2901	Wed

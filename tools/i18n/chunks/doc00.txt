@@ -1,0 +1,70 @@
+303	{0} La SMA reagisce due volte: quando entra un prezzo nuovo e quando esce quello vecchio.
+304	{0} La TEMA è quasi un prezzo lisciato: da sola filtra poco.
+305	%B: posizione della chiusura dentro le bande di Bollinger (1 = banda superiore, 0 = inferiore).
+306	Accelerazioni del nastro accompagnano breakout reali e liquidazioni; un nastro lento durante un movimento indica scarsa partecipazione.
+307	ADX sopra 25 e in salita = trend in corso, privilegia strategie di continuazione; sotto 20 = laterale, privilegia mean reversion. L'incrocio DI+/DI− indica il lato dominante.
+308	Aggiungilo al grafico e confronta le sue serie con il prezzo. Apri l'editor di script per vedere o modificare il codice.
+309	Ancora più nervoso dello stocastico: tocca gli estremi molto spesso.
+310	Apertura dentro la value area precedente = giornata di rotazione; fuori = possibile giornata direzionale. I naked POC sono obiettivi frequenti.
+311	Assorbimento di vendite su un minimo = possibile difesa del livello; assorbimento di acquisti su un massimo = offerta passiva. Cerca conferma nella barra successiva.
+312	Average Directional Index con DI+ e DI−. L'ADX misura la forza del trend (non la direzione); DI+ e DI− indicano chi prevale.
+313	Average True Range: media del range vero (massimo − minimo, inclusi i gap) su N barre.
+314	Bande di movimento atteso calcolate dalla volatilità implicita delle opzioni (1σ e 2σ) per la scadenza scelta.
+315	Barre con delta alto e prezzo fermo sono le più informative, non quelle con delta e prezzo nella stessa direzione.
+316	Breakout dell'opening range in direzione del contesto, oppure rientro nel range come segnale di falsa partenza.
+317	Breakout di N barre per sistemi trend (tipo Turtle); la mediana come trailing. In range il canale piatto delimita i livelli da difendere.
+318	Cambia quando sposti o zoomi il grafico: è un profilo dell'intervallo visibile, non di una sessione.
+319	cambio di regime trend/laterale
+320	cambio di segno del delta
+321	cambio di segno del flusso
+322	cambio di segno del funding
+323	cambio di segno del premio
+324	cambio di segno della pendenza
+325	cambio di segno della posizione dei fondi
+326	Cerca divergenze tra prezzo e CVD a 1 minuto con più metodi e disegna le zone dove l'aggressione non ha mosso il prezzo.
+327	chiusura fuori dal canale
+328	chiusura fuori dall'envelope
+329	chiusura fuori dalle bande
+330	Chiusure fuori dal canale indicano forza direzionale. Bollinger dentro Keltner = squeeze (bassa volatilità), utile per prepararsi al breakout.
+331	Choppiness Index: confronta la somma degli ATR con il range totale del periodo. Alto = mercato laterale, basso = direzionale.
+332	Cluster di liquidazioni segnano spesso la fine di un movimento (capitolazione) o accelerazioni. Grandi liquidazioni seguite da rientro = movimento esaurito.
+333	Collega i massimi e minimi che superano una soglia di inversione, ignorando le oscillazioni più piccole.
+334	Colora gli intervalli delle sessioni di Asia, Londra e New York con massimo e minimo di ciascuna.
+335	come il prezzo reagisce al massimo e al minimo del giorno precedente (rottura o sweep).
+336	Come la EMA, per seguire il trend con meno ritardo. Utile in combinazione con una media lenta per leggere la pendenza di breve.
+337	come le serie dell'indicatore si muovono rispetto al prezzo.
+338	Commitment of Traders della CFTC: posizione netta settimanale dei managed money (fondi) e dei produttori sui futures dell'oro.
+339	Commodity Channel Index: distanza del prezzo tipico dalla sua media divisa per la deviazione media, scalata per avere ±100 come estremi normali.
+340	Conferma del trend e divergenze: OBV che fa nuovi massimi prima del prezzo anticipa spesso il breakout.
+341	Confronta i movimenti dell'oro con i suoi driver: una salita dell'oro con dollaro in salita è forza relativa notevole.
+342	Confrontala con la SMA dello stesso periodo: VWMA sopra SMA indica che i rialzi avvengono con più volume (accumulo), sotto il contrario.
+343	Conta i conti, non la dimensione delle posizioni.
+344	Correlazione mobile dei rendimenti dell'oro con un mercato di contesto (DXY, tassi reali, argento…).
+345	Dal footprint trova più livelli consecutivi dove gli acquisti superano le vendite (o viceversa) di un rapporto fissato: le imbalance impilate.
+346	Dati del martedì pubblicati il venerdì: indicatore lento, per il contesto settimanale.
+347	Delta forte nella direzione della candela conferma il movimento; delta opposto alla candela (colore attenuato) è assorbimento: chi spinge non riesce a muovere il prezzo.
+348	Delta positivo forte con barra ribassista = assorbimento dei compratori; delta che non conferma un nuovo massimo = divergenza.
+349	Differenza tra EMA veloce e lenta (linea MACD), la sua EMA (segnale) e l'istogramma della differenza tra le due.
+350	Differenza tra volume aggressivo in acquisto e in vendita dei perpetual, per barra.
+351	Differenza tra volume comprato e venduto aggressivamente in ogni barra.
+352	Dimensiona stop e target in base alla volatilità (es. stop a 1,5 ATR), calcola la size della posizione e riconosci le compressioni prima dei breakout.
+353	Dipende dal valore di N barre fa: un picco vecchio che esce dalla finestra crea movimenti artificiali.
+354	Dipende dalla dimensione delle righe del footprint.
+355	Dipende dalla frammentazione degli ordini sulla piattaforma della fonte.
+356	Direzione del trend e stop dinamico: resta in posizione finché la linea non viene rotta in chiusura. Ottima come filtro per altri segnali.
+357	Distanza del prezzo dal VWAP misurata in deviazioni standard (z-score).
+358	Divergenze tra prezzo e CVD: nuovo massimo di prezzo con CVD più basso indica acquisti aggressivi in calo. Un CVD che sale con prezzo fermo indica assorbimento.
+359	Divide ogni giorno di trading CME (dalle 18:00 di New York) in overnight e sessione regolare (RTH) all'orario scelto. Nella prima ora della RTH (o nei minuti impostati) misura l'Initial Balance; tiene massimo e minimo overnight e massimo, minimo e chiusura della RTH precedente.
+360	Double EMA: 2·EMA − EMA(EMA). Sottrae il ritardo della doppia lisciatura, quindi segue il prezzo più da vicino.
+361	dove si concentrano i trade più grandi e come reagisce il prezzo subito dopo.
+362	Due medie (veloce e lenta) con le frecce nei punti di incrocio: golden cross verso l'alto, death cross verso il basso.
+363	È il prezzo "giusto" della giornata per gli istituzionali: sopra il VWAP comandano i compratori. Le bande a 1σ e 2σ sono zone di estensione dove cercare reazioni o prese di profitto.
+364	È l'OI dei perpetual crypto sull'oro, non del mercato dei futures COMEX.
+365	È lineare: non coglie bene le curve e le inversioni a V.
+366	È sempre "in posizione": in laterale si ribalta continuamente. Usalo per gestire trade, non per aprirli.
+367	È una stima a modello, non dati reali degli exchange.
+368	EMA con bande a ±k volte l'ATR. Rispetto a Bollinger usa il range medio invece della deviazione standard, quindi è più stabile.
+369	Entra sempre in ritardo rispetto alla svolta e restituisce parte del movimento: funziona solo se i trend sono ampi rispetto al rumore.
+370	estensione oltre la banda esterna del VWAP
+371	Evidenzia gli ordini limite molto più grandi della media del book, nel tempo.
+372	Evidenzia le barre con molto volume aggressivo da un lato ma con un movimento di prezzo piccolo: qualcuno assorbe con ordini limite.

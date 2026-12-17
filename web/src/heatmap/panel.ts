@@ -6,6 +6,7 @@ import { EV_ICE, EV_LIQ, EV_PULL, EV_WALL, HeatData, type HMeta } from './data';
 import { PALETTES, fmtQ } from './render';
 import { DEFAULT_OPTS, HM_OPTS_VERSION, HeatView, type HeatEvent, type HeatOpts, type HeatStats } from './view';
 import { Heat3D } from './view3d';
+import { LOCALE } from '../i18n';
 
 const VENUE: Record<string, string> = { bf: 'Binance Futures', bs: 'Binance Spot', by: 'Bybit' };
 const EV_NAME: Record<number, string> = { [EV_ICE]: 'Iceberg', [EV_LIQ]: 'Liquidazione', [EV_PULL]: 'Muro ritirato', [EV_WALL]: 'Muro nuovo' };
@@ -95,7 +96,7 @@ export function mountHeatmap(host: HTMLElement, po: HeatPanelOpts = {}) {
   };
 
   // ------------------------------------------------------------ finestre temporali e schede
-  const WINS: [string, number][] = [['1m', 60e3], ['5m', 300e3], ['15m', 900e3], ['1h', 3600e3], ['4h', 4 * 3600e3], ['12h', 12 * 3600e3], ['1g', 86400e3]];
+  const WINS: [string, number][] = [['1m', 60e3], ['5m', 300e3], ['15m', 900e3], ['1h', 3600e3], ['4h', 4 * 3600e3], ['12h', 12 * 3600e3], ['1D', 86400e3]];
   const drawWins = () => {
     const L = view.layout(), cur = view.tpp * L.heatW;
     winBtns.replaceChildren(...WINS.map(([l, ms]) => el('button', { class: Math.abs(Math.log(cur / ms)) < 0.25 ? 'on' : '', onclick: () => { view.setWindow(ms); drawWins(); } }, l)));
@@ -151,7 +152,7 @@ export function mountHeatmap(host: HTMLElement, po: HeatPanelOpts = {}) {
       ...rows.map(e => {
         const dt = new Date(e.t), side = e.k === EV_LIQ ? (e.s < 0 ? 'long liquidato' : 'short liquidato') : e.s > 0 ? 'bid' : 'ask';
         return el('div', { class: 'hm-ev-row k' + e.k, onclick: () => { setTab('heat'); view.jump(e.t, e.p); } },
-          el('span', { class: 'num muted' }, dt.toLocaleTimeString('it-IT')), el('span', { class: 'ek' }, EV_NAME[e.k] || '—'), el('span', { class: (e.k === EV_LIQ ? e.s > 0 : e.s > 0) ? 'up' : 'down' }, side),
+          el('span', { class: 'num muted' }, dt.toLocaleTimeString(LOCALE)), el('span', { class: 'ek' }, EV_NAME[e.k] || '—'), el('span', { class: (e.k === EV_LIQ ? e.s > 0 : e.s > 0) ? 'up' : 'down' }, side),
           el('span', { class: 'num r' }, (e.p + opts.shift).toFixed(d)), el('span', { class: 'num r' }, fmtQ(e.q)));
       }));
   };

@@ -1,0 +1,240 @@
+1956	perpetual XAUUSDT · Binance e Bybit
+1957	Prezzo e open interest: chi sta entrando
+1958	Prossimo funding
+1959	Quota di conti long e prezzo
+1960	Regime 24 ore
+1961	Statistiche del funding (8 ore)
+1962	taker
+1963	Var. 24h
+1964	Vendite aggressive
+1965	Venue a confronto
+1966	Volume 24h
+1967	Volume taker su Binance: acquisti sopra, vendite sotto
+1968	ΔOI {0} 1h · {1} 4h · {2} 24h
+1969	1 ora
+1970	4 ore
+1971	in attesa dei dati
+1972	A destra
+1973	A sinistra
+1974	Apri in una finestra separata (altro monitor)
+1975	Finestra flottante
+1976	Finestra flottante dentro Kairos
+1977	Rilascia fuori: finestra separata
+1978	Rilascia qui per una finestra flottante
+1979	Sotto i grafici
+1980	Trascina per ridimensionare
+1981	Trascina per spostare il pannello
+1982	{0} · {1} · dati reali
+1983	{0}× la media su una barra {1}
+1984	+ Aggiungi al grafico
+1985	⚙ Impostazioni
+1986	Apri un simbolo per vedere l'esempio.
+1987	Attenzione
+1988	chiusura sopra la banda superiore (estensione o forza)
+1989	chiusura sopra la linea: il prezzo passa al lato rialzista
+1990	chiusura sotto la banda inferiore (estensione o debolezza)
+1991	chiusura sotto la linea: il prezzo passa al lato ribassista
+1992	clic per andare alla barra
+1993	Come funziona
+1994	Come usarlo
+1995	Cosa osservare: {0}
+1996	diventa negativo
+1997	diventa positivo
+1998	incrocio al rialzo
+1999	incrocio al ribasso
+2000	Indicatore disegnato
+2001	massimo locale
+2002	minimo locale
+2003	Nessun segnale nell'intervallo visibile: trascina il grafico o scegli un segnale dall'elenco
+2004	Nessun segnale nello storico caricato con i parametri attuali.
+2005	passa sopra {0}
+2006	passa sotto {0}
+2007	Questo indicatore disegna zone e livelli invece di serie con segnali: osservali direttamente sul grafico qui sopra.
+2008	rientra sopra {0} dalla zona bassa
+2009	rientra sotto {0} dalla zona alta
+2010	riquadro sotto il grafico
+2011	sì
+2012	sul grafico dei prezzi
+2013	tocco della banda inferiore
+2014	tocco della banda superiore
+2015	Ultimi segnali ({0} nello storico caricato)
+2016	Volume e flusso
+2017	Parametri
+2018	abszones
+2019	calendar
+2020	compvp
+2021	Mostra tutti
+2022	Nascondi
+2023	Nascondi tutti
+2024	Nessun indicatore con questo nome.
+2025	Nessun indicatore. Aggiungine uno cercandolo qui sopra.
+2026	Rimetti
+2027	Rimossi di recente
+2028	Risultati ({0})
+2029	Scrivi il tuo…
+2030	sessions
+2031	Sfoglia tutti i {0} indicatori
+2032	Suggeriti
+2033	Sul grafico ({0})
+2034	Togli dal grafico
+2035	Usati spesso
+2036	vwap
+2037	Come funziona e come si usa
+2038	volume
+2039	▦ Pannello dedicato
+2040	Aspetto generale
+2041	Automatici
+2042	Croci
+2043	Decimali
+2044	dots
+2045	Fasce (zone estreme)
+2046	Fatto
+2047	Gradini
+2048	Grande
+2049	ⓘ Guida
+2050	In alto a destra
+2051	In alto a sinistra
+2052	In basso a destra
+2053	In basso a sinistra
+2054	Intensità dei riempimenti
+2055	Istogramma a 4 colori (crescente / calante)
+2056	Livelli orizzontali
+2057	Modifica codice
+2058	Opacità
+2059	Piccola
+2060	Predefinito salvato
+2061	primary
+2062	Questo indicatore non ha parametri di calcolo. Lo aspetto si cambia in "Stile".
+2063	Riempimenti tra le serie
+2064	Rimuovi
+2065	Salva come predefinito
+2066	Scegli su quali timeframe mostrare l'indicatore. Sugli altri resta nella legenda ma non viene calcolato né disegnato.
+2067	Spegni tabella
+2068	Stile originale
+2069	Tabella con l'ultimo valore di ogni serie e la variazione rispetto alla barra precedente.
+2070	Tabella con le informazioni principali di questo indicatore, disegnata sul grafico e aggiornata in tempo reale.
+2071	Tabella spenta
+2072	Torna ai valori di fabbrica
+2073	Tratto
+2074	Usa parametri e stile attuali ogni volta che aggiungi questo indicatore
+2075	Valori di fabbrica
+2076	Valori di fabbrica ripristinati
+2077	Valori nella legenda
+2078	Valori sull'asse dei prezzi
+2079	Visibilità
+2080	cross
+2081	dashed
+2082	dotted
+2083	solid
+2084	· dato {0}
+2085	· tra {0}
+2086	{0} · sorpresa {1}{2}{3}
+2087	{0} sessioni
+2088	{0}:00 UTC · range {1} · rialziste {2} · {3} barre
+2089	atteso {0} ·
+2090	Calcolo le statistiche…
+2091	Calendario non raggiungibile: riprovo tra poco.
+2092	Carico il calendario…
+2093	chiude sopra l'apertura {0} · movimento medio {1}
+2094	Correlazione dei rendimenti con XAUUSD sulle ultime barre (−1 opposti, +1 insieme). DXY ricostruito dai 6 cambi; S&P 500 solo con OANDA collegato; rendimenti USA giornalieri da FRED. Clic per aprire il grafico.
+2095	Dati non disponibili: {0}
+2096	dati…
+2097	effettivo {0} ·
+2098	Festivo
+2099	High
+2100	Impatto {0}
+2101	Low
+2102	Medium
+2103	Nessun evento con questi filtri.
+2104	panel=stats&sym={0}
+2105	past
+2106	Per giorno della settimana
+2107	prec. {0}
+2108	range medio · mediana {0}
+2109	range medio · rialzista {0} · {1} giorni
+2110	Range medio per ora (UTC) e % di candele rialziste
+2111	Rendimenti {0}
+2112	Servono almeno 2 giorni di storico orario. Collega OANDA o scarica più giorni da Dukascopy nel pannello Feed e dati.
+2113	sopra le attese {0} {1}
+2114	sotto {0} {1}
+2115	Statistiche · {0}
+2116	ρ con oro
+2117	{0} barre
+2118	Dom
+2119	Gio
+2120	Lun
+2121	Mar
+2122	Mer
+2123	Sab
+2124	Ven
+2125	Var %
+2126	· passa sui titoli per la spiegazione · clic su una riga per lo spread, doppio clic per aprire il mercato
+2127	{0} · doppio clic per aprire il grafico
+2128	{0} · serie giornaliera: scegli il timeframe 1g
+2129	{0} contro dollaro
+2130	{0}USD
+2131	Aggiorna
+2132	Aggiungi un mercato…
+2133	aggiunto da te
+2134	altro metallo prezioso
+2135	Andamento relativo (base 100)
+2136	Argento
+2137	Asset di base…
+2138	asset di rischio
+2139	azioni di crescita
+2140	azioni USA
+2141	Barre in cui si dimezza la distanza dall'equilibrio
+2142	Bitcoin
+2143	blue chip
+2144	Brent
+2145	Calcolo…
+2146	Cambia l'asset di base
+2147	Chiudi (Esc)
+2148	ciclo economico
+2149	ciclo europeo
+2150	ciclo industriale
+2151	Cointegr.
+2152	Consigliati per {0}
+2153	Correlazione di Pearson dei rendimenti su tutto il campione
+2154	Correlazione mobile dei rendimenti
+2155	Correlazione sui ranghi: robusta ai movimenti estremi
+2156	Correlazione sulle ultime 50 barre: se si allontana da ρ la relazione sta cambiando
+2157	crypto ad alto beta
+2158	Dati insufficienti per i mercati scelti a questo timeframe.
+2159	differenziale dei tassi
+2160	differenziale dei tassi USA–Giappone
+2161	Dimezz.
+2162	Distanza attuale dall'equilibrio, in deviazioni standard
+2163	Diverg.
+2164	Dollar Index
+2165	domanda di rifugio
+2166	domanda industriale
+2167	Dow Jones
+2168	energia
+2169	entrambi beni rifugio
+2170	Ethereum
+2171	euro
+2172	euro contro sterlina
+2173	Gas naturale
+2174	grande capitalizzazione USA
+2175	Granger p
+2176	guida il mercato crypto
+2177	i minatori spesso anticipano l'oro
+2178	il dollaro
+2179	il dollaro dall'altro lato
+2180	il dollaro: di solito si muove al contrario dell'oro
+2181	indice dei tecnologici
+2182	Intermarket
+2183	materie prime esportate
+2184	mercati
+2185	mercato
+2186	mercato azionario USA
+2187	metallo del gruppo del platino
+2188	metallo gemello, spesso guida le fasi speculative
+2189	metallo industriale
+2190	metallo prezioso
+2191	metallo prezioso e industriale
+2192	metallo prezioso gemello
+2193	Minatori d'oro (GDX)
+2194	Modelli per mercato
+2195	Nasdaq 100

@@ -5,9 +5,10 @@ import * as data from '../data';
 import type { Bar } from '../types';
 import { el } from '../util';
 import { bigWindow, box, C, card, dataTable, gauge, grid, onDataChange, Plot, tabBar } from './panelkit';
+import { LOCALE } from '../i18n';
 
 const W52 = 52, W156 = 156;
-const dstr = (t: number) => new Date(t).toLocaleDateString('it-IT', { day: '2-digit', month: 'short', year: '2-digit' });
+const dstr = (t: number) => new Date(t).toLocaleDateString(LOCALE, { day: '2-digit', month: 'short', year: '2-digit' });
 const idxCol = (v: number) => (!isFinite(v) ? C.mute : v >= 80 ? C.up : v <= 20 ? C.down : C.g);
 
 export function cotPanel() {

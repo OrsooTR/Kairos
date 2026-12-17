@@ -2,6 +2,7 @@
 import { hexA } from '../util';
 import type { Cell, TableSpec } from './plugin';
 import type { ChartTheme } from './theme';
+import { DEC, LOCALE } from '../i18n';
 
 const SIZES = { s: 10, m: 11, l: 12.5 };
 
@@ -94,17 +95,17 @@ export function drawTable(g: CanvasRenderingContext2D, spec: TableSpec, x: numbe
 }
 
 // -------------------------------------------------------------- formattazione comune
-export const sign = (v: number, d = 2) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toLocaleString('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d });
+export const sign = (v: number, d = 2) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toLocaleString(LOCALE, { minimumFractionDigits: d, maximumFractionDigits: d });
 export function big(v: number | null | undefined, d = 1): string {
   if (v === null || v === undefined || !isFinite(v)) return '—';
   const a = Math.abs(v), s = v < 0 ? '−' : '';
-  if (a >= 1e9) return s + (a / 1e9).toFixed(d).replace('.', ',') + 'B';
-  if (a >= 1e6) return s + (a / 1e6).toFixed(d).replace('.', ',') + 'M';
-  if (a >= 1e3) return s + (a / 1e3).toFixed(d).replace('.', ',') + 'k';
-  return s + a.toFixed(a < 10 ? 2 : 0).replace('.', ',');
+  if (a >= 1e9) return s + (a / 1e9).toFixed(d).replace('.', DEC) + 'B';
+  if (a >= 1e6) return s + (a / 1e6).toFixed(d).replace('.', DEC) + 'M';
+  if (a >= 1e3) return s + (a / 1e3).toFixed(d).replace('.', DEC) + 'k';
+  return s + a.toFixed(a < 10 ? 2 : 0).replace('.', DEC);
 }
 export const bigS = (v: number | null | undefined, d = 1) => (v === null || v === undefined || !isFinite(v) ? '—' : (v > 0 ? '+' : '') + big(v, d));
-export const num = (v: number | null | undefined, d = 2) => (v === null || v === undefined || !isFinite(v) ? '—' : (Number(v.toFixed(d)) === 0 ? 0 : v).toLocaleString('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d }));
+export const num = (v: number | null | undefined, d = 2) => (v === null || v === undefined || !isFinite(v) ? '—' : (Number(v.toFixed(d)) === 0 ? 0 : v).toLocaleString(LOCALE, { minimumFractionDigits: d, maximumFractionDigits: d }));
 export const pct = (v: number | null | undefined, d = 1, s = false) => (v === null || v === undefined || !isFinite(v) ? '—' : (s && v > 0 ? '+' : '') + num(v, d) + '%');
 export function countdown(ms: number): string {
   if (!isFinite(ms)) return '—';

@@ -1,0 +1,240 @@
+1236	Delete template
+1237	Delete the template {0}?
+1238	Fills
+1239	Good till canceled (GTC)
+1240	Flatten
+1241	Day (DAY)
+1242	Orders sent with this option form a group: when one fills, the others are canceled
+1243	Orders the platform doesn't support (MIT, LIT, trailing, iceberg, OCO, ATM brackets) are managed by Kairos in real time on the feed's prices.
+1244	I set the best price: check and resend.
+1245	iceberg
+1246	Iceberg (limit with visible size)
+1247	Immediate or cancel (IOC)
+1248	Waiting for prices from the feed…
+1249	sending
+1250	In use
+1251	Reverse
+1252	Reverse the position at market
+1253	Reverse {0}
+1254	Reverse the position on {0}
+1255	Kairos (simulated)
+1256	Target shares split the filled quantity; the last target takes the rest. When a target fills, the stop is reduced by the same quantity.
+1257	Limit
+1258	LIT (limit if touched)
+1259	lmt {0}
+1260	Trigger price missing
+1261	Limit price missing
+1262	market
+1263	avg {0}
+1264	Minus 1
+1265	MIT (market if touched)
+1266	Edit template…
+1267	No ATM
+1268	No ATM: entry order only
+1269	No account
+1270	No account: connect a futures feed.
+1271	No active orders.
+1272	No orders.
+1273	No templates.
+1274	No fills in this session.
+1275	No positions.
+1276	Nothing to close
+1277	Template names
+1278	New ATM
+1279	OCO with the next one
+1280	oco{0}
+1281	Each template must have a different name.
+1282	Order {0} in {1} ms · {2}
+1283	Futures order
+1284	Orders {0}
+1285	Open P&L
+1286	Closed P&L
+1287	Day P&L
+1288	Starts at a profit of (ticks)
+1289	Minimum move step (ticks)
+1290	Plus 1
+1291	Positions {0}
+1292	Positions and orders
+1293	Trigger price
+1294	Limit price
+1295	When profit reaches (ticks)
+1296	Visible size
+1297	Share %
+1298	Reverse
+1299	rejected
+1300	S×
+1301	=
+1302	Sell
+1303	Sell {0} {1} @ {2}
+1304	Sell at market {0}
+1305	Sell limit {0} @ {1}
+1306	Sell MIT {0} @ {1}
+1307	SELL MKT
+1308	Sell stop {0} @ {1}
+1309	Move the stop to entry + (ticks)
+1310	Status
+1311	Stop (market)
+1312	stop {0}
+1313	Stop limit
+1314	Stop loss (ticks from entry price, 0 = none)
+1315	=
+1316	Order history
+1317	stp {0}
+1318	STP LMT
+1319	Target {0} (ticks)
+1320	ATM template (stop, target, breakeven, trailing)
+1321	Saved ATM templates
+1322	ATM templates: stop and target placed automatically on fill
+1323	tick {0} = {1} $
+1324	Account type: FUNDED and LIVE accounts have orders blocked until you turn on the switch in the settings
+1325	Remove
+1326	trail
+1327	Trailing (ticks)
+1328	Stop trailing
+1329	Trailing stop
+1330	Fill or kill (FOK)
+1331	Use
+1332	Time in force
+1333	Market sell
+1334	Visible
+1335	partial
+1336	pending
+1337	working
+1338	live
+1339	Now
+1340	=
+1341	Alt+click
+1342	no account
+1343	No contract
+1344	SuperDOM
+1345	Close the contract's position and orders
+1346	limit
+1347	stop
+1348	Close
+1349	Save
+1350	=
+1351	=
+1352	Qty
+1353	Comm.
+1354	fill
+1355	{0}{1} Confirm?
+1356	⚠ LIVE ACCOUNT
+1357	Cancel
+1358	=
+1359	Balance
+1360	funded
+1361	Order not filled
+1362	EVALUATION
+1363	Bought
+1364	Sold
+1365	=
+1366	Kairos Futures
+1367	=
+1368	=
+1369	=
+1370	=
+1371	=
+1372	=
+1373	· always recorded
+1374	{0} {1} · {2} levels in the book · {3}{4} Click: include/exclude from the sum
+1375	＋ Market
+1376	Buys {0} · sells {1} in the visible window
+1377	Open
+1378	Best bid and best ask
+1379	Binance Futures
+1380	Binance Spot
+1381	Volume bubbles
+1382	Aggregated books
+1383	Current book (DOM)
+1384	Book within ±0.25%: {0} bid / {1} ask
+1385	=
+1386	=
+1387	=
+1388	Change market or add a venue
+1389	click to see it on the heatmap
+1390	Columns and panes
+1391	=
+1392	Cell detail
+1393	Events in the visible window ({0})
+1394	Filter (percentile)
+1395	Imb ±0.25%
+1396	Book imbalance
+1397	Heatmap settings
+1398	=
+1399	=
+1400	Pulled liquidity
+1401	Live
+1402	Levels where far more traded than the book showed
+1403	long liquidated
+1404	Show volume bubbles
+1405	Shows only orders that are large compared with the typical liquidity of the moment and hides the rest of the book
+1406	Show only bubbles above this volume percentile
+1407	New walls and current walls
+1408	Pulled walls (spoofing)
+1409	Ask wall
+1410	Bid wall
+1411	Hides liquidity below this percentage of the maximum
+1412	Large orders removed without being filled
+1413	Cell percentile that becomes the maximum color
+1414	Flat
+1415	Lower = small orders are visible too
+1416	Prices
+1417	Volume profile
+1418	Recorded even with the panel closed
+1419	Restore defaults
+1420	Pulled
+1421	Saturation
+1422	Automatic saturation
+1423	Follow real time (double-click the heatmap)
+1424	3D spheres
+1425	Smooth (blends the cells)
+1426	short liquidated
+1427	Single venues
+1428	Level threshold
+1429	Minimum threshold
+1430	Important levels only
+1431	Add this venue to the open ones (same symbol)
+1432	Shift price labels by the basis between perpetual and spot gold
+1433	=
+1434	=
+1435	=
+1436	On the chart
+1437	A level shows if it exceeds this multiple of the book's median liquidity at that moment
+1438	Volume on large bubbles
+1439	=
+1440	Δ view
+1441	Cumulative book
+1442	=
+1443	Liquidation
+1444	New wall
+1445	Pulled wall
+1446	Aggressive volume and CVD
+1447	Heatmap
+1448	Spread
+1449	Settings
+1450	{0} px
+1451	Size
+1452	Classic spectrum
+1453	Ice
+1454	Monochrome
+1455	Professional (blue)
+1456	Thermal
+1457	Gold
+1458	{0} buy · {1} sell
+1459	=
+1460	Book
+1461	Book now
+1462	Book imbalance within ±0.25%
+1463	Liquidity
+1464	Pulled liquidity: ask above, bid below
+1465	Rebuilding the full book: the heatmap fills from now on (always-on sources also have history).
+1466	Traded
+1467	Traded in view
+1468	Volume in view
+1469	Waiting for the book…
+1470	Waiting for book data…
+1471	DRAG TO ROTATE · WHEEL TO ZOOM · DOUBLE-CLICK TO RESET
+1472	=
+1473	=
+1474	=
+1475	=

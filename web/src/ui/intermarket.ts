@@ -5,6 +5,7 @@ import { align, analyzePair, sentiment, type PeerResult } from '../analysis/inte
 import type { SymbolInfo } from '../types';
 import { el, fmtNum } from '../util';
 import { symIcon } from './symicon';
+import { LOCALE } from '../i18n';
 
 export interface ImCtx {
   active: () => SymbolInfo | null;
@@ -164,7 +165,7 @@ function lineChart(cv: HTMLCanvasElement, t: number[], lines: Line[], o: { zero?
   const span = (t[n - 1] - t[0]) || 1, daily = span / Math.max(1, n) >= 86400_000 * 0.9;
   for (let k = 0; k < 5 && n > 1; k++) {
     const i = Math.round(((n - 1) * k) / 4), d = new Date(t[i]);
-    const s = daily || span > 20 * 86400_000 ? d.toLocaleDateString('it-IT', { day: '2-digit', month: 'short' }) : d.toLocaleString('it-IT', { day: '2-digit', hour: '2-digit', minute: '2-digit' });
+    const s = daily || span > 20 * 86400_000 ? d.toLocaleDateString(LOCALE, { day: '2-digit', month: 'short' }) : d.toLocaleString(LOCALE, { day: '2-digit', hour: '2-digit', minute: '2-digit' });
     g.fillText(s, Math.min(L + pw - 30, Math.max(L + 30, X(i))), H - 4);
   }
   for (const l of lines) {
@@ -178,7 +179,7 @@ function lineChart(cv: HTMLCanvasElement, t: number[], lines: Line[], o: { zero?
 }
 
 // -------------------------------------------------------------- scheda
-const TFS: [number, string][] = [[900, '15m'], [3600, '1h'], [14400, '4h'], [86400, '1g']];
+const TFS: [number, string][] = [[900, '15m'], [3600, '1h'], [14400, '4h'], [86400, '1D']];
 const NS = [250, 500, 1000];
 let overlay: HTMLElement | null = null;
 
@@ -293,7 +294,7 @@ export function openIntermarket(ctx: ImCtx, startKey?: string) {
       ...all().map((p, i) => {
         const dis = p.daily && tf !== 86400;
         return el('button', { class: 'im-chip' + (on.has(p.key) ? ' on' : '') + (dis ? ' dis' : ''), style: `--c:${COLS[i % COLS.length]}`,
-          title: dis ? `${p.why} · serie giornaliera: scegli il timeframe 1g` : p.why,
+          title: dis ? `${p.why} · serie giornaliera: scegli il timeframe 1D` : p.why,
           onclick: () => { if (dis) return; on.has(p.key) ? on.delete(p.key) : on.add(p.key); run(); } },
           el('span', { class: 'dot' }), p.name, el('span', { class: 'why' }, p.why));
       }), addBox());

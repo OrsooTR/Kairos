@@ -8,6 +8,7 @@ import { big, bigS, countdown, num, pct, sc } from './hud';
 import type { Cell, DrawCtx, IndDef, Input, Out, PlotSpec, TableSpec } from './plugin';
 import * as T from './ta';
 import * as NB from './newsbias';
+import { LOCALE } from '../i18n';
 
 const H = 3600_000, DAY = 86_400_000;
 const sel = (key: string, label: string, def: string, options: string[], group?: string, hint?: string): Input => ({ key, label, type: 'select', def, options, group, hint });
@@ -200,7 +201,7 @@ const cotDef: IndDef = {
       return [{ t: c.short, c: c.color, b: true }, big(v), { t: bigS(d), c: sc(th, d) }, { t: num(ix, 0), c: ix >= 100 - inp.ext ? th.up : ix <= inp.ext ? th.down : th.text, bar: ix / 100, barColor: 'rgba(63,169,245,.25)' }];
     });
     const mmN = rows.map(r => r.mm_long - r.mm_short);
-    return { title: `COT · ${new Date(L.t).toLocaleDateString('it-IT', { day: '2-digit', month: 'short' })}`, color: COT_CATS[0].color, head: ['', 'Netto', 'Δ sett.', `Indice ${inp.look}s`], rows: t,
+    return { title: `COT · ${new Date(L.t).toLocaleDateString(LOCALE, { day: '2-digit', month: 'short' })}`, color: COT_CATS[0].color, head: ['', 'Netto', 'Δ sett.', `Indice ${inp.look}s`], rows: t,
       foot: `z-score MM ${num(zScore(mmN, n - 1, 52), 2)} · prossimo report tra ${countdown(nextCotRelease() - Date.now())}` };
   },
 };
@@ -401,7 +402,7 @@ const calDef: IndDef = {
         if (e.t > now) bias = { t: `↑${NB.dirArrow(a.ifAbove)} ↓${NB.dirArrow(a.ifBelow)}`, c: dirC(a.ifAbove) };
         else { const v = ver.find(x => x.events.includes(a)); bias = v ? { t: `${NB.dirArrow(v.finalDir)} ${NB.dirWord(v.finalDir)}`, c: dirC(v.finalDir), b: true } : '—'; }
       }
-      return [new Date(e.t).toLocaleString('it-IT', { weekday: 'short', hour: '2-digit', minute: '2-digit' }), { t: e.country, c: colr, b: true }, { t: e.title, a: 'l' as const },
+      return [new Date(e.t).toLocaleString(LOCALE, { weekday: 'short', hour: '2-digit', minute: '2-digit' }), { t: e.country, c: colr, b: true }, { t: e.title, a: 'l' as const },
         e.actual ? { t: e.actual, b: true } : e.forecast ? { t: e.forecast, dim: true } : '—', bias,
         { t: e.t > now ? countdown(e.t - now) : 'uscito', c: e.t - now < 3600_000 && e.t > now ? th.warn : undefined }];
     });
@@ -479,7 +480,7 @@ const gexDef: IndDef = {
     const rows: Cell[][] = (out.extra.lv as any[]).filter(l => l.kind !== 'pos' && l.kind !== 'neg').sort((a, b) => b.p - a.p).map(l => [l.label, num(l.p, 1), { t: (l.p >= x ? '+' : '−') + num(Math.abs(l.p - x), 1), c: sc(th, l.p - x) }, pct((100 * (l.p - x)) / x, 2, true)]);
     const regime = g.flip_x ? (x > g.flip_x ? { t: 'Gamma positivo: movimenti frenati', c: th.up } : { t: 'Gamma negativo: movimenti amplificati', c: th.down }) : { t: '—' };
     return { title: 'Livelli opzioni (XAU)', color: th.warn, head: ['Livello', 'Prezzo', 'Dist. $', 'Dist. %'], rows: [...rows, [{ ...regime, b: true } as Cell, '', '', '']],
-      foot: `IV 30g ${pct((e30?.atm_iv ?? NaN) * 100, 1)}${o.source === 'occ' ? ' (GVZ)' : ''} · GEX ${bigS(g.total)} · ${String(o.source || '').toUpperCase()} ${new Date(o.t).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}` };
+      foot: `IV 30g ${pct((e30?.atm_iv ?? NaN) * 100, 1)}${o.source === 'occ' ? ' (GVZ)' : ''} · GEX ${bigS(g.total)} · ${String(o.source || '').toUpperCase()} ${new Date(o.t).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' })}` };
   },
 };
 

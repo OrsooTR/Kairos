@@ -37,6 +37,11 @@ import { currentAccount, fsel, fstore, fut, KIND_LABEL, LIVE_KINDS, setFillHook 
 import { flattenActive, futuresLines, futuresMenu, orderTicket, positionsPanel, sendOrder, superDom, type FutCtx } from './futures/panels';
 import { futuresGate } from './futures/gate';
 import type { CatRes } from './ui/symsearch';
+import { LOCALE } from './i18n';
+import { initI18n } from './i18n';
+
+// lingua e catalogo prima di costruire l'interfaccia
+await initI18n();
 
 /** Modalita' dell'app: mercati (predefinita) o Kairos Futures, con stato, pannelli e aspetto separati. */
 const QS = new URLSearchParams(location.search);
@@ -342,7 +347,7 @@ class App {
       el('div', { class: 'tb-sep' }), this.typeBtn,
       el('button', { class: 'tb-btn ind-btn', title: 'Indicatori: accendi, spegni, togli, rimetti (Ctrl+I) · tutti gli indicatori (/)', html: `${icon('ind')}Indicatori`, onclick: () => this.indicatorManager() }),
       el('div', { class: 'tb-sep' }),
-      ...([1, 2, 4] as const).map(n => el('button', { class: 'tb-btn grid-btn', 'data-n': n, title: `Griglia ${n} grafic${n === 1 ? 'o' : 'i'}`, html: icon('grid' + n), onclick: () => { this.state.grid = n; this.layoutCharts(); this.save(); } })),
+      ...([1, 2, 4] as const).map(n => el('button', { class: 'tb-btn grid-btn', 'data-n': n, title: n === 1 ? 'Griglia 1 grafico' : `Griglia ${n} grafici`, html: icon('grid' + n), onclick: () => { this.state.grid = n; this.layoutCharts(); this.save(); } })),
       el('button', { class: 'tb-btn', title: 'Screenshot (Ctrl+Shift+S)', html: icon('camera'), onclick: () => this.screenshot() }),
       el('button', { class: 'tb-btn', title: 'Layout e template', html: icon('layout'), onclick: (e: MouseEvent) => this.templateMenu(e) }),
       el('div', { class: 'tb-sep' }),
@@ -1143,7 +1148,7 @@ class App {
       hasD ? cell('Delta sessione', `${dl >= 0 ? '+' : ''}${fmtVol(dl)}`, '', dl >= 0 ? 'up' : 'down') : el('span'),
       basis !== undefined ? cell('Basis perp', fmtNum(basis, 3)) : el('span'),
       el('div', { class: 'flex1' }),
-      (() => { const ev = nextEvent(); return ev ? el('div', { class: 'qcell', title: `${ev.title} · ${new Date(ev.t).toLocaleString('it-IT')}${ev.forecast ? ' · atteso ' + ev.forecast : ''}`, style: 'cursor:pointer', onclick: () => this.openPanel('cal', true) },
+      (() => { const ev = nextEvent(); return ev ? el('div', { class: 'qcell', title: `${ev.title} · ${new Date(ev.t).toLocaleString(LOCALE)}${ev.forecast ? ' · atteso ' + ev.forecast : ''}`, style: 'cursor:pointer', onclick: () => this.openPanel('cal', true) },
         el('span', { class: 'k' }, 'Prossimo evento USD'), el('span', { class: 'v ' + (ev.t - Date.now() < 15 * 60_000 ? 'down' : '') }, `${ev.title.slice(0, 22)} · ${countdown(ev.t - Date.now())}`)) : el('span'); })(),
       cell('Feed', feed ? `${provider}${(feed.state || '').toUpperCase()}${feed.latency_ms != null && feed.state === 'live' ? ' ' + Math.round(feed.latency_ms) + 'MS' : ''}` : '—', '', feed?.state === 'live' ? 'up' : 'down'),
     );

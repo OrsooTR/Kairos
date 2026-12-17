@@ -1,0 +1,240 @@
+2196	Nessun segnale: scegli almeno un mercato.
+2197	p-value della causalità di Granger: sotto 0,05 i ritardi del mercato aiutano a prevedere la base
+2198	Palladio
+2199	petrolio di riferimento europeo
+2200	petrolio USA
+2201	Petrolio WTI
+2202	piattaforma concorrente
+2203	Platino
+2204	propensione al rischio
+2205	propensione al rischio (carry trade)
+2206	Quota dei movimenti della base spiegata dal mercato
+2207	Rame
+2208	REAL10Y
+2209	Rendimenti logaritmici su candele chiuse allineate per orario. Sentiment = media pesata dei segnali (divergenza, valore relativo con cointegrazione, anticipo con Granger, trend collegato), ridotta quando le relazioni sono deboli. È una lettura statistica del passato, non una previsione certa né un consiglio di investimento.
+2210	Rendimento reale 10 anni
+2211	rendimento reale USA: il costo opportunità di tenere oro
+2212	Rendimento recente della base non spiegato dal mercato, in σ
+2213	riserva alternativa al dollaro
+2214	riserva di valore alternativa
+2215	Ritardo con la correlazione più alta: + il mercato anticipa la base, − la segue
+2216	Russell 2000
+2217	Scegli un asset di base.
+2218	seconda crypto per capitalizzazione
+2219	Sensibilità: di quanto si muove la base per 1% del mercato
+2220	Sentiment intermarket
+2221	small cap
+2222	Solana
+2223	Solidità delle prove {0}% · {1} {2} · {3} barre
+2224	Spearman
+2225	Spread (z-score)
+2226	Spread {0} / {1} (z-score)
+2227	Spread z
+2228	strong
+2229	tassi
+2230	tassi USA
+2231	tassi USA e domanda di rifugio
+2232	tecnologici
+2233	tende a muoversi al contrario
+2234	Test di Engle-Granger sui log-prezzi: la coppia torna verso un equilibrio di lungo periodo?
+2235	Treasury 10 anni
+2236	Treasury lunghi (TLT)
+2237	USD{0}
+2238	valuta di un grande esportatore di materie prime
+2239	valuta europea gemella
+2240	valuta gemella
+2241	valuta legata al petrolio
+2242	ρ recente
+2243	azioni
+2244	+ Manuale
+2245	Aggiungi
+2246	aperto
+2247	apertura,chiusura,simbolo,direzione,quantita,entrata,uscita,stop,pl,r,sessione,tag,note
+2248	Carico il journal…
+2249	Chiusura
+2250	Eliminare questa voce del journal?
+2251	Filtra per simbolo, sessione, tag…
+2252	Fuori sessione
+2253	Journal non disponibile: {0}
+2254	Journal salvato
+2255	La curva compare dopo i primi trade chiusi.
+2256	Media vincita / perdita
+2257	Nessuno screenshot: Kairos lo cattura da solo alla chiusura dei trade OANDA se il grafico del simbolo è aperto.
+2258	Nuovo trade manuale
+2259	P/L (vuoto = calcolato)
+2260	P/L totale
+2261	Perché sei entrato, cosa è successo, cosa rifaresti…
+2262	R medio
+2263	Setup
+2264	Stop iniziale
+2265	Tag
+2266	Tag separati da virgola (es. breakout, ABS, NY open)
+2267	Voto esecuzione
+2268	Win
+2269	Elimina
+2270	Dir.
+2271	Entrata
+2272	Max drawdown
+2273	Profit factor
+2274	Q.tà
+2275	Uscita
+2276	Vincenti
+2277	Stop
+2278	Giorno
+2279	{0} eventi · {1} del totale
+2280	{0} eventi · {1} once
+2281	{0} eventi · long ${1} / short ${2}
+2282	{0} fa
+2283	{0} liquidazioni nelle ultime {1} ore
+2284	{0} minuti
+2285	{0} ore
+2286	1.5fr 1fr
+2287	1.6fr 1fr
+2288	3 giorni
+2289	Demo
+2290	Elenco
+2291	Elenco (le più recenti prime, {0} di {1}) · in evidenza il 5% più grande
+2292	liquidati {0}× più dell'altro lato
+2293	Liquidazioni nel tempo ($, intervalli di {0}) e prezzo di ogni evento
+2294	Liquidazioni reali: flussi forceOrder di Binance e allLiquidation di Bybit, registrati da Kairos su disco mentre è acceso. Mappa stimata: da ogni aumento di open interest si ipotizzano posizioni con leva 10×, 25×, 50×, 100×; un livello sparisce quando il prezzo lo raggiunge. È una stima, non un dato della venue.
+2295	list
+2296	Livelli con più liquidazioni
+2297	Long $
+2298	Long cumulati
+2299	Long da liquidare
+2300	Long liquidati
+2301	Long liquidato
+2302	Mappa stimata dei livelli
+2303	Mappa stimata: posizioni aperte con leva 10×–100× non ancora liquidate
+2304	Nel tempo
+2305	Nessuna liquidazione registrata in questa finestra. Kairos le registra mentre è acceso, dai flussi live di Binance e Bybit.
+2306	Once
+2307	Per prezzo
+2308	Per venue
+2309	perpetual XAUUSDT · eventi reali e livelli stimati
+2310	Peso stimato
+2311	Più grande
+2312	Profilo per prezzo: dove sono state liquidate le posizioni
+2313	quota del valore liquidato
+2314	Sbilanciamento
+2315	Short $
+2316	Short cumulati
+2317	Short da liquidare
+2318	Short liquidati
+2319	Short liquidato
+2320	Sopra il prezzo: stop degli short (spingono in su se toccati)
+2321	Sotto il prezzo: stop dei long (spingono in giù se toccati)
+2322	Totale liquidato
+2323	Ultima liquidazione
+2324	Ultima ora
+2325	Valore $
+2326	Valore liquidato cumulato per lato
+2327	time
+2328	solo
+2329	⧉ Stacca
+2330	Apri in una finestra separata (es. su un altro monitor)
+2331	Nessun risultato
+2332	panel={0}
+2333	sorted
+2334	wrap
+2335	compact
+2336	Nessun dato
+2337	{0} ore di tick da scaricare.
+2338	+BASIS
+2339	1. Apri un conto demo gratuito su oanda.com (bastano email e nome, nessun deposito).
+2340	2. Nel tuo profilo OANDA: Gestione accesso API → Genera token.
+2341	3. Incolla il token qui e premi Collega.
+2342	6E 6J 6B 6A 6C 6S 6N M6E M6A E7 J7 DX
+2343	Aggiungi alla watchlist…
+2344	Aggiungi simbolo
+2345	Alert
+2346	Alpaca · opzioni GLD con IV e greche (gratis)
+2347	Apri un simbolo
+2348	Attiva notifiche di Windows
+2349	attivo
+2350	Attraversa
+2351	Azioni ed ETF
+2352	Basis spot ← perpetual
+2353	Binance XAUUSDT perpetual
+2354	BTC MBT ETH MET
+2355	Bybit XAUUSDT perpetual
+2356	CL MCL QM NG QG RB HO BZ
+2357	closed
+2358	Collegato · conto {0} · {1}
+2359	connessione…
+2360	Conto {0} ({1}): XAUUSD ora arriva in streaming tick per tick.
+2361	Conto demo (practice)
+2362	Conto reale (live)
+2363	Cum
+2364	Demo simulato
+2365	Depth of market
+2366	disattivato
+2367	Download {0}/{1} ore · {2} tick
+2368	Download avviato
+2369	ES MES NQ MNQ YM MYM RTY M2K EMD NKD FDAX FESX
+2370	Feed e dati
+2371	Futures agricoli
+2372	Futures crypto
+2373	Futures su indici
+2374	Futures sui metalli
+2375	Futures sui tassi
+2376	Futures sull'energia
+2377	Futures sulle valute
+2378	GC MGC SI SIL HG MHG PL PA
+2379	Giorni indietro
+2380	Gratuito, senza account. Gli ultimi 10 giorni si scaricano da soli; qui puoi prenderne di più per backtest e timeframe in secondi.
+2381	Hai già tutto lo storico richiesto.
+2382	Il flusso ordini dei perpetual viene spostato di questa differenza sul grafico spot.
+2383	In archivio: {0} giorni ({1} → {2}), {3} MB
+2384	Incolla qui il token API di OANDA
+2385	Indici e macro
+2386	Lista vuota: aggiungi simboli con +
+2387	Messaggio (facoltativo)
+2388	Nessun book per questo simbolo. Il book reale dell'oro arriva dai perpetual XAUUSDT di Binance e Bybit.
+2389	Nessun tick Dukascopy in archivio
+2390	non attivo
+2391	Nuovo alert su {0} {1}
+2392	OANDA · tick XAUUSD in tempo reale (gratis)
+2393	OANDA collegato
+2394	OANDA non collegato
+2395	OANDA scollegato
+2396	other
+2397	Pausa
+2398	Questo simbolo ha solo quote. Apri XAUUSD spot (flusso dei perpetual) o XAUUSDT.
+2399	Riattiva
+2400	Ripeti ogni volta
+2401	ritardo medio {0} ms
+2402	Sale sopra
+2403	Scarica
+2404	scattato {0}
+2405	Scende sotto
+2406	Squilibrio del book: (bid - ask) / totale
+2407	Storico tick Dukascopy
+2408	Time & sales
+2409	Tutti i tick ricevuti vengono registrati in data/ticks: lo storico locale cresce da solo.
+2410	vs {0}
+2411	XAUUSD spot
+2412	XAUUSD torna su Swissquote + Dukascopy.
+2413	ZC ZS ZW ZM ZL KE LE HE GF
+2414	ZN ZB ZF ZT UB TN SR3 GE
+2415	demo
+2416	Aggiungi alla watchlist
+2417	Watchlist
+2418	Crypto
+2419	Forex
+2420	Materie prime
+2421	Collega OANDA
+2422	JetBrains Mono
+2423	"use strict"; {0} ;return typeof onBar === 'function' ? onBar : undefined;
+2424	+ Indicatore
+2425	+ Strategia
+2426	10.000 barre
+2427	20.000 barre
+2428	5.000 barre
+2429	Aggiunto al grafico attivo.
+2430	Backtest in corso…
+2431	Backtest su {0} barre in {1} ms. Le operazioni sono disegnate sul grafico.
+2432	Barre del grafico
+2433	bool
+2434	color
+2435	Commissione per unità

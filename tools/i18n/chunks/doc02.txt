@@ -1,0 +1,70 @@
+443	Le fonti di contesto hanno orari e granularità diversi dall'oro.
+444	le linee degli eventi, gli scenari prima dell'uscita e il verdetto con la freccia dopo l'uscita.
+445	le pile di imbalance e la difesa delle zone al ritorno del prezzo.
+446	le reazioni del prezzo sui livelli P, R e S del giorno.
+447	Le zone ad alto volume (HVN) attraggono e trattengono il prezzo; le zone a basso volume (LVN) vengono attraversate velocemente. Il POC è un magnete.
+448	le zone di assorbimento e se il prezzo le rispetta al ritorno.
+449	le zone dove il delta è forte ma il prezzo non si muove.
+450	le zone luminose ancora attive: sono gli obiettivi di liquidità più probabili.
+451	Leggi come cambia il posizionamento in opzioni giorno per giorno: GEX che passa negativo o skew che si inverte sono cambi di regime.
+452	Leggi soprattutto la pendenza: il cambio di colore o di direzione della HMA segnala la svolta del momentum di breve molto presto.
+453	Linea di trailing a k·ATR dal prezzo mediano che cambia lato quando la chiusura la attraversa. Verde sotto il prezzo in trend rialzista, rossa sopra in ribassista.
+454	Linee verticali sugli eventi macro con importanza, consenso, dato precedente ed effettivo. Ogni evento ha una regola: se un dato piu' alto rafforza la valuta (CPI, NFP, PMI, tassi) o la indebolisce (disoccupazione, richieste di sussidio), con un peso e una sorpresa tipica. La direzione viene poi tradotta per il simbolo del grafico: un USD forte spinge giu' l'oro, su USDJPY, giu' EURUSD; un'inflazione USA alta pesa su indici e crypto.
+455	Liquidazioni reali dei perpetual (Binance, Bybit) come cerchi sul grafico: verdi gli short liquidati, rossi i long.
+456	Livelli calcolati dal massimo, minimo e chiusura del giorno precedente (pivot classico, Fibonacci o Camarilla).
+457	Livelli derivati dalle opzioni su GLD convertiti in prezzo dell'oro: gamma flip, call wall, put wall, strike con più OI e max pain.
+458	lo squilibrio cambia lato
+459	Lo storico parte da quando Kairos è in uso.
+460	Market Profile a lettere (Time Price Opportunity): conta quante volte il prezzo è passato su ogni livello per sessione, con POC, value area e initial balance.
+461	massimi e minimi del mercato di contesto
+462	massimi e minimi dell'OBV
+463	massimi e minimi dell'open interest
+464	massimi e minimi della metrica
+465	massimi e minimi della serie
+466	massimi e minimi della volatilità implicita
+467	Massimo e minimo dei primi minuti della sessione scelta (opening range), con le estensioni.
+468	Massimo e minimo delle ultime N barre, con la linea mediana. È la definizione più pura di breakout.
+469	Massimo, minimo e chiusura del giorno e della settimana precedenti, prolungati sul grafico.
+470	Media a N periodi con due bande a ±k deviazioni standard del prezzo. L'ampiezza segue la volatilità: si allarga negli impulsi e si stringe nelle compressioni.
+471	Media aritmetica delle ultime N chiusure: ogni barra pesa uguale. Si sposta di una barra a ogni nuova candela, togliendo la più vecchia.
+472	Media con due bande a distanza percentuale fissa.
+473	Media esponenziale: pesa di più le barre recenti con un fattore 2/(N+1), quindi reagisce prima della SMA a parità di periodo.
+474	Media mobile pesata per il volume: le barre con più scambi pesano di più. Se il volume è uniforme coincide con la SMA.
+475	Media ponderata lineare: la barra più recente pesa N, la precedente N-1 e così via. Più reattiva della SMA, meno della HMA.
+476	Misura il momentum: il passaggio dello zero indica il cambio di direzione del movimento a N barre, gli estremi indicano accelerazioni.
+477	Misura il tempo, non il volume: integra con il profilo dei volumi.
+478	Misura l'ampiezza, non la direzione.
+479	Molto veloce e rumoroso: da solo genera troppi segnali. Usalo solo nella direzione del trend.
+480	Molto veloce: rimane sugli estremi nei trend.
+481	Money Flow Index: RSI calcolato sul flusso di denaro (prezzo tipico × volume). Va da 0 a 100.
+482	Mostra i singoli trade aggressivi più grandi (per percentile, quantità o controvalore), con cerchi proporzionali alla dimensione e colorati per lato.
+483	Mostra sotto il grafico l'andamento di un mercato di contesto (DXY, argento, tassi, GVZ…).
+484	Muri stabili fanno da supporto e resistenza; muri che spariscono all'arrivo del prezzo segnalano spoofing.
+485	nastro oltre il doppio della media
+486	Nei giorni con notizie nella prima ora il range è poco significativo.
+487	Nei mercati con gap o spike (news) l'ATR si gonfia e il canale diventa largo per diverse barre.
+488	Nelle giornate di trend lo z-score resta alto a lungo.
+489	Non dice la direzione del trend.
+490	Non ha limiti: valori di ±300 sono possibili nei movimenti violenti.
+491	Numero di trade per barra con la sua media: misura quanto è veloce il nastro.
+492	nuovo massimo o minimo di N barre
+493	Ogni media è in ritardo rispetto al prezzo: in laterale genera molti falsi incroci. Più il periodo è corto, più è reattiva e rumorosa.
+494	Oltre +100 o sotto −100 segnala movimenti fuori dalla norma: in trend sono continuazione, in range estremi da sfruttare al rientro.
+495	Oltre ±2 il prezzo è statisticamente esteso rispetto al valore della sessione: zona di prese di profitto o di mean reversion. Il ritorno verso 0 è l'obiettivo naturale.
+496	On Balance Volume: somma il volume nelle barre in rialzo e lo sottrae in quelle in ribasso.
+497	Open interest dei perpetual: numero di contratti aperti.
+498	Opera nella direzione del ventaglio ordinato e cerca ingressi sui ritorni verso le medie veloci. Il ventaglio che si apre dopo una compressione segnala l'inizio di una fase direzionale.
+499	Ottima per seguire impulsi e pullback: nei trend forti i ritracciamenti si fermano spesso sulla EMA 21 o 50. Usala come trailing di riferimento per gestire posizioni.
+500	Parabolic SAR di Wilder: punti che accelerano verso il prezzo con un fattore che cresce a ogni nuovo estremo. Quando il prezzo li tocca si ribaltano.
+501	Parametri nati per il giornaliero: sull'intraday vanno adattati. Dentro la nuvola il mercato è indeciso.
+502	passaggio dello zero
+503	passaggio sopra o sotto 1
+504	Pendenza della retta di regressione lineare delle ultime N chiusure, per barra.
+505	Pendenza positiva e crescente = trend rialzista che accelera; il passaggio dello zero indica il cambio di direzione statistico.
+506	Per ogni prezzo ai primi livelli del book confronta il volume eseguito contro quel livello (trade aggressivi) con la quantità massima mostrata nella finestra di tempo. Se il livello resta in piedi e l'eseguito supera di molte volte il mostrato, c'è un ordine nascosto che si ricarica.
+507	Per sistemi di trend reattivi su timeframe intraday, come linea di trailing stop o di conferma del breakout.
+508	picchi e minimi di volatilità
+509	POC e value area sull'intervallo visibile: il prezzo rallenta sui picchi e accelera nei vuoti.
+510	POC, VAH e VAL di ciascuna sessione e i naked POC ancora aperti.
+511	Posizionamento dei fondi agli estremi storici (COT index vicino a 0 o 100) segnala mercati affollati; i produttori fanno da controparte.
+512	Posizione della chiusura nel range delle ultime N barre (%K) con la sua media (%D). Va da 0 a 100.

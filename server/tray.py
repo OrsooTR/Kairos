@@ -8,6 +8,8 @@ from __future__ import annotations
 import sys
 import threading
 
+from .i18n import tr
+
 if sys.platform == "win32":
     import ctypes
     from ctypes import wintypes as W
@@ -148,9 +150,9 @@ class Tray:
 
     def _menu(self) -> None:
         m = user32.CreatePopupMenu()
-        user32.AppendMenuW(m, MF_STRING, ID_OPEN, "Apri Kairos")
+        user32.AppendMenuW(m, MF_STRING, ID_OPEN, tr("Apri la finestra di Kairos"))
         user32.AppendMenuW(m, MF_SEPARATOR, 0, None)
-        user32.AppendMenuW(m, MF_STRING, ID_QUIT, "Spegni Kairos")
+        user32.AppendMenuW(m, MF_STRING, ID_QUIT, tr("Spegni Kairos"))
         pt = W.POINT()
         user32.GetCursorPos(ctypes.byref(pt))
         user32.SetForegroundWindow(self.hwnd)

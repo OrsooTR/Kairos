@@ -16,6 +16,7 @@ import uuid
 from pathlib import Path
 
 import httpx
+from .i18n import tr
 
 
 class Alerts:
@@ -163,7 +164,7 @@ class Alerts:
                 await asyncio.sleep(0.5)
                 while self._pending:
                     a = self._pending.pop(0)
-                    body = self.describe(a) + (f" · {a['msg']}" if a.get("msg") else "")
+                    body = tr(self.describe(a)) + (f" · {a['msg']}" if a.get("msg") else "")
                     for fn in self.notifiers:
                         try:
                             fn("Kairos alert", body)
@@ -172,7 +173,7 @@ class Alerts:
                     tok, chat = self.telegram.get("bot_token"), self.telegram.get("chat_id")
                     if not tok or not chat:
                         continue
-                    text = "Kairos alert " + self.describe(a)
+                    text = "Kairos alert " + tr(self.describe(a))
                     if a.get("msg"):
                         text += f"\n{a['msg']}"
                     try:

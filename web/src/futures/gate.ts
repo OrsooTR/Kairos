@@ -30,7 +30,7 @@ export async function futuresGate(root: HTMLElement, back: () => void): Promise<
     const check = () => {
       const saved = fstore.snap.saved || [];
       const pend = saved.filter(c => (fstore.snap.conns.find(x => x.id === c.id)?.state || 'off') === 'connecting').length;
-      waiting.textContent = pend ? `Ricollego ${pend} connession${pend > 1 ? 'i' : 'e'} salvat${pend > 1 ? 'e' : 'a'}…` : '';
+      waiting.textContent = pend ? (pend > 1 ? `Ricollego ${pend} connessioni salvate…` : 'Ricollego la connessione salvata…') : '';
       if (fstore.live.length) { off(); clearInterval(t); resolve(); }
     };
     const off = fstore.on(check);

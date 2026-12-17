@@ -5,6 +5,7 @@ import type { DrawCtx, IndDef, Input, Out } from './plugin';
 import { EXTRA_INDICATORS } from './indicators2';
 import { FUT_INDICATORS } from './indicators_fut';
 import * as T from './ta';
+import { LOCALE } from '../i18n';
 
 const color = (def: string, label = 'Colore'): Input => ({ key: 'color', label, type: 'color', def });
 const len = (def: number, key = 'len', label = 'Periodo'): Input => ({ key, label, type: 'int', def, min: 1, max: 2000 });
@@ -456,7 +457,7 @@ export const INDICATORS: IndDef[] = [
     table: (out, _inp, chart) => {
       const list = out.extra.list as any[], th = chart.theme, now = Date.now();
       const win = (h: number) => { const r = list.filter(x => x.t > now - h * 3600_000); const b = r.filter(x => x.s > 0).reduce((a, x) => a + x.q, 0), s = r.filter(x => x.s < 0).reduce((a, x) => a + x.q, 0); return [`${h}h`, { t: fmtVol(b), c: th.up }, { t: fmtVol(s), c: th.down }, { t: (b - s >= 0 ? '+' : '−') + fmtVol(Math.abs(b - s)), c: b >= s ? th.up : th.down }, String(r.length)]; };
-      const top = [...list].sort((a, b) => b.q - a.q).slice(0, 3).map(x => [new Date(x.t).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', second: '2-digit' }), { t: x.s > 0 ? 'Acquisto' : 'Vendita', c: x.s > 0 ? th.up : th.down }, x.p.toFixed(2), { t: fmtVol(x.q), b: true }, '']);
+      const top = [...list].sort((a, b) => b.q - a.q).slice(0, 3).map(x => [new Date(x.t).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', second: '2-digit' }), { t: x.s > 0 ? 'Acquisto' : 'Vendita', c: x.s > 0 ? th.up : th.down }, x.p.toFixed(2), { t: fmtVol(x.q), b: true }, '']);
       return { title: `Big trades · soglia ${fmtVol(out.extra.min)}`, color: th.warn, head: ['', 'Acquisti', 'Vendite', 'Netto', 'N.'], rows: [win(1), win(4), win(24), [{ t: 'Più grandi', dim: true }, '', '', '', ''], ...top] as any };
     },
   },

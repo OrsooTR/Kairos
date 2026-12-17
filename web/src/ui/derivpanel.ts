@@ -4,6 +4,7 @@ import { big, bigS, countdown, num, pct } from '../chart/hud';
 import * as data from '../data';
 import { el } from '../util';
 import { bigWindow, box, C, card, dataTable, gauge, grid, onDataChange, Plot, tabBar } from './panelkit';
+import { LOCALE } from '../i18n';
 
 const PERIODS: [string, string, number][] = [['5m', '5 min', 300], ['15m', '15 min', 900], ['1h', '1 ora', 3600], ['4h', '4 ore', 14400], ['1d', '1 giorno', 86400]];
 const VEN = { binance: { label: 'Binance', color: '#F0B90B' }, bybit: { label: 'Bybit', color: '#3FA9F5' } } as const;
@@ -40,13 +41,13 @@ export function derivPanel() {
     const tkB = tk1h.reduce((a, x) => a + x[1], 0), tkS = tk1h.reduce((a, x) => a + x[2], 0);
     const basis = B && B.mark && B.index ? B.mark - B.index : NaN;
     const reg24 = oiRegime(pxCh(24), oiCh(24));
-    w.stamp.textContent = tk.length ? `aggiornato alle ${new Date(data.derivTickers()!.t).toLocaleTimeString('it-IT')}` : 'in attesa dei dati';
+    w.stamp.textContent = tk.length ? `aggiornato alle ${new Date(data.derivTickers()!.t).toLocaleTimeString(LOCALE)}` : 'in attesa dei dati';
     w.cards.replaceChildren(
       card('Perpetual Binance', B?.last ? num(B.last, 2) : '—', B?.chg24 != null ? `${pct(B.chg24, 2, true)} in 24 ore` : '', B?.chg24 != null ? (B.chg24 >= 0 ? C.up : C.down) : ''),
       card('Basis mark − index', isFinite(basis) ? (basis >= 0 ? '+' : '') + num(basis, 2) : '—', isFinite(basis) && B?.index ? `${num((basis / B.index) * 10000, 1)} punti base sul sottostante` : ''),
       card('Funding Binance', B?.funding != null ? pct(B.funding * 100, 4, true) : '—', `${pct(ann(B?.funding), 1, true)} annuo`, B?.funding != null ? (B.funding >= 0 ? C.up : C.down) : ''),
       card('Funding Bybit', Y?.funding != null ? pct(Y.funding * 100, 4, true) : '—', `${pct(ann(Y?.funding), 1, true)} annuo`, Y?.funding != null ? (Y.funding >= 0 ? C.up : C.down) : ''),
-      card('Prossimo funding', isFinite(nextF) ? countdown(nextF - now) : '—', isFinite(nextF) ? new Date(nextF).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : ''),
+      card('Prossimo funding', isFinite(nextF) ? countdown(nextF - now) : '—', isFinite(nextF) ? new Date(nextF).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' }) : ''),
       card('Open interest totale', oiTot ? '$' + big(oiTot) : '—', `ΔOI ${pct(oiCh(1), 2, true)} 1h · ${pct(oiCh(4), 2, true)} 4h · ${pct(oiCh(24), 2, true)} 24h`),
       card('Regime 24 ore', reg24.label, reg24.desc, reg24.color),
       card('Long / short conti', num(lsLast, 2), `percentile ${num(lsPct, 0)} · taker 1h ${tkS ? num(tkB / tkS, 2) : '—'}`, '', gauge(lsPct, 15, 85)),

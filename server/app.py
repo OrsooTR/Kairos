@@ -26,6 +26,7 @@ import webbrowser
 from pathlib import Path
 
 from .config import DATA_DIR, ROOT, load_config
+from .i18n import tr
 from .main import APP_VERSION, _log_to_file_if_windowless, create_app, open_window
 
 ICON = ROOT / "launcher" / "kairos.ico"
@@ -369,7 +370,7 @@ def main() -> None:
             window.hide()
             if not state["hinted"]:
                 state["hinted"] = True
-                tray.notify("Kairos è ancora attivo", "Alert e registrazione continuano. Riaprilo dall'icona vicino all'orologio, oppure spegnilo dal suo menu.")
+                tray.notify(tr("Kairos è ancora attivo"), tr("Alert e registrazione continuano. Riaprilo dall'icona vicino all'orologio, oppure spegnilo dal suo menu."))
             return False
         return True
 

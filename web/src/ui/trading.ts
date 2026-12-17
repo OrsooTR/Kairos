@@ -173,7 +173,7 @@ export function tradingPanel(ctx: TradeCtx): Panel {
           el('div', { class: 'row2' }, el('label', { class: 'field' }, el('span', {}, `Quantità (${/^X(AU|AG)/.test(sym) ? 'once' : sym.startsWith('STK:') ? 'azioni' : 'unità'})`), units), el('label', { class: 'field' }, el('span', {}, 'Tipo'), type)),
           presets, price, dist, el('div', { class: 'row2' }, sl, tp),
           el('div', { class: 'row2' }, sellB, buyB), spreadEl,
-          mine.length ? el('button', { class: 'btn sm', onclick: () => { if (confirm(`Chiudere ${mine.length} posizion${mine.length > 1 ? 'i' : 'e'} su ${sym.replace('STK:', '')} a mercato?`)) mine.forEach(t => trade.close(t.id)); } }, `Chiudi tutto su ${sym.replace('STK:', '')}`) : el('span'),
+          mine.length ? el('button', { class: 'btn sm', onclick: () => { if (confirm((mine.length > 1 ? `Chiudere ${mine.length} posizioni su ${sym.replace('STK:', '')} a mercato?` : `Chiudere la posizione su ${sym.replace('STK:', '')} a mercato?`))) mine.forEach(t => trade.close(t.id)); } }, `Chiudi tutto su ${sym.replace('STK:', '')}`) : el('span'),
           el('div', { class: 'muted', style: 'font-size:10.5px' }, 'Esecuzione con un clic (si cambia in Impostazioni → Trading). Sul grafico: tasto destro per ordini limit/stop al prezzo; trascina stop, target e ordini; ✕ per annullare.')),
       el('div', { class: 'list-cat' }, `Posizioni aperte (${trades.length})`), ...(trades.length ? trades : [el('div', { class: 'form muted' }, 'Nessuna')]),
       el('div', { class: 'list-cat' }, `Ordini pendenti (${orders.length})`), ...(orders.length ? orders : [el('div', { class: 'form muted' }, 'Nessuno')]),

@@ -1,0 +1,4 @@
+2870	Weakly bullish
+2871	Strongly bullish
+2872	Weakly bearish
+2873	Strongly bearish

@@ -2,6 +2,7 @@
 import { api } from '../api';
 import { el, fmtNum } from '../util';
 import { closeModals, detachHead, modal, toast } from './overlays';
+import { LOCALE } from '../i18n';
 
 export interface JEntry {
   id: string; source: string; sym: string; side: 'long' | 'short'; units: number; entry: number; exit: number | null;
@@ -10,7 +11,7 @@ export interface JEntry {
 }
 
 const WD = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
-const dt = (t: number | null) => (t ? new Date(t).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—');
+const dt = (t: number | null) => (t ? new Date(t).toLocaleString(LOCALE, { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—');
 const dur = (s?: number) => (s === undefined ? '—' : s < 3600 ? `${Math.round(s / 60)}m` : s < 86400 ? `${fmtNum(s / 3600, 1)}h` : `${fmtNum(s / 86400, 1)}g`);
 
 function stats(xs: JEntry[]) {

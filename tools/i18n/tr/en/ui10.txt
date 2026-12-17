@@ -1,0 +1,194 @@
+2676	Bonds
+2677	Perpetuals
+2678	Favorites
+2679	Recent
+2680	choose ·
+2681	Requires Alpaca (free paper account): connect it in the Data sources panel.
+2682	Requires OANDA (free demo account): connect it in the Data sources panel.
+2683	Tab
+2684	Real time
+2685	Remove from favorites
+2686	watchlist ·
+2687	All
+2688	· SL {0}
+2689	· TP {0}
+2690	{0} at market sent
+2691	{0} of position {1} at {2}
+2692	at market
+2693	Market
+2694	Open the chart of a forex pair, spot gold/silver or a US stock.
+2695	Open the spot XAUUSD chart (or a currency pair) to trade.
+2696	Open the broker settings
+2697	Buy {0} {1} at {2}
+2698	=
+2699	Close the {0} position of {1} at market?
+2700	Close the position at market?
+2701	Close everything on {0}
+2702	Live account connected: for safety Kairos only trades on demo and paper. Unlock it in Settings → Trading → "Orders on live accounts".
+2703	DEMO / PAPER
+2704	Equity
+2705	One-click execution (change it in Settings → Trading). On the chart: right-click for limit/stop orders at the price; drag stop, target and orders; ✕ to cancel.
+2706	Enter the price of the limit or stop order.
+2707	Interactive Brokers not connected: open TWS or IB Gateway and connect it in Settings → Feeds and brokers.
+2708	Limit
+2709	Price missing
+2710	ounces
+2711	Operation failed
+2712	Order {0} {1} placed
+2713	Order canceled
+2714	Order moved
+2715	Pending orders ({0})
+2716	Open P/L
+2717	To trade from the chart connect an OANDA account (the demo is free) or choose Interactive Brokers in Settings → Feeds and brokers.
+2718	Position closed
+2719	Open positions ({0})
+2720	Quantity ({0})
+2721	Sell {0} {1} at {2}
+2722	SL {0} · {1}
+2723	SL {0} · TP {1}
+2724	SL {0} · TP {1} ·
+2725	SL order {0}
+2726	SL/TP as distance
+2727	SL/TP as price
+2728	spot
+2729	spread {0}
+2730	Stop (distance)
+2731	Stop and target as price or as distance from entry
+2732	Stop loss
+2733	Stop loss updated
+2734	Stop loss removed
+2735	Take profit
+2736	Take profit updated
+2737	Take profit removed
+2738	Target (distance)
+2739	TP {0} · +{1}
+2740	TP order {0}
+2741	units
+2742	Waiting for data…
+2743	Drag to rotate · wheel to zoom · double-click to reset
+2744	{0} · {1} days · GLD price {2} = XAU {3}
+2745	{0}% calls
+2746	=
+2747	Alpaca (indicative quotes, IV and greeks)
+2748	Axis in % from price
+2749	Axis in XAU $
+2750	BF 25Δ
+2751	25Δ butterfly
+2752	Call
+2753	calls more expensive: upside is being paid for
+2754	call wall
+2755	Call wall / Put wall
+2756	Chain
+2757	Chain unavailable.
+2758	CBOE (~15 min delay)
+2759	=
+2760	Charm
+2761	Charm exposure: delta that changes every day as time passes · total {0} $
+2762	Connect Alpaca to get them
+2763	With an Alpaca paper account (free) Kairos downloads the full GLD chain with IV and greeks. Without it, it uses the official OCC open interest.
+2764	Contracts with high volume relative to open interest (≥ 0.5×), sorted by traded premium
+2765	from 30-day ATM IV
+2766	Options data unavailable
+2767	Open delta
+2768	open delta {0} $ · vanna {1}
+2769	Delta exposure (DEX) by strike · total {0} $
+2770	Distance %
+2771	Distance $
+2772	Distance from price
+2773	within {0} (1σ, in XAU $)
+2774	Greek exposures
+2775	=
+2776	=
+2777	Unusual flows
+2778	source {0} · {1}
+2779	Sources tried: {0}
+2780	3D gamma
+2781	Market maker gamma by strike and expiry (in $ per 1% move). Cyan columns = positive gamma (dampens price), magenta = negative (pushes it). First 12 expiries within 90 days.
+2782	Gamma exposure by strike · total {0} $ per 1%
+2783	Total gamma exposure and put/call ratio
+2784	GEX · DEX
+2785	Total GEX
+2786	Total GEX if price were at… (gamma zero where it crosses 0)
+2787	Days to expiry
+2788	Price is above gamma zero: market makers are long gamma and hedge by buying dips and selling rallies. Expect compressed volatility and a pull toward the heaviest strikes.
+2789	Price is below gamma zero: market makers are short gamma and hedge in the direction of the move. Expect wider moves and accelerations.
+2790	IV %
+2791	ATM IV
+2792	25Δ call IV
+2793	25Δ put IV
+2794	IV rank {0} · percentile {1}
+2795	Key levels
+2796	Key levels in XAUUSD prices
+2797	Level history builds up while Kairos is running: about one point every 10 minutes while options are being viewed. Points saved so far: {0}.
+2798	Max pain {0}
+2799	Max pain 30d
+2800	Max pain XAU
+2801	Metrics by expiry
+2802	XAU expected move
+2803	Expected move
+2804	Expected move today +1σ
+2805	Expected move today −1σ
+2806	Expected move this week +1σ
+2807	Expected move this week −1σ
+2808	OCC (open interest only, IV from GVZ)
+2809	Call OI
+2810	Put OI
+2811	Maximum open interest
+2812	Open interest by strike (calls above, puts below), expiries within 90 days
+2813	GLD options converted to XAUUSD
+2814	Options on the GLD ETF · source: {0}, {1} contracts. Prices converted to XAUUSD with the gold/GLD ratio at the same moment ({2}). Exposures use the call + / put − convention. GVZ: CBOE index from FRED.
+2815	Data now comes from the OCC: official open interest only, with GVZ volatility the same for every strike. Key levels, exposures and 3D gamma work; chain, flows, smile and surface don't.
+2816	P/C OI
+2817	P/C vol
+2818	Premium $
+2819	Call premium
+2820	Unusual premium by expiry (days)
+2821	Put premium
+2822	Premium on unusual contracts: calls ${0} · puts ${1} ·
+2823	price at which option sellers pay the least
+2824	Price and options levels over time
+2825	price above: positive gamma
+2826	price below: negative gamma
+2827	3D volume profile
+2828	Put
+2829	puts more expensive: protection is being paid for
+2830	put wall
+2831	Put/Call OI
+2832	This view needs option prices
+2833	10Δ risk reversal
+2834	RR 10Δ
+2835	Expiry
+2836	expiry {0} ({1}d)
+2837	monthly expiry
+2838	Expiries and skew
+2839	Downloading the GLD option chain from CBOE…
+2840	25Δ skew (RR)
+2841	Skew by expiry (volatility points): above zero calls cost more than puts
+2842	=
+2843	Smile
+2844	Volatility smile: IV % by strike in XAU $, one curve per expiry
+2845	History
+2846	FRED history
+2847	Strike
+2848	Strike (XAU)
+2849	strike with the most open contracts: magnet
+2850	strike with the most call / put gamma
+2851	strike with the most call gamma: resistance
+2852	strike with the most put gamma: support
+2853	GLD strike
+2854	3D IV surface
+2855	=
+2856	=
+2857	Implied volatility term structure
+2858	Vanna
+2859	Vanna exposure: delta to hedge if IV rises 1 point · total {0} $
+2860	Gold volatility and options
+2861	30d implied volatility
+2862	Implied volatility and skew over time
+2863	Implied volatility by strike price and expiry. High wings = market paying for the tails; slope to the right = upside more expensive.
+2864	Call volume
+2865	Today's volume by strike
+2866	P/C volume {0} · max pain {1}
+2867	Put volume
+2868	Volume by price and by day of the active chart{0}: ridges are accepted levels, valleys rejected ones.
+2869	=

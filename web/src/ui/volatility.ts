@@ -7,6 +7,7 @@ import { el, fmtNum, fmtVol } from '../util';
 import { bigWindow, box, C, card, dataTable, gauge, grid, Plot, tabBar } from './panelkit';
 import { Surface3D } from './view3d';
 import { alpacaBox } from './alpaca';
+import { LOCALE } from '../i18n';
 
 export interface OptData {
   ok: boolean; error?: string; t: number; spot: number; ratio: number | null; xau: number | null; sym: string;
@@ -107,7 +108,7 @@ export function volatilityWindow(chart: () => { bars: Bar[]; sym: any } | null) 
       const c = chart(); const grd = c ? volumeGrid(c.bars, 15, 48) : null;
       view.append(el('div', { class: 'vol-opts' }, el('span', { class: 'muted' }, `Volumi per prezzo e per giorno del grafico attivo${c?.sym ? ' (' + c.sym.name + ')' : ''}: le creste sono i livelli accettati, le valli quelli rifiutati.`)));
       s3d = new Surface3D(view);
-      if (grd) s3d.set({ x: grd.x, y: grd.y, z: grd.z, xLabel: 'Prezzo', yLabel: 'Giorno', zLabel: 'Volume', xFmt: v => fmtNum(v, 0), yFmt: v => new Date(v).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' }), zFmt: v => fmtVol(v) });
+      if (grd) s3d.set({ x: grd.x, y: grd.y, z: grd.z, xLabel: 'Prezzo', yLabel: 'Giorno', zLabel: 'Volume', xFmt: v => fmtNum(v, 0), yFmt: v => new Date(v).toLocaleDateString(LOCALE, { day: '2-digit', month: '2-digit' }), zFmt: v => fmtVol(v) });
       return;
     }
     if (tab === 'hist') { drawHist(); return; }
@@ -261,7 +262,7 @@ export function volatilityWindow(chart: () => { bars: Bar[]; sym: any } | null) 
     drawCards(); if (!s3d) drawView();
     const SRC: Record<string, string> = { alpaca: 'Alpaca (quotazioni indicative, IV e greche)', cboe: 'CBOE (ritardo ~15 min)', occ: 'OCC (solo open interest, IV dal GVZ)' };
     const src = (o as any)?.source as string | undefined;
-    w.stamp.textContent = o?.ok ? `fonte ${src ? src.toUpperCase() : '—'} · ${new Date(o.t).toLocaleTimeString('it-IT')}` : '';
+    w.stamp.textContent = o?.ok ? `fonte ${src ? src.toUpperCase() : '—'} · ${new Date(o.t).toLocaleTimeString(LOCALE)}` : '';
     w.foot.textContent = o?.ok ? `Opzioni sull'ETF GLD · fonte: ${src ? SRC[src] || src : '—'}, ${o.totals.n} contratti. Prezzi convertiti in XAUUSD con il rapporto oro/GLD dello stesso istante (${o.ratio ? fmtNum(o.ratio, 3) : '—'}). Esposizioni con la convenzione call + / put −. GVZ: indice CBOE da FRED.` : '';
   };
   tabBar(w.tabs, [['keys', 'Livelli chiave'], ['chain', 'Catena'], ['expo', 'Esposizioni greche'], ['flow', 'Flussi insoliti'], ['term', 'Scadenze e skew'], ['smile', 'Smile'], ['surface', 'Superficie IV 3D'], ['gex3d', 'Gamma 3D'], ['vp3d', 'Profilo volumi 3D'], ['hist', 'Storico']],

@@ -1,0 +1,240 @@
+0	{0}: price {1} crossed the trendline
+1	{0}: price {1} touched {2}
+2	enables the developer tools (F12)
+3	Alerts and recording keep running. Reopen it from the icon next to the clock, or shut it down from its menu.
+4	Kairos is still running
+5	adds the simulated feed
+6	invalid image
+7	Macro and volatility
+8	exchangeInfo unavailable: {0}
+9	Spot silver
+10	US Dollar / Swedish Krona
+11	US Dollar / Canadian Dollar
+12	US Dollar / Swiss Franc
+13	US Dollar / Yen
+14	Euro / US Dollar
+15	US 10-year real yield, TIPS (daily, FRED)
+16	US 10-year Treasury yield (daily, FRED)
+17	British Pound / US Dollar
+18	Gold 30-day implied volatility, CBOE GVZ index (daily, FRED)
+19	Swissquote unreachable
+20	{0} symbols available · none open
+21	Gold (tokenized)
+22	simulated data
+23	Simulated perpetual with trades and book
+24	{0} / US Dollar
+25	{0} instruments available · none open
+26	Hong Kong Dollar
+27	Singapore Dollar
+28	US Dollar
+29	Australian Dollar
+30	Canadian Dollar
+31	New Zealand Dollar
+32	error {0}: {1}
+33	no account found for this token
+34	invalid or expired token (401)
+35	OANDA {0} · account {1}
+36	Public Swissquote · ~1 update per second (connect OANDA for ticks)
+37	{0} stocks available · none open
+38	connect Alpaca (free) for US stocks and ETFs
+39	cancel not supported
+40	modify not supported
+41	this connection cannot send orders
+42	Simulated data to try Kairos Futures (demo mode only).
+43	Made-up prices: this is not the real market.
+44	DTC login rejected
+45	closed by Kairos
+46	Data and orders from the Sierra Chart DTC server: Denali, Teton, Rithmic or CQG configured in Sierra.
+47	disconnected from the DTC server
+48	DTC not connected
+49	In Sierra Chart: Global Settings → SC Server Settings → enable the DTC Protocol Server with JSON encoding. Sierra must stay open.
+50	no login response from the DTC server
+51	Data and orders port
+52	data request rejected
+53	unexpected DTC response to the encoding request
+54	history rejected
+55	no futures feed connected
+56	contract {0} not resolved on IB
+57	data not subscribed: {0}
+58	In TWS: File → Global Configuration → API → Settings → enable 'Enable ActiveX and Socket Clients' and untick 'Read-Only API' to send orders. TWS or Gateway must stay open.
+59	Book levels
+60	maximum number of simultaneous L2 books reached
+61	order not found on IB
+62	TWS or IB Gateway is not answering on port {0}: open it and enable the API (Global Configuration → API → Settings)
+63	TWS or IB Gateway on your PC: futures from every exchange with L2 book and orders.
+64	the ib_async package is missing: update Kairos from the launcher
+65	{0} is a live/funded account: orders are blocked until you turn on 'Orders on live accounts' in the Kairos Futures settings
+66	{0}: order confirmation not received, checking the status with the broker
+67	{0}: connection not active, order not sent
+68	{0}: search failed ({1})
+69	{0}: subscription failed ({1})
+70	ATM not applied: the order closes (or reduces) the open position
+71	bracket incomplete: {0}. The position stays open, check stop and target.
+72	native close failed ({0}), closing at market
+73	confirmation not received ({0}): check the account
+74	account connection not active
+75	connection not active
+76	connection not found
+77	account not found
+78	account or contract not found
+79	Kairos simulated account on the feed's real data
+80	contract {0} not available on the active connections
+81	internal error: {0}: {1}
+82	account {0} is not enabled for trading
+83	the server did not answer in time: check address, network and credentials
+84	invalid side
+85	daily loss limit reached ({0} $ of {1} $): new entries blocked
+86	no price available
+87	no position to reverse
+88	order triggered but rejected: {0}
+89	order no longer active
+90	Order rejected: {0}
+91	position closed
+92	price not yet available for the trailing stop
+93	quantity {0} above the per-order maximum ({1}); change it in the settings if needed
+94	invalid quantity
+95	trigger price required
+96	limit price required
+97	trailing distance required
+98	stop {0} at {1} is already {2} the price ({3}): use a limit
+99	stop filled
+100	stop not reduced: {0}
+101	stop not moved: {0}
+102	invalid order type: {0}
+103	unknown connection type: {0}
+104	invalid value for {0}
+105	Soybean meal
+106	Micro Silver
+107	Micro Gold
+108	Soybean oil
+109	1-ounce Gold
+110	ProjectX login failed: check username and API key
+111	API key (Settings → ProjectX API)
+112	ProjectX error {0}
+113	account hub
+114	market data hub
+115	The ProjectX API subscription is required: generate the key in your prop's platform (TopstepX: Settings → API).
+116	ProjectX session expired or invalid key
+117	account subscription: {0}
+118	Topstep and the props on the ProjectX platform. Real-time data with book and orders.
+119	another session with the same key took the data: reconnecting
+120	Accounts on Tradovate too: choose based on the platform TradeDay gave you.
+121	PRO+ live accounts: system listed in the prop's email.
+122	Rithmic accounts: username and password from the Apex email. Tradovate accounts: use Tradovate.
+123	API addresses in the API section of your prop's platform.
+124	Interactive Brokers (personal account)
+125	NinjaTrader / Tradovate (personal account)
+126	Your prop's ProjectX platform: copy the API addresses from your account's API page.
+127	Requires CQG to authorize the application: coming soon. Meanwhile it works through Sierra Chart (DTC).
+128	If the account is on ProjectX enter the prop's API addresses; if it is on Rithmic use Rithmic.
+129	Rithmic or Tradovate depending on the plan you chose.
+130	Rithmic login failed: {0}
+131	Apex, MyFundedFutures, Bulenox, TradeDay and the other props and brokers on Rithmic. Full book and orders.
+132	the async_rithmic package is missing: update Kairos from the launcher
+133	invalid system name. Systems available on this gateway: {0}
+134	rejected by the exchange
+135	Rithmic rejected the login ({0}). If the problem is the app name, you need the one registered with Rithmic.
+136	Use the Rithmic credentials your prop or broker gave you (the same as R|Trader). You find the system name in R|Trader Pro; if it is wrong, Kairos lists the available ones.
+137	{0}: closed by the server ({1})
+138	{0} not connected
+139	Tradovate login failed: check username, password, CID and Secret
+140	Tradovate and NinjaTrader accounts and the props on Tradovate. CME data with book and orders.
+141	The CID and Secret keys are created on Tradovate under Settings → API Access (requires the API subscription). CME data requires the market data subscription on the account.
+142	order rejected
+143	Tradovate is asking for a captcha: log in once from the Tradovate website and try again
+144	Tradovate did not grant access after several attempts
+145	waiting for the book from the futures feed
+146	invalid source: {0}
+147	{0}: instrument not available on Interactive Brokers
+148	Live IB account: for safety Kairos only trades on paper until you turn on 'Orders on live accounts' in the settings
+149	IB rejected the order: {0}
+150	Interactive Brokers not connected: open it in Settings → Broker
+151	order not found
+152	position not found
+153	TWS or IB Gateway is not answering on {0}:{1}: open it and enable the API (Global Configuration → API → Settings)
+154	missing price
+155	invalid quantity
+156	invalid order type
+157	=
+158	Alpaca unreachable: {0}
+159	futures contract not available: connect a feed
+160	contract not available on the active connections
+161	invalid ATM list
+162	language not supported
+163	OANDA unreachable: {0}
+164	Orders on live accounts
+165	symbol not found
+166	invalid symbol
+167	source {0} not active
+168	invalid ATM values
+169	invalid venue
+170	invalid Alpaca keys (check Key ID and Secret)
+171	error {0}
+172	DPAPI not available
+173	First connect an OANDA account from the Feeds and data panel
+174	Live OANDA account: for safety Kairos only trades on demo until you turn on 'Orders on live accounts' in Settings → Broker
+175	OANDA cancelled the order: {0}
+176	only limit and stop orders can be moved
+177	, halves in ~{0} bars
+178	, reverts in less than one bar
+179	{0} {1} ({2}σ) with {3} correlation {4}: {5} for {6}
+180	{0} {1} by {2}σ versus what {3} implies over the last {4} bars: {5} pullback
+181	{0} leads {1} by {2} {3} (ρ {4}, Granger p {5}): last {6} bars {7}
+182	{0} in line with what {1} implies
+183	bar
+184	bars
+185	Divergence
+186	favorable
+187	falling
+188	falling
+189	rising
+190	rising
+191	negative
+192	positive
+193	unfavorable
+194	{0}/{1} spread {2}σ from equilibrium (cointegration {3}{4})
+195	Linked trend
+196	Relative value
+197	weak
+198	strong
+199	above
+200	below
+201	bullish
+202	bearish
+203	Lead
+204	Neutral
+205	Bullish
+206	Bearish
+207	=
+208	=
+209	{0} Renko
+210	bricks of N ticks, reversal after 2 bricks
+211	each bar spans at most N ticks between low and high
+212	=
+213	Tick
+214	one bar every N contracts traded
+215	one bar every N trades
+216	one bar when aggressive buys minus sells reach ±N
+217	Delta
+218	Volume
+219	Range
+220	=
+221	=
+222	=
+223	=
+224	· {0} hidden
+225	=
+226	{0} bars left
+227	{0}{1} ({2}%) {3} bars
+228	＋ Indicators{0}
+229	=
+230	Step forward (→)
+231	Loading…
+232	Click the new starting point
+233	Building {0} bars from ticks…
+234	=
+235	Data unavailable ({0}). Retrying in 10 seconds.
+236	Exit ✕
+237	Replay works on time-based bars: switch to a timeframe in minutes or seconds
+238	No data yet: waiting for the first quotes. Retrying automatically.
+239	No ticks yet: bars will form with the next trades.

@@ -7,6 +7,7 @@ import { fsel, fstore, fut } from '../futures/store';
 import { el, tfLabel, TFS } from '../util';
 import { closeModals, toast } from './overlays';
 import { PREF_DEFAULTS, prefs, type Prefs } from './prefs';
+import { LANGS, setLang } from '../i18n';
 
 const BASE: Record<string, ChartTheme> = Object.fromEntries(Object.entries(THEMES).map(([k, v]) => [k, { ...v, palette: [...v.palette] }]));
 
@@ -116,7 +117,12 @@ async function build(id: string, ctx: SettingsCtx): Promise<HTMLElement[]> {
     const th = el('select', { class: 'inp' }, ...[['neutro', 'Neutro · candele bianche e grigie'], ['terminal', 'Terminal · verde e rosso'], ['graphite', 'Graphite · blu']].map(([v, l]) => el('option', { value: v }, l))) as HTMLSelectElement;
     th.value = ctx.theme(); th.onchange = () => ctx.setTheme(th.value);
     const base = BASE[ctx.theme()] || BASE.neutro;
+    // lingua: nomi delle lingue sempre nella loro lingua (data-no-i18n), "automatica" segue Windows
+    const lg = el('select', { class: 'inp', 'data-no-i18n': '' }, el('option', { value: '' }, 'Windows'), ...LANGS.map(l => el('option', { value: l.code }, l.name))) as HTMLSelectElement;
+    fetch('/api/lang').then(r => r.json()).then(r => { lg.value = r.chosen || ''; lg.options[0].textContent = `Windows · ${LANGS.find(l => l.code === r.system)?.name || r.system}`; }).catch(() => { /* */ });
+    lg.onchange = () => setLang(lg.value);
     return [
+      sect('Lingua', row('Lingua dell\'interfaccia', lg, '«Windows» segue la lingua del sistema. Si cambia anche dal menu ••• del launcher')),
       sect('Tema', row('Tema di base', th, 'Colori di partenza: quelli qui sotto li sovrascrivono'),
         row('Colore d\'accento (mercati)', color('accent', '#FF9F1C')),
         row('Colore d\'accento (Kairos Futures)', color('futAccent', '#00C2FF'), 'Distingue a colpo d\'occhio la modalità futures'),

@@ -1,6 +1,8 @@
 /* Analisi intermarket: modelli statistici tra un asset e i mercati collegati.
    Tutto in funzioni pure su serie allineate per tempo, cosi' si possono provare da sole. */
 
+import { DEC } from '../i18n';
+
 export interface Series { t: number[]; c: number[]; }
 
 /** Allinea piu' serie sugli istanti comuni (chiusure). */
@@ -167,7 +169,7 @@ export function analyzePair(baseC: number[], peerC: number[], opt: { recent?: nu
   const div = res.slice(-m).reduce((s, x) => s + x, 0) / ((sR || 1) * Math.sqrt(m));
   const sP = sd(rp), trendZ = rp.slice(-m).reduce((s, x) => s + x, 0) / ((sP || 1) * Math.sqrt(m));
   const signals: PeerSignal[] = [];
-  const P = opt.peerName, B = opt.baseName, f = (x: number, d = 2) => x.toFixed(d).replace('.', ',');
+  const P = opt.peerName, B = opt.baseName, f = (x: number, d = 2) => x.toFixed(d).replace('.', DEC);
   const sig = 2 / Math.sqrt(n);
   // 1) divergenza: la base ha fatto meglio/peggio di quanto il mercato collegato giustifica -> rientro atteso
   if (Math.abs(rho) > sig) {
@@ -179,7 +181,10 @@ export function analyzePair(baseC: number[], peerC: number[], opt: { recent?: nu
   {
     const s = -tanh(z / 2);
     signals.push({ name: 'Valore relativo', s, w: coint.w * 0.9,
-      text: `spread ${B}/${P} a ${f(z, 1)}σ dall'equilibrio (cointegrazione ${coint.p}${hl === hl ? (hl < 1 ? ', rientra in meno di una barra' : `, dimezza in ~${Math.round(hl)} barre`) : ''})` });
+      // frasi intere (niente pezzi attaccati): si traducono una per una
+      text: hl !== hl ? `spread ${B}/${P} a ${f(z, 1)}σ dall'equilibrio (cointegrazione ${coint.p})`
+        : hl < 1 ? `spread ${B}/${P} a ${f(z, 1)}σ dall'equilibrio (cointegrazione ${coint.p}, rientra in meno di una barra)`
+        : `spread ${B}/${P} a ${f(z, 1)}σ dall'equilibrio (cointegrazione ${coint.p}, dimezza in ~${Math.round(hl)} barre)` });
   }
   // 3) anticipo: il mercato collegato guida la base con qualche barra di anticipo
   if (ll.lag > 0 && Math.abs(ll.r) > sig && g.pv < 0.1) {
@@ -206,6 +211,8 @@ export function sentiment(results: PeerResult[]): { score: number; conf: number;
   const score = sw ? Math.round((s / sw) * 100 * Math.min(1, sw / 1.2)) : 0;
   const conf = Math.round(Math.min(1, sw / Math.max(1.5, results.length * 1.2)) * 100);
   const a = Math.abs(score);
-  const label = a < 12 ? 'Neutro' : `${score > 0 ? 'Rialzista' : 'Ribassista'}${a >= 40 ? ' forte' : a < 25 ? ' debole' : ''}`;
+  const label = a < 12 ? 'Neutro'
+    : score > 0 ? (a >= 40 ? 'Rialzista forte' : a < 25 ? 'Rialzista debole' : 'Rialzista')
+    : (a >= 40 ? 'Ribassista forte' : a < 25 ? 'Ribassista debole' : 'Ribassista');
   return { score, conf, label };
 }

@@ -1,4 +1,4 @@
-/* Sito di Kairos: heatmap della liquidità simulata nell'apertura, cambio di modalità degli screenshot, versione attuale. */
+/* Sito di Kairos: heatmap della liquidità simulata nell'apertura, cambio di modalità degli screenshot, lingua, versione attuale. */
 (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -108,7 +108,7 @@
       const b = e.target.closest('button'); if (!b) return;
       for (const x of seg.querySelectorAll('button')) x.setAttribute('aria-selected', String(x === b));
       const k = b.dataset.k;
-      img.src = `assets/img/${k}.webp`; img.alt = b.dataset.alt;
+      img.src = img.src.replace(/[^/]+\.webp$/, `${k}.webp`); img.alt = b.dataset.alt;
       root.style.setProperty('--accent', k === 'markets' ? 'var(--amber)' : 'var(--cyan)');
       caps.forEach(c => { c.hidden = c.dataset.cap !== k; });
     });
@@ -118,8 +118,13 @@
       const n = bs[(i + (e.key === 'ArrowRight' ? 1 : bs.length - 1)) % bs.length]; n.focus(); n.click();
     });
     // precarica gli altri screenshot quando la pagina e' ferma
-    addEventListener('load', () => setTimeout(() => ['futures', 'heatmap', 'intermarket'].forEach(k => { pre[k] = new Image(); pre[k].src = `assets/img/${k}.webp`; }), 800));
+    addEventListener('load', () => setTimeout(() => ['futures', 'heatmap', 'intermarket'].forEach(k => { pre[k] = new Image(); pre[k].src = img.src.replace(/[^/]+\.webp$/, `${k}.webp`); }), 800));
   }
+
+  // ------------------------------------------------------------ lingua scelta a mano: vale anche alle prossime visite
+  document.querySelectorAll('.lang a[data-lang]').forEach(a => a.addEventListener('click', () => {
+    try { localStorage.setItem('kairos.lang', a.dataset.lang); } catch { /* storage bloccato: vale solo il link */ }
+  }));
 
   // ------------------------------------------------------------ versione pubblicata sul repo (la stessa che legge il launcher)
   fetch('https://raw.githubusercontent.com/OrsooTR/Kairos/main/VERSION', { cache: 'no-store' })
